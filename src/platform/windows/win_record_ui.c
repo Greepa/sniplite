@@ -125,6 +125,8 @@ static POINT bar_position(int w, int h) {
     return (POINT){fit(x, work.left, work.right, w), fit(y, work.top, work.bottom, h)};
 }
 
+static bool stop_available;
+
 static void rec_layout(void) {
     if (g_rec.bar.live && !g_rec.show_toolbar) {
         ShowWindow(g_rec.popup, SW_HIDE);
@@ -141,6 +143,15 @@ static void rec_layout(void) {
     SetWindowPos(g_rec.bar_hwnd, HWND_TOPMOST, p.x, p.y, w, h, flags);
     InvalidateRect(g_rec.bar_hwnd, NULL, FALSE);
     if (resized) UpdateWindow(g_rec.bar_hwnd);
+}
+
+// A disabled or unregistered key must never leave a hidden recording without Stop.
+void win_record_stop_available(bool available) {
+    stop_available = available;
+    if (!available && g_rec.bar.live && !g_rec.show_toolbar && g_rec.bar.phase != SNIP_REC_FINALIZING) {
+        g_rec.show_toolbar = true;
+        rec_layout();
+    }
 }
 
 /* The ring is a window region. Tile a small diagonal stripe instead of
@@ -597,6 +608,7 @@ static bool record_begin(bool counted) {
     }
     snip_core_record_remember(b);
     b->live = true;
+    if (!stop_available) g_rec.show_toolbar = true;
     win_record_shortcuts(true);
     rec_frame();
     rec_layout();
@@ -961,10 +973,11 @@ void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool
      * never part of a guide, so keep those pixels transparent. */
     SetLayeredWindowAttributes(g_rec.guide_hwnd, 0, 255, LWA_COLORKEY | LWA_ALPHA);
     SetLayeredWindowAttributes(g_rec.popup, 0, 255, LWA_ALPHA);
-    /* Do not mark the recording controls WDA_EXCLUDEFROMCAPTURE: DXGI
-     * Desktop Duplication renders such windows as opaque black rectangles
-     * on Windows 10. The toolbar is either captured as shown or hidden for
-     * the whole recording by rec_toolbar. */
+    // Leave the controls capturable only when explicitly requested.
+    if (!prefs.rec_include_toolbar) {
+        SetWindowDisplayAffinity(g_rec.bar_hwnd, WDA_EXCLUDEFROMCAPTURE);
+        SetWindowDisplayAffinity(g_rec.popup, WDA_EXCLUDEFROMCAPTURE);
+    }
     if (g_rec.pan && SetLayeredWindowAttributes(g_rec.pan, 0, 1, LWA_ALPHA))
         SetTimer(g_rec.pan, TIMER_PAN, 16, NULL);
     win_record_shortcuts(true);

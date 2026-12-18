@@ -37,6 +37,15 @@ pub const HotkeySlot = enum(usize) {
     ocr_copy = 8,
     long_shot = 9,
     save_window = 10,
+
+    // Editor shortcuts follow the global slots and remain optional.
+    pub fn required(index: usize) bool {
+        if (index >= HOTKEY_COUNT) return false;
+        return switch (@as(HotkeySlot, @fromBackingInt(index))) {
+            .record => true,
+            else => false,
+        };
+    }
 };
 
 pub const DEFAULT_HOTKEYS: [HOTKEY_COUNT][]const u8 = .{
@@ -46,7 +55,7 @@ pub const DEFAULT_HOTKEYS: [HOTKEY_COUNT][]const u8 = .{
     "F3",
     "Shift+F3",
     "None",
-    "None",
+    "Ctrl+Shift+R",
     "F4",
     "Shift+F4",
     "None",

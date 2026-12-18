@@ -133,6 +133,7 @@ static bool sync_hotkeys(bool suspend) {
     win_record_sync_pause(!suspend && snip_core_record_pause_available(wanted));
     if (!resident) {
         win_priority_sync(hwnd, g_priority && !g_hotkeys_disabled ? priority : NULL);
+        win_record_stop_available(g_tray_visible);
         return false;
     }
     uint32_t busy = 0, failures = 0;
@@ -158,6 +159,7 @@ static bool sync_hotkeys(bool suspend) {
         failures &= ~busy;
         busy = 0;
     }
+    win_record_stop_available(g_tray_visible || g_registered[SNIP_HOTKEY_RECORD].key);
     snip_core_hotkey_errors(failures);
     if (g_unavailable != failures) {
         g_unavailable = failures;
@@ -518,6 +520,7 @@ void win_apply_preferences(void) {
     if (prefs.show_tray != g_tray_visible) {
         if (prefs.show_tray) tray_add();
         else if (Shell_NotifyIconW(NIM_DELETE, &g_tray)) g_tray_visible = false;
+        win_record_stop_available(g_tray_visible || g_registered[SNIP_HOTKEY_RECORD].key);
     }
 }
 
@@ -752,10 +755,7 @@ static LRESULT CALLBACK daemon_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPAR
         if (g_yielding) return 0;
         uint32_t slot = (uint32_t)wparam - 1;
         if (!g_registered[slot].key || key_code(g_registered[slot]) != (DWORD)lparam || win_pin_hotkey(&g_win_ctx, g_registered[slot])) return 0;
-        /* The recording shortcut stops an active recording, so a hidden
-         * recording toolbar still leaves a direct way to finish. */
-        if (slot == SNIP_HOTKEY_RECORD && win_record_state() > 0) win_record_command(true);
-        else snip_core_on_hotkey(slot);
+        snip_core_on_hotkey(slot);
         if (slot == SNIP_HOTKEY_OCR || slot == SNIP_HOTKEY_OCR_COPY) win_ocr_prepare(&g_win_ctx);
         return 0;
     }
@@ -861,6 +861,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmdline, int show) 
     plat.long_capture_start = win_long_capture_start;
     plat.record_start = win_record_start;
     plat.record_state = win_record_state;
+    plat.record_command = win_record_command;
     plat.quick_save = quick_save;
     plat.pin_clipboard = pin_clipboard;
     plat.pin_close_all = close_pins;

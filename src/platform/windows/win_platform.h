@@ -294,6 +294,7 @@ void win_long_cancel(void);
 int win_record_state(void);
 void win_record_shortcuts(bool enable);
 void win_record_sync_pause(bool allowed);
+void win_record_stop_available(bool available);
 typedef enum { WIN_UPDATE_CHECK, WIN_UPDATE_AUTO, WIN_UPDATE_INSTALL } win_update_request_t;
 void win_update_start(win_context_t *win, win_update_request_t request);
 void win_tray_update(const char *tag);

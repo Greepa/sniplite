@@ -458,6 +458,7 @@ pub const Platform = extern struct {
     save_panel: ?*const fn (ctx: ?*anyopaque, opening: bool) callconv(.c) void = null,
     nudge_cursor: ?*const fn (ctx: ?*anyopaque, display: i32, dx: i32, dy: i32) callconv(.c) void = null,
     record_state: ?*const fn () callconv(.c) c_int = null,
+    record_command: ?*const fn (stop: bool) callconv(.c) void = null,
     pin_move_editor: ?*const fn (ctx: ?*anyopaque, dx: i32, dy: i32) callconv(.c) bool = null,
 
     capture_read: ?*const fn (ctx: ?*anyopaque, display: i32, rect: Rect, pixels: [*]u32) callconv(.c) bool = null,

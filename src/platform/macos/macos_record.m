@@ -197,6 +197,7 @@ typedef struct {
 @end
 
 static SnipRecordView *g_recording;
+static bool stop_available;
 /* The host owns Carbon registration. The standalone encoder has none. */
 bool (*macos_pause_shortcut)(bool enable);
 
@@ -542,6 +543,10 @@ static NSPanel *auxiliary_panel(NSInteger level) {
 }
 
 - (void)updatePopup {
+    if (!_prefs.rec_toolbar && (_bar.live || _bar.phase == SNIP_REC_PREPARING)) {
+        [_popup orderOut:nil];
+        return;
+    }
     int32_t cx = 0;
     BOOL cd = _bar.phase == SNIP_REC_COUNTDOWN;
     bool hasShortcut = _bar.hover == SNIP_REC_PAUSE
@@ -1154,7 +1159,8 @@ static NSPanel *auxiliary_panel(NSInteger level) {
     for (SCWindow *window in content.windows) {
         BOOL pan = window.windowID == _pan.windowNumber;
         panExcluded |= pan;
-        BOOL own = pan || window.windowID == _panel.windowNumber || window.windowID == _popup.windowNumber;
+        BOOL controls = window.windowID == _panel.windowNumber || window.windowID == _popup.windowNumber;
+        BOOL own = pan || (controls && !_prefs.rec_include_toolbar);
         for (int i = 0; !own && i < 4; ++i) own = window.windowID == _guide[i].windowNumber;
         if (own) [exclude addObject:window];
     }
@@ -1232,7 +1238,16 @@ static NSPanel *auxiliary_panel(NSInteger level) {
     if (macos_pause_shortcut) macos_pause_shortcut(true);
     [self updatePopup];
     [self updateFrame];
+    if (!stop_available) _prefs.rec_toolbar = true;
+    if (!_prefs.rec_toolbar) return;
     if (_panel.keyWindow) [_panel orderOut:nil];
+    [self positionBar];
+    [_panel orderFrontRegardless];
+}
+
+- (void)ensureStopVisible {
+    if (_prefs.rec_toolbar || !_bar.live || _bar.phase == SNIP_REC_FINALIZING) return;
+    _prefs.rec_toolbar = true;
     [self positionBar];
     [_panel orderFrontRegardless];
 }
@@ -1414,6 +1429,9 @@ static NSPanel *auxiliary_panel(NSInteger level) {
             macos_pause_notices(YES);
             _panel.alphaValue = 1;
             _panel.ignoresMouseEvents = NO;
+            // Hide before ScreenCaptureKit receives its first frame.
+            if (!stop_available) _prefs.rec_toolbar = true;
+            if (!_prefs.rec_toolbar) [_panel orderOut:nil];
             [self updateFrame];
             snip_core_record_remember(&_bar);
             [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:NO
@@ -1478,10 +1496,15 @@ int macos_record_state(void) {
     return [g_recording recordingState];
 }
 
+void macos_record_stop_available(bool available) {
+    stop_available = available;
+    if (!available) [g_recording ensureStopVisible];
+}
+
 void macos_record_set_border(bool visible) {
     [g_recording setBorderVisible:visible];
 }
 
-void macos_record_command(BOOL stop) {
+void macos_record_command(bool stop) {
     if (macos_record_state() > 0) [g_recording performAction:stop ? SNIP_REC_STOP : SNIP_REC_PAUSE];
 }
