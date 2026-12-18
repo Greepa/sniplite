@@ -127,11 +127,11 @@ pub const DisplayList = extern struct {
 // Semantic roles of retained compositor layers.
 pub const LayerKind = enum(c_int) {
     background = 0,
-    dim_top = 1,
-    dim_bottom = 2,
-    dim_left = 3,
-    dim_right = 4,
-    canvas = 5,
+    canvas = 1,
+    dim_top = 2,
+    dim_bottom = 3,
+    dim_left = 4,
+    dim_right = 5,
     frame_top = 6,
     frame_bottom = 7,
     frame_left = 8,

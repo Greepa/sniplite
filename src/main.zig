@@ -355,8 +355,8 @@ pub export fn snip_core_rotation(display: i32, points: *[4]types.Point) callconv
     return true;
 }
 
-pub export fn snip_core_rotation_band(points: *const [4]types.Point, band: types.Rect, dst: [*]u32, src: [*]const u32, stride: usize, dst_pitch: usize, scale: f32, color: u32) callconv(.c) void {
-    rotation.shade(points, band, dst, src, stride, dst_pitch, @max(1.5, 1.5 * scale), color);
+pub export fn snip_core_rotation_band(points: *const [4]types.Point, band: types.Rect, dst: [*]u32, dst_pitch: usize, scale: f32, color: u32) callconv(.c) void {
+    rotation.shade(points, band, dst, dst_pitch, @max(1.5, 1.5 * scale), color);
 }
 
 // Blend one clipped layer into the software backbuffer.

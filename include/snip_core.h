@@ -172,7 +172,7 @@ uint32_t snip_update_end(uint32_t result, const char *location);
 /* Current selection and its rotated software mask. */
 bool snip_core_rotation(int32_t display, snip_point_t points[4]);
 void snip_core_rotation_band(const snip_point_t points[4], snip_rect_t band, uint32_t *dst,
-                             const uint32_t *src, size_t stride, size_t dst_pitch, float scale, uint32_t color);
+                             size_t dst_pitch, float scale, uint32_t color);
 void snip_core_dim_row(uint32_t *dst, const uint32_t *src, size_t count);
 /* Pixel strides. A null source identifies a solid premultiplied BGRA layer. */
 void snip_core_blend_layer(uint32_t *dst, size_t pitch, const uint32_t *src, size_t stride,

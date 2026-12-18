@@ -351,7 +351,7 @@ pub const PrefsUi = struct {
                 y += dip(scale, 10);
                 self.add_heading(x0, &y, pane_w, scale, locale.tr(.startup));
                 self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .show_tray, if (self.include_permissions_page) locale.tr(.show_menu_bar_icon) else locale.tr(.show_tray_icon), cfg.show_tray_icon, if (self.include_permissions_page) locale.tr(.right_click_a_pin_to) else locale.tr(.right_click_a_pin_to_other));
-                self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .autostart, locale.tr(.launch_at_system_login), cfg.autostart);
+                self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .autostart, locale.tr(.launch_at_system_login), cfg.autostart, locale.tr(.portable_autostart_hint));
                 self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .open_capture, locale.tr(.start_capture_immediately_when_launched), cfg.open_capture_on_launch, locale.tr(.launch_to_capture_login_starts));
 
                 y += dip(scale, 10);

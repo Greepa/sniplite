@@ -269,14 +269,14 @@ static int frame_edges(POINT p) {
 }
 
 /* Moving a selection changes no artwork. Keep all surfaces intact and
- * submit their origins together, including the optional Alt hit target. */
+ * submit their origins together, including the interior drag target. */
 static bool move_region(void) {
     RECT r = g_rec.region;
     UINT flags = SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER;
     HDWP batch = BeginDeferWindowPos(3);
     if (batch && g_rec.frame_style != SNIP_GUIDE_HIDDEN)
         batch = DeferWindowPos(batch, g_rec.guide_hwnd, NULL, r.left - g_rec.frame_t, r.top - g_rec.frame_t, 0, 0, flags);
-    if (batch && g_rec.panning)
+    if (batch && IsWindowVisible(g_rec.pan))
         batch = DeferWindowPos(batch, g_rec.pan, NULL, r.left, r.top, 0, 0, flags);
     if (batch && g_rec.bar.phase == SNIP_REC_COUNTDOWN) {
         POINT pos = countdown_position(px(92));
@@ -314,7 +314,7 @@ static void rec_select(RECT rect, bool dragging) {
         POINT p = countdown_position(side);
         SetWindowPos(g_rec.popup, HWND_TOPMOST, p.x, p.y, side, side, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
-    if (g_rec.panning) rec_pan_layout();
+    if (IsWindowVisible(g_rec.pan)) rec_pan_layout();
 }
 
 static void rec_drag(POINT p) {
@@ -330,9 +330,12 @@ static bool can_pan(void) {
     return g_rec.bar.phase != SNIP_REC_FINALIZING && !g_rec.dialog && !snip_core_is_capturing() && !win_long_active();
 }
 
-/* A hollow guide must let clicks reach the recorded app. Cover the hole
- * only while Alt is held, and keep the grab until the button is released.
- * Non-activating windows cannot rely on the foreground app's key messages. */
+/* Drag by default before starting. During recording let input through
+ * unless Alt is held. Keep an existing grab until release. */
+static bool wants_pan(bool alt) {
+    return (g_rec.bar.phase == SNIP_REC_IDLE) != alt;
+}
+
 static void rec_pan_tick(void) {
     POINT pt;
     bool allowed = can_pan();
@@ -351,7 +354,7 @@ static void rec_pan_tick(void) {
         g_rec.edges = 0;
     }
     HWND pan = g_rec.pan;
-    bool show = allowed && GetAsyncKeyState(VK_MENU) < 0 && !g_rec.edges && !g_rec.drag.active;
+    bool show = allowed && wants_pan(GetAsyncKeyState(VK_MENU) < 0) && !g_rec.edges && !g_rec.drag.active;
     bool visible = IsWindowVisible(pan);
     if (!show) {
         if (visible) ShowWindow(pan, SW_HIDE);
@@ -390,7 +393,7 @@ static LRESULT CALLBACK rec_guide_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
             return TRUE;
         }
         case WM_LBUTTONDOWN:
-            if (pan ? can_pan() && GetKeyState(VK_MENU) < 0 : ready()) {
+            if (pan ? can_pan() && wants_pan(GetKeyState(VK_MENU) < 0) : ready()) {
                 g_rec.drag_point = message_point();
                 g_rec.drag_rect = g_rec.selection;
                 g_rec.panning = pan;
@@ -770,6 +773,7 @@ static void rec_action(int id) {
         case SNIP_FX_START:
         case SNIP_FX_START_COUNTED:
             if (g_rec.edges) ReleaseCapture();
+            ShowWindow(g_rec.pan, SW_HIDE);
             if (effect != SNIP_FX_START_COUNTED && !SetTimer(g_rec.bar_hwnd, TIMER_RECORD,
                     effect == SNIP_FX_COUNTDOWN ? 1000 : 100, NULL)) {
                 win_rec_cleanup();

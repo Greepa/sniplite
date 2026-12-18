@@ -104,6 +104,7 @@ struct ID3D11Device;
 struct win_present *win_present_open(struct ID3D11Device *);
 struct win_present *win_present_ref(struct win_present *);
 void win_present_release(struct win_present *);
+bool win_scene_attach(struct win_scene *, HWND);
 bool win_scene_commit(struct win_scene *);
 struct win_scene *win_scene_freeze(struct win_present *, struct ID3D11DeviceContext *, struct ID3D11Texture2D *,
                                    int, int);
