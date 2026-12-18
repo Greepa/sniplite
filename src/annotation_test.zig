@@ -7,6 +7,21 @@ const expect = std.testing.expect;
 const equal = std.testing.expectEqual;
 const alt = types.MOD_ALT;
 
+test "a tall pin can always zoom back to its initial fit" {
+    const zoom = @import("capture/pin.zig").zoom;
+    const fit: f32 = 936.0 / 24000.0;
+    try equal(fit, zoom(fit, -1, 24000, fit));
+    const larger = zoom(fit, 1, 24000, fit);
+    try expect(larger > fit and larger < 0.05);
+    try equal(@as(f32, 936), @round(24000 * zoom(larger, -1, 24000, fit)));
+    try equal(fit, zoom(0.1, -40, 24000, fit));
+    try equal(fit, zoom(-1, 0, 24000, fit));
+    try equal(@as(f32, 0.05), zoom(0.05, -1, 800, 1));
+    try equal(@as(f32, 0.99), zoom(0.99, 0, 800, 1));
+    try equal(@as(f32, 1), zoom(0.95, 1, 800, 1));
+    try equal(@as(f32, 0.5), zoom(1, 0, 32000, fit));
+}
+
 fn measure(_: ?*anyopaque, _: *const types.Font, _: [*]const u8, len: usize) callconv(.c) types.Size {
     return .{ .width = @intCast(len * 12), .height = 32 };
 }
@@ -231,6 +246,9 @@ test "quick brush strokes restart the one second window even on a double click" 
 
 const PreviewHost = struct {
     uploads: usize = 0,
+    magnifier_uploads: usize = 0,
+    toolbar: bool = false,
+    properties: bool = false,
     dim_left: types.Rect = .{},
 
     fn get(_: ?*anyopaque, _: i32, kind: types.LayerKind) callconv(.c) types.LayerHandle {
@@ -240,17 +258,104 @@ const PreviewHost = struct {
     fn box(ctx: ?*anyopaque, layer: types.LayerHandle, r: types.Rect, _: u8, visible: bool) callconv(.c) void {
         const self: *PreviewHost = @ptrCast(@alignCast(ctx.?));
         if (layer == @backingInt(types.LayerKind.dim_left)) self.dim_left = if (visible) r else .{};
+        if (layer == @backingInt(types.LayerKind.toolbar)) self.toolbar = visible;
+        if (layer == @backingInt(types.LayerKind.propbar)) self.properties = visible;
     }
 
     fn upload(ctx: ?*anyopaque, layer: types.LayerHandle, _: types.Rect, _: [*]const u32, _: i32, _: i32, _: i32) callconv(.c) void {
         const self: *PreviewHost = @ptrCast(@alignCast(ctx.?));
         if (layer == @backingInt(types.LayerKind.canvas)) self.uploads += 1;
+        if (layer == @backingInt(types.LayerKind.magnifier)) self.magnifier_uploads += 1;
     }
 
     fn platform(self: *PreviewHost) types.Platform {
         return .{ .context = self, .layer_get = get, .layer_set_box = box, .layer_upload_dirty = upload, .text_measure = measure };
     }
 };
+
+test "the eyedropper exposes the toolbar area and restores both bars on cancel" {
+    var cfg = config.Config{};
+    var s = editor(&cfg, .rect);
+    defer s.deinit();
+    var host = PreviewHost{};
+    const platform = host.platform();
+    s.platform = &platform;
+    s.dirty_layers = true;
+    s.dirty_toolbar = true;
+    s.flush_layers();
+    const r = s.tb_layout.action_rect(.color_sampler);
+    try expect(!r.is_empty() and host.toolbar and host.properties);
+    drag(&s, r.left + 2, r.top + 2, 0, 0, 0);
+    try expect(s.sampling_color and !host.toolbar and !host.properties);
+    pointer(&s, .move, r.left, r.top, 0);
+    try expect(!s.magnifier_rect.is_empty());
+    s.on_key(&.{ .key = .escape, .virtual_key = 27, .is_down = true });
+    try expect(!s.sampling_color and host.toolbar and host.properties and s.magnifier_rect.is_empty());
+}
+
+const Stitcher = @import("capture/stitcher.zig").Stitcher;
+
+fn page_rows(dst: []u32, width: usize, offset: usize, top: usize, bottom: usize) void {
+    for (0..dst.len / width) |i| {
+        const row = dst[i * width ..][0..width];
+        @memset(row, 0xffffffff);
+        if (i < top or i >= dst.len / width - bottom) {
+            @memset(row, 0xff123456);
+        } else if ((offset + i) % 13 < 6) {
+            // Flat cells have identical scanlines that the strip index skips.
+            @memset(row[5..24], 0xff000000 | @as(u32, @intCast((offset + i) / 13)));
+        }
+    }
+}
+
+test "small viewport with a fixed upper half and footer scrolls both ways" {
+    const w = 80;
+    const h = 196;
+    var st = try Stitcher.init(std.testing.allocator, w, h);
+    defer st.deinit();
+    var frame: [w * h]u32 = undefined;
+    for ([_]usize{ 15, 43, 67, 43, 15, 0 }) |pos| {
+        page_rows(&frame, w, pos, 98, 12);
+        try expect(st.feed_frame(&frame, w));
+        try expect(!st.feed_frame(&frame, w));
+    }
+    var expected: [w * (h + 67)]u32 = undefined;
+    page_rows(&expected, w, 0, 98, 12);
+    try std.testing.expectEqualSlices(u32, &expected, st.result_pixels());
+    page_rows(&frame, w, 600, 98, 12);
+    try expect(!st.feed_frame(&frame, w) and st.lost);
+    try std.testing.expectEqualSlices(u32, &expected, st.result_pixels());
+    page_rows(&frame, w, 20, 98, 12);
+    try expect(st.feed_frame(&frame, w) and !st.lost);
+}
+
+test "a moving scrollbar does not displace the text in a short view" {
+    const w = 80;
+    const h = 160;
+    var st = try Stitcher.init(std.testing.allocator, w, h);
+    defer st.deinit();
+    var frame: [w * h]u32 = undefined;
+    for ([_]usize{ 0, 19, 38, 57 }) |pos| {
+        page_rows(&frame, w, pos, 80, 0);
+        for (80..h) |y| {
+            const from = 85 + pos / 8;
+            if (y >= from and y < from + 10) frame[y * w + w - 1] = 0xff00ff00;
+        }
+        try expect(st.feed_frame(&frame, w));
+        try equal(h + pos, st.total_rows());
+    }
+}
+
+test "a periodic grid without a unique offset does not extend the image" {
+    var st = try Stitcher.init(std.testing.allocator, 32, 128);
+    defer st.deinit();
+    var frame: [128 * 32]u32 = undefined;
+    for (0..2) |step| {
+        for (0..128) |y| @memset(frame[y * 32 ..][0..32], if ((y + step) % 8 < 4) 0xffffffff else 0xff000000);
+        try equal(step == 0, st.feed_frame(&frame, 32));
+    }
+    try equal(128, st.total_rows());
+}
 
 test "moving the crop only moves the mask and export stays inside the crop" {
     var cfg = config.Config{};
@@ -271,12 +376,17 @@ test "moving the crop only moves the mask and export stays inside the crop" {
     try equal(Tool.none, s.active_tool);
     try expect(s.picked_anno != null);
     pointer(&s, .down, 20, 410, 0);
+    try expect(!s.magnifier_rect.is_empty());
+    const previews = host.magnifier_uploads;
+    try expect(previews > 0);
     const before = host.uploads;
     const rev = s.revision;
     try expect(before > 0);
     try expect(@backingInt(types.LayerKind.canvas) < @backingInt(types.LayerKind.dim_top));
     pointer(&s, .move, 400, 410, 0);
+    try expect(host.magnifier_uploads > previews);
     pointer(&s, .up, 400, 410, 0);
+    try expect(s.magnifier_rect.is_empty());
     try equal(400, host.dim_left.right);
     try equal(before, host.uploads);
     try expect(s.revision != rev);

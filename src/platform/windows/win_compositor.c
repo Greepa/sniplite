@@ -1017,17 +1017,10 @@ static void hide_overlay(win_display_slot_t *slot) {
     if (slot->overlay_hwnd) ShowWindow(slot->overlay_hwnd, SW_HIDE);
 }
 
-/* Keep the frozen frame while the shell runs its nested dialog loop.
- * A successful save goes straight to win_overlay_close. */
+/* Leave the frozen scene in place while the modal dialog handles input. */
 void win_save_panel(void *ctx, bool opening) {
-    win_context_t *win = ctx;
+    (void)ctx;
     dialog_open = opening;
-    if (opening) {
-        for (int i = 0; i < win->display_count; ++i) hide_overlay(&win->slots[i]);
-    } else {
-        win->first_frame = true;
-        win_layer_commit(win);
-    }
 }
 
 /* Always return focus on hide. A cloaked window left by a failed capture

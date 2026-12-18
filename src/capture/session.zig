@@ -1653,6 +1653,7 @@ pub const OverlaySession = struct {
                 }
                 self.selection = r.intersect(.{ .left = 0, .top = 0, .right = disp.pixel_width, .bottom = disp.pixel_height });
                 self.dirty_layers = true;
+                self.dirty_magnifier = true;
                 self.dirty_badge = true;
             },
             .drawing_anno => {
@@ -2044,6 +2045,9 @@ pub const OverlaySession = struct {
                 if (hit == .resize) {
                     self.active_handle = hit.resize;
                     self.phase = .resizing_select;
+                    self.dirty_layers = true;
+                    self.dirty_magnifier = true;
+                    self.dirty_badge = true;
                 } else {
                     if (self.pin_edit) self.pin_before_drag = self.pin_offset;
                     self.phase = .moving_select;
@@ -2465,6 +2469,7 @@ pub const OverlaySession = struct {
             },
             .color_sampler => {
                 self.sampling_color = !self.sampling_color;
+                self.dirty_layers = true;
                 self.dirty_magnifier = true;
                 return;
             },
@@ -3224,7 +3229,8 @@ pub const OverlaySession = struct {
             set_box(self.platform.context, layer_get(self.platform.context, disp_idx, .frame_left), .{ .left = sel.left - bw, .top = sel.top, .right = sel.left, .bottom = sel.bottom }, 255, has_sel and !rotated);
             set_box(self.platform.context, layer_get(self.platform.context, disp_idx, .frame_right), .{ .left = sel.right, .top = sel.top, .right = sel.right + bw, .bottom = sel.bottom }, 255, has_sel and !rotated);
 
-            const show_tb = (self.phase == .editing or self.phase == .rotating or self.phase == .drawing_anno or self.phase == .moving_anno or self.phase == .grabbing_endpoint);
+            // Sampling must also expose the pixels underneath both bars.
+            const show_tb = !self.sampling_color and (self.phase == .editing or self.phase == .rotating or self.phase == .drawing_anno or self.phase == .moving_anno or self.phase == .grabbing_endpoint);
             const has_props = self.active_tool != .none or self.picked_anno != null;
             // Grabbing the crop can deselect a mark while the bar is hidden.
             // Never paint the new tool into the previous tool's layout.
@@ -3456,12 +3462,12 @@ pub const OverlaySession = struct {
             set_box(self.platform.context, layer, r, 255, !r.is_empty());
         }
 
-        // 5. Magnifier (avoiding toolbar & screen edge collisions — fixes Issue #103).
-        const show_mag = self.size_editor == null and (self.phase == .choosing or self.phase == .dragging_select or self.sampling_color);
+        // 5. Magnifier.
+        const show_mag = self.size_editor == null and (self.phase == .choosing or self.phase == .dragging_select or
+            self.phase == .resizing_select or self.sampling_color);
         const mag_layer = layer_get(self.platform.context, disp_idx, .magnifier);
         if (show_mag and self.dirty_magnifier) {
-            const bars = if (self.sampling_color) self.tb_layout.bar_rect.unite(self.tb_layout.prop_rect) else null;
-            const preview = magnifier.place(self.cursor, full, s, self.intent == .picker, bars);
+            const preview = magnifier.place(self.cursor, full, s, self.intent == .picker, self.sampling_color);
             const mw = preview.width();
             const mh = preview.height();
             if (upload) |fn_up| {
