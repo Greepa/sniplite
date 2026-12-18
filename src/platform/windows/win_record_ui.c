@@ -27,7 +27,7 @@ typedef struct {
     POINT drag_point;
     LONG cursor, mute, complete, decision;
     int edges, frame_t, frame_style;
-    bool dialog, border, panning;
+    bool dialog, border, panning, show_toolbar;
     UINT shortcuts;
     HRESULT result;
     bool published;
@@ -126,6 +126,11 @@ static POINT bar_position(int w, int h) {
 }
 
 static void rec_layout(void) {
+    if (g_rec.bar.live && !g_rec.show_toolbar) {
+        ShowWindow(g_rec.popup, SW_HIDE);
+        ShowWindow(g_rec.bar_hwnd, SW_HIDE);
+        return;
+    }
     snip_size_t extent = snip_core_record_size(&g_rec.bar, g_rec.params.scale);
     int w = extent.width, h = extent.height;
     POINT p = bar_position(w, h);
@@ -462,6 +467,10 @@ static LRESULT CALLBACK rec_popup_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp
 
 static void rec_tip(void) {
     if (!g_rec.popup || g_rec.bar.phase == SNIP_REC_COUNTDOWN) return;
+    if (g_rec.bar.live && !g_rec.show_toolbar) {
+        ShowWindow(g_rec.popup, SW_HIDE);
+        return;
+    }
     int center;
     UINT hover = g_rec.bar.hover;
     bool bound = hover <= SNIP_REC_STOP && (g_rec.shortcuts & (1u << hover));
@@ -911,6 +920,7 @@ void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool
     g_rec.work = info.rcWork;
     g_rec.params.scale = slot->scale_factor;
     g_rec.border = prefs.rec_border;
+    g_rec.show_toolbar = prefs.rec_toolbar;
     snip_core_record_init(&g_rec.bar, as_gif);
 
     static bool registered;
@@ -951,12 +961,12 @@ void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool
      * never part of a guide, so keep those pixels transparent. */
     SetLayeredWindowAttributes(g_rec.guide_hwnd, 0, 255, LWA_COLORKEY | LWA_ALPHA);
     SetLayeredWindowAttributes(g_rec.popup, 0, 255, LWA_ALPHA);
-    SetWindowDisplayAffinity(g_rec.bar_hwnd, WDA_EXCLUDEFROMCAPTURE);
-    SetWindowDisplayAffinity(g_rec.popup, WDA_EXCLUDEFROMCAPTURE);
-    if (g_rec.pan && SetLayeredWindowAttributes(g_rec.pan, 0, 1, LWA_ALPHA)) {
-        SetWindowDisplayAffinity(g_rec.pan, WDA_EXCLUDEFROMCAPTURE);
+    /* Do not mark the recording controls WDA_EXCLUDEFROMCAPTURE: DXGI
+     * Desktop Duplication renders such windows as opaque black rectangles
+     * on Windows 10. The toolbar is either captured as shown or hidden for
+     * the whole recording by rec_toolbar. */
+    if (g_rec.pan && SetLayeredWindowAttributes(g_rec.pan, 0, 1, LWA_ALPHA))
         SetTimer(g_rec.pan, TIMER_PAN, 16, NULL);
-    }
     win_record_shortcuts(true);
     rec_select(area, false);
 }

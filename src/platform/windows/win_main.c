@@ -752,7 +752,10 @@ static LRESULT CALLBACK daemon_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPAR
         if (g_yielding) return 0;
         uint32_t slot = (uint32_t)wparam - 1;
         if (!g_registered[slot].key || key_code(g_registered[slot]) != (DWORD)lparam || win_pin_hotkey(&g_win_ctx, g_registered[slot])) return 0;
-        snip_core_on_hotkey(slot);
+        /* The recording shortcut stops an active recording, so a hidden
+         * recording toolbar still leaves a direct way to finish. */
+        if (slot == SNIP_HOTKEY_RECORD && win_record_state() > 0) win_record_command(true);
+        else snip_core_on_hotkey(slot);
         if (slot == SNIP_HOTKEY_OCR || slot == SNIP_HOTKEY_OCR_COPY) win_ocr_prepare(&g_win_ctx);
         return 0;
     }
