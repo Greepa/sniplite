@@ -45,13 +45,12 @@
 
 Grab the installer or portable build from [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
 
-- **Standard installer**: `sniplite_win_setup_amd64.exe`
-- **Portable**: `sniplite_<version>_portable_x64.exe`
-- **Portable with OCR**: `sniplite_<version>_portable_with_OCR_x64.exe`
-
-Once installed, the executable itself is identical to the portable build — sniplite tells them apart simply by checking whether a marker file (`sniplite.com`) is present.
-
-Auto-update, launch at startup, and in-app OCR download are disabled in the portable build to avoid weird edge cases. Set them up manually if you need them.
+| Windows package | Recording | OCR | MCP | Updates |
+| --- | --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | Yes | On demand | Yes | Yes |
+| `sniplite_<version>_portable_full.exe` | Yes | Tiny bundled | Yes | No |
+| `sniplite_<version>_portable_standard.exe` | Yes | No | No | No |
+| `sniplite_<version>_portable_extreme.exe` | No | No | No | No |
 
 ## Compatibility
 
@@ -76,6 +75,10 @@ Auto-update, launch at startup, and in-app OCR download are disabled in the port
 | `Ctrl+Shift+R` | Start or stop recording (MP4 / WMV / GIF) |
 | `Esc` | Cancel |
 
+Press R to restore the last selection or Page Up to open capture history. Browse with Page Up and Page Down. History is kept in memory by default. Saving it on exit is optional and unencrypted.
+
+Use the arrow keys to move a pin by one pixel. Shift and double-click to toggle its thumbnail. Drag the hollow handle on a line or arrow to bend it. Hold Shift while dragging to straighten it.
+
 Right-click the tray icon → **Settings** for more shortcuts and options. Most shortcuts can be remapped.
 
 <img src="pics/ui/en.png" alt="sniplite Settings" width="66%">
@@ -97,7 +100,7 @@ Works from terminals or scripts in both installed and portable builds. Run `snip
 | `sniplite update [--install]` | Check for updates (`--install` updates automatically) |
 | `sniplite status` / `quit` / `version` | Status / quit / version |
 
-<sub>CLI support will keep expanding in future releases.</sub>
+[Automation guide](docs/automation.md) covers editing, pin history, recording and local MCP clients.
 
 - **Mix outputs**: `capture` lets you combine `--out <file|dir>`, `--clip`, and `--pin`
 - **Script-friendly**: Supports `--json` output and standard exit codes (`0` ok, `6` cancelled, etc.)
@@ -118,7 +121,7 @@ Works from terminals or scripts in both installed and portable builds. Run `snip
 
 ## Build
 
-Install [w64devkit](https://github.com/skeeto/w64devkit) (or MinGW-w64) and [NSIS 3 Unicode](https://nsis.sourceforge.io/), add them to `PATH`, and run `build.bat`.
+Run `zig build package` with Zig 0.17.1 and [NSIS 3 Unicode](https://nsis.sourceforge.io/) to build all four Windows packages in `zig-out/packages`. See [build options](docs/architecture.md) for individual editions and macOS.
 
 ## License
 

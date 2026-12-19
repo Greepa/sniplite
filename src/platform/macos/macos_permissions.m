@@ -164,7 +164,7 @@ static NSRect work_area(NSRect box) {
     return NSInsetRect(area, 6, 6);
 }
 
-enum { ScreenAccess, ControlAccess, MicAccess, AccessCount };
+enum { ScreenAccess, ControlAccess, MicAccess, AccessCount = 2 + SNIP_HAS_RECORD };
 enum { RowHeight = 90 };
 
 @interface SnipPermissions : NSView {
@@ -179,8 +179,10 @@ enum { RowHeight = 90 };
     CGRect previous;
     NSInteger target;
     BOOL attempted[2], granted[2], temporary, stale, right, confirmed;
+#if SNIP_HAS_RECORD
     BOOL micAvailable, requesting;
     AVAuthorizationStatus micStatus;
+#endif
 }
 - (void)stop;
 @end
@@ -243,7 +245,9 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
 
     NSURL *url = NSBundle.mainBundle.bundleURL;
     temporary = temporary_copy(url);
+#if SNIP_HAS_RECORD
     micAvailable = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"NSMicrophoneUsageDescription"] length] > 0;
+#endif
     image(self, NSMakeRect(0, height + 20, 40, 40), NSApp.applicationIconImage);
     label(self, NSMakeRect(48, height + 19, width - 222, 20), url.lastPathComponent, 13, YES);
     NSTextField *path = label(self, NSMakeRect(48, height + 41, width - 222, 18), url.path.stringByAbbreviatingWithTildeInPath, 12, NO);
@@ -257,6 +261,7 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
     return self;
 }
 
+#if SNIP_HAS_RECORD
 /* Reading the status does not request access. Unbundled builds have no
  * purpose string and must never ask macOS to open the microphone. */
 - (AVAuthorizationStatus)audioAuthorization {
@@ -286,6 +291,7 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
     action.accessibilityHelp = [NSString stringWithFormat:@"%@ %@", state.stringValue, micHint.stringValue];
     place_text(micName, micHint, NSWidth(self.bounds) - 198, 0);
 }
+#endif
 
 - (void)refresh {
     BOOL changed = macos_app_replaced();
@@ -306,7 +312,9 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
         allow[i].bezelColor = ok || i || !allow[i].enabled ? nil : NSColor.controlAccentColor;
         if (i) macos_sync_event_tap();
     }
+#if SNIP_HAS_RECORD
     [self refreshMicrophone:dirty];
+#endif
     if (!dirty) return;
     BOOL ready = granted[0] && granted[1];
     help.hidden = detail.hidden = ready && !temporary && !stale;
@@ -520,14 +528,17 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
     return YES;
 }
 
+#if SNIP_HAS_RECORD
 - (void)audioRequestFinished {
     requesting = NO;
     [self refreshMicrophone:YES];
 }
+#endif
 
 - (void)open:(NSButton *)sender {
     [self cancel:nil];
     if (!sender.enabled || temporary || stale) return;
+#if SNIP_HAS_RECORD
     if (sender == allow[MicAccess]) {
         if (micStatus == AVAuthorizationStatusNotDetermined) {
             requesting = YES;
@@ -542,6 +553,7 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
         }
         return;
     }
+#endif
     target = sender == allow[ScreenAccess] ? ScreenAccess : ControlAccess;
     BOOL prompt = target && prompt_only();
     if (!granted[target]) {

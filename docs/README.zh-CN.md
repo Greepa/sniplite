@@ -47,17 +47,14 @@
 
 前往 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) 下载安装版或便携版。
 
-- **标准安装版**：`sniplite_win_setup_amd64.exe`
-- **便携版**：`sniplite_<版本>_portable_x64.exe`
-- **含 OCR 功能的便携版**：`sniplite_<版本>_portable_with_OCR_x64.exe`
+| Windows 版本 | 录屏 | OCR | MCP | 自动更新 |
+| --- | --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | 有 | 按需下载 | 有 | 有 |
+| `sniplite_<版本>_portable_full.exe` | 有 | 内置 Tiny | 有 | 无 |
+| `sniplite_<版本>_portable_standard.exe` | 有 | 无 | 无 | 无 |
+| `sniplite_<版本>_portable_extreme.exe` | 无 | 无 | 无 | 无 |
 
-
-
-安装版在安装后与便携版软件的程序文件是完全相同的，通过检测是否存在无意义的sniplite.com 文件来判断是否为安装版。
-
-便携版无法使用 更新，开机自启 与 OCR 手动下载功能防止出现玄学问题。有需求的可以手动设置。
-
-
+[文字识别指南](ocr.md) 介绍本机模型、系统识别和在线服务。
 
 ## 兼容性
 
@@ -90,6 +87,10 @@
 
 
 
+截图时按 R 恢复上次选区，按 PgUp 打开截图历史，用 PgUp 和 PgDn 翻页。历史默认只存在内存中，可在首选项开启退出时保存。历史文件未加密。
+
+选中贴图后用方向键微调，按住 Shift 双击可切换缩略图。拖动直线或箭头上的空心圆调整弧度，按住 Shift 拖动可拉直。
+
 ## 命令行
 
 支持在终端或脚本中调用 安装版与便携版通用，运行 `sniplite help` 可查看帮助
@@ -107,7 +108,7 @@
 | `sniplite update [--install]`          | 检查更新（`--install` 自动安装）                     |
 | `sniplite status` / `quit` / `version` | 查看状态 / 退出 / 版本号                             |
 
-<sub>命令行操作将会在未来版本中完善</sub>
+[自动化指南](automation.md) 包含编辑、贴图历史、录屏及本机 MCP 客户端的使用示例。
 
 - **组合输出**：`capture` 可同时搭配 `--out 文件或目录`、`--clip`（复制）、`--pin`（贴图）
 - **脚本友好**：支持 `--json` 输出，并带标准退出码（`0` 成功、`6` 取消等）
@@ -132,7 +133,7 @@
 
 ## 编译
 
-安装 [w64devkit](https://github.com/skeeto/w64devkit)（或 MinGW-w64）与 [NSIS 3 Unicode](https://nsis.sourceforge.io/)，加入 `PATH` 后运行 `build.bat` 即可。
+安装 Zig 0.17.1 和 [NSIS 3 Unicode](https://nsis.sourceforge.io/)，运行 `zig build package` 即可在 `zig-out/packages` 生成四个 Windows 版本。单独编译某个版本和 macOS 构建方式见[构建选项](architecture.md)。
 
 
 

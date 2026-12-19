@@ -30,7 +30,7 @@ typedef struct {
     bool dialog, border, panning, show_toolbar;
     UINT shortcuts;
     HRESULT result;
-    bool published;
+    bool published, automated, exact_path;
     HFONT font;
     win_label_t text;
     HBRUSH stripe;
@@ -609,7 +609,7 @@ static bool record_begin(bool counted) {
         popup_font(false);
         SetLayeredWindowAttributes(g_rec.popup, 0, 255, LWA_ALPHA);
     }
-    snip_core_record_remember(b);
+    if (!g_rec.automated) snip_core_record_remember(b);
     b->live = true;
     if (!stop_available) g_rec.show_toolbar = true;
     win_record_shortcuts(true);
@@ -660,6 +660,7 @@ static bool record_publish(void) {
     WCHAR *path = g_rec.destination;
     int n = lstrlenW(path);
     if (!n) return false;
+    if (g_rec.exact_path) return MoveFileExW(g_rec.params.path, path, MOVEFILE_COPY_ALLOWED | MOVEFILE_WRITE_THROUGH) != 0;
     char suffix[5];
     for (unsigned i = 0; snip_core_file_suffix(i, suffix); ++i) {
         wsprintfW(path + n, L"%S.%S", suffix, snip_core_record_extension(&g_rec.bar));
@@ -921,12 +922,7 @@ static LRESULT CALLBACK rec_bar_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool as_gif) {
-    win_context_t *win = ctx;
-    if (!win || g_rec.bar_hwnd || display_index < 0 || display_index >= win->captured_count) return;
-    win_display_slot_t *slot = &win->slots[display_index];
-    RECT area = {region.left, region.top, region.right, region.bottom};
-    OffsetRect(&area, slot->monitor_rect.left, slot->monitor_rect.top);
+static void present_record(win_context_t *win, RECT area, float scale, bool as_gif, bool automated) {
     if (area.right - area.left < 16 || area.bottom - area.top < 16) return;
     snip_settings_t prefs = snip_core_settings();
     MONITORINFO info = { .cbSize = sizeof(info) };
@@ -934,10 +930,16 @@ void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool
     record_destination();
     g_rec.monitor = info.rcMonitor;
     g_rec.work = info.rcWork;
-    g_rec.params.scale = slot->scale_factor;
+    g_rec.params.scale = scale;
     g_rec.border = prefs.rec_border;
     g_rec.show_toolbar = prefs.rec_toolbar;
     snip_core_record_init(&g_rec.bar, as_gif);
+    if (automated) {
+        g_rec.automated = true;
+        g_rec.bar.countdown = 0;
+        if (!as_gif && g_rec.bar.format == REC_FORMAT_GIF) g_rec.bar.fps = g_rec.bar.other_fps;
+        g_rec.bar.format = as_gif ? REC_FORMAT_GIF : REC_FORMAT_MP4;
+    }
 
     static bool registered;
     if (!registered) {
@@ -986,4 +988,36 @@ void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool
         SetTimer(g_rec.pan, TIMER_PAN, 16, NULL);
     win_record_shortcuts(true);
     rec_select(area, false);
+}
+
+void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool as_gif) {
+    win_context_t *win = ctx;
+    if (!win || g_rec.bar_hwnd || display_index < 0 || display_index >= win->captured_count) return;
+    win_display_slot_t *slot = &win->slots[display_index];
+    RECT area = {region.left, region.top, region.right, region.bottom};
+    OffsetRect(&area, slot->monitor_rect.left, slot->monitor_rect.top);
+    present_record(win, area, slot->scale_factor, as_gif, false);
+}
+
+/* A command supplies desktop pixels, never a slot left over from a previous capture. */
+bool win_record_cli(win_context_t *win, const snip_rect_t *rect, bool gif, const WCHAR *path) {
+    if (g_rec.bar_hwnd) return false;
+    RECT area = {0};
+    if (rect) area = (RECT){rect->left, rect->top, rect->right, rect->bottom};
+    HMONITOR monitor = MonitorFromRect(&area, rect ? MONITOR_DEFAULTTONULL : MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFO info = {.cbSize = sizeof(info)};
+    if (!monitor || !GetMonitorInfoW(monitor, &info)) return false;
+    if (!rect) area = info.rcMonitor;
+    RECT visible;
+    if (!IntersectRect(&visible, &area, &info.rcMonitor) || !EqualRect(&area, &visible)) return false;
+    if (*path && GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES) return false;
+    present_record(win, area, win_monitor_scale(monitor), gif, true);
+    if (!g_rec.bar_hwnd) return false;
+    if (*path) {
+        g_rec.exact_path = true;
+        lstrcpyW(g_rec.destination, path);
+        g_rec.folder_len = (int)(wcsrchr(path, L'\\') + 1 - path);
+    }
+    rec_action(SNIP_REC_START);
+    return g_rec.bar_hwnd != NULL && g_rec.bar.live;
 }

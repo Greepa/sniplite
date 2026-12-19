@@ -22,6 +22,7 @@ const ui_style = @import("../theme.zig");
 
 const Rect = types.Rect;
 const NavGlyph = glyphs.NavGlyph;
+const ocr_models = [_][]const u8{ "PP-OCRv6 Tiny", "PP-OCRv6 Small", "PP-OCRv5 Korean", if (builtin.os.tag == .macos) "Apple Vision" else "Windows OCR", "Umi-OCR", "OCR.space", "Google Cloud Vision" };
 
 pub const RIPPLE_MS: f64 = 320.0;
 
@@ -41,6 +42,11 @@ pub const HostAction = enum(u32) {
     remove_ocr = 15,
     apply_field = 16,
     reset_field = 17,
+    mcp_copy_config = 28,
+    clear_history = 29,
+    ocr_space_key = 30,
+    ocr_vision_key = 31,
+    clear_ocr_key = 32,
 };
 
 const WidgetKind = enum(u8) {
@@ -78,6 +84,8 @@ const WidgetId = enum(u16) {
     open_cfg_dir = 105,
     open_cfg_ini = 106,
     choose_config_dir = 107,
+    mcp_enabled,
+    mcp_copy_config,
     // Capture
     also_save = 200,
     name_rule = 201,
@@ -93,11 +101,15 @@ const WidgetId = enum(u16) {
     app_title = 211,
     hdr_output = 212,
     image_format = 213,
+    quick_save_selection = 214,
     // Pin
     pin_top = 300,
     pin_text = 301,
     pin_border = 302,
     pin_shadow = 303,
+    keep_history,
+    save_history,
+    clear_history,
     // Record
     rec_follow = 400,
     rec_custom = 401,
@@ -123,6 +135,11 @@ const WidgetId = enum(u16) {
     ocr_table = 601,
     ocr_install,
     ocr_remove,
+    ocr_engine,
+    ocr_language,
+    ocr_accurate,
+    ocr_model,
+    clear_ocr_key,
     // Hotkeys
     hk_slot_0 = 700,
     hk_slot_1 = 701,
@@ -135,6 +152,8 @@ const WidgetId = enum(u16) {
     hk_slot_8 = 708,
     hk_slot_9 = 709,
     hk_slot_10 = 710,
+    hk_slot_11,
+    hk_slot_12,
     hk_copy,
     hk_save,
     hk_pin,
@@ -213,6 +232,7 @@ pub const PrefsUi = struct {
     dragging_scroll: bool = false,
     drag_offset: i32 = 0,
     version_label: [96]u8 = undefined,
+    umi_notice: [128]u8 = undefined,
     choice_labels: [24][]const u8 = undefined,
     choice_count: usize = 0,
     editing_rate: bool = false,
@@ -258,7 +278,7 @@ pub const PrefsUi = struct {
 
     // Switch active page and reset scroll/dropdown state.
     pub fn set_page(self: *PrefsUi, page_index: u32) void {
-        self.active_page = @min(page_index, 9);
+        self.active_page = if (config.page_available(page_index)) @min(page_index, 9) else 0;
         self.scroll_y = 0;
         self.blur();
     }
@@ -297,7 +317,7 @@ pub const PrefsUi = struct {
 
         var ny = dip(scale, 6);
         for (0..10) |page| {
-            if (page == 7 and !self.include_permissions_page) continue;
+            if (!config.page_available(page) or (page == 7 and !self.include_permissions_page)) continue;
             self.push(.{
                 .kind = .nav,
                 .id = @as(WidgetId, @fromBackingInt(@intCast(@backingInt(WidgetId.nav_general) + page))),
@@ -355,6 +375,12 @@ pub const PrefsUi = struct {
                 self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .open_capture, locale.tr(.start_capture_immediately_when_launched), cfg.open_capture_on_launch, locale.tr(.launch_to_capture_login_starts));
 
                 y += dip(scale, 10);
+                if (@import("features").mcp) {
+                    var row = y;
+                    self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .mcp_enabled, locale.tr(.mcp_enabled), cfg.mcp_enabled, locale.tr(.mcp_hint));
+                    if (cfg.mcp_enabled) self.add_button(x0 + split, &row, field_w, row_h, gap, .mcp_copy_config, locale.tr(.mcp_copy_config));
+                    y += dip(scale, 10);
+                }
                 self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.configuration), locale.tr(.load_existing_settings_or_copy));
                 if (self.config_path[0] != 0) self.add_path(x0, &y, pane_w, row_h, gap, scale, .choose_config_dir, std.mem.sliceTo(&self.config_path, 0), locale);
                 self.add_button_pair(x0, &y, pane_w, row_h, gap, scale, .open_cfg_dir, locale.tr(.open_config_folder), .open_cfg_ini, locale.tr(.open_config_file));
@@ -362,6 +388,7 @@ pub const PrefsUi = struct {
             1 => {
                 // PG_CAPTURE
                 self.add_path(x0, &y, pane_w, row_h, gap, scale, .choose_save_dir, cfg.output_dir(false), locale);
+                self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .quick_save_selection, locale.tr(.quick_save_selection), cfg.quick_save_selection, locale.tr(.quick_save_hint));
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .also_save, locale.tr(.also_save_to_file_when), cfg.also_save_on_copy);
                 self.add_combo(x0, &y, split, field_w, row_h, gap, .image_format, std.mem.span(i18n.text(cfg.active_language(), .pref_image_format)), &image_opts, @intFromBool(cfg.default_format == .jpeg));
                 self.add_combo(x0, &y, split, field_w, row_h, gap, .hdr_output, locale.tr(.hdr_output_mode), &output_opts, @intFromBool(cfg.hdr_output));
@@ -392,8 +419,13 @@ pub const PrefsUi = struct {
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .pin_text, locale.tr(.allow_pinning_plain_clipboard_text), cfg.pin_text_enabled);
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .pin_border, locale.tr(.pin_border), cfg.pin_border);
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .pin_shadow, locale.tr(.pin_shadow), cfg.pin_shadow);
+                y += dip(scale, 10);
+                self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.capture_history), locale.tr(.history_hint));
+                self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .keep_history, locale.tr(.keep_history), cfg.keep_history);
+                if (cfg.keep_history) self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .save_history, locale.tr(.save_history), cfg.save_history);
+                self.add_button(x0, &y, dip(scale, 176), row_h, gap, .clear_history, locale.tr(.clear_history));
             },
-            3 => {
+            3 => if (@import("features").record) {
                 // PG_RECORD
                 self.add_heading(x0, &y, pane_w, scale, locale.tr(.recording_folder));
                 self.add_choice(.radio, x0, &y, pane_w, row_h, gap, .rec_follow, locale.tr(.follow_screenshot_save_folder), cfg.rec_follow_save_dir);
@@ -443,32 +475,72 @@ pub const PrefsUi = struct {
                 y += dip(scale, 4);
                 self.add_button(x0, &y, btn_w, row_h, gap, .pick_jump_keys, locale.tr(.set_color_picker_hotkey));
             },
-            5 => {
+            5 => if (@import("features").ocr) {
                 // PG_OCR
-                self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.on_device_ocr_engine), locale.tr(.the_system_reads_text_and));
-                self.add_text(x0, &y, pane_w, scale, switch (self.ocr_state) {
-                    1, 4 => locale.tr(.ocr_ready),
-                    2 => locale.tr(.ocr_downloading),
-                    3 => locale.tr(.ocr_failure),
-                    else => locale.tr(.ocr_missing),
-                });
-                y += dip(scale, 6);
-                if (self.ocr_state == 1) {
-                    self.add_button(x0, &y, btn_w, row_h, gap, .ocr_remove, locale.tr(.ocr_uninstall));
-                } else if (self.ocr_state != 2 and self.ocr_state != 4) {
-                    self.add_button(x0, &y, btn_w, row_h, gap, .ocr_install, locale.tr(.ocr_get));
+                const engine = cfg.ocr_engine;
+                self.add_combo(x0, &y, split, field_w, row_h, gap, .ocr_engine, locale.tr(.ocr_provider), &ocr_models, engine);
+                if (engine <= 2) {
+                    if (engine == 1) self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_japanese));
+                    if (engine == 2) self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_korean));
+                    self.add_text(x0, &y, pane_w, scale, switch (self.ocr_state) {
+                        1, 4 => locale.tr(.ocr_ready),
+                        2 => locale.tr(.ocr_downloading),
+                        3 => locale.tr(.ocr_failure),
+                        else => locale.tr(.ocr_missing),
+                    });
+                    y += dip(scale, 6);
+                    if (self.ocr_state == 1) {
+                        self.add_button(x0, &y, btn_w, row_h, gap, .ocr_remove, locale.tr(.ocr_uninstall));
+                    } else if (self.ocr_state != 2 and self.ocr_state != 4) {
+                        self.add_button(x0, &y, btn_w, row_h, gap, .ocr_install, locale.tr(.ocr_get));
+                    }
+                } else {
+                    if (engine == 4) {
+                        self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_umi_hint));
+                        if (cfg.umi_ocr_address.remote) {
+                            const dest = cfg.umi_ocr_address.slice();
+                            const message = std.fmt.bufPrint(&self.umi_notice, "{s} {s}", .{ locale.tr(.ocr_umi_remote), dest }) catch dest;
+                            self.add_text(x0, &y, pane_w, scale, message);
+                        }
+                    } else {
+                        self.add_combo(x0, &y, split, field_w, row_h, gap, .ocr_language, locale.tr(.ocr_lang), self.languages(locale), cfg.ocr_language);
+                    }
+                    if (engine >= 5) {
+                        self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_upload));
+                        self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_key_hint));
+                        const key_w = @min(@divTrunc(pane_w, 3), dip(scale, 124));
+                        self.field = if (engine == 5) .ocr_space_key else .ocr_vision_key;
+                        self.field_rect = .{ .left = x0, .top = y, .right = x0 + pane_w - 2 * (key_w + gap), .bottom = y + row_h };
+                        var row = y;
+                        self.add_button(self.field_rect.right + gap, &row, key_w, row_h, gap, .field_apply, locale.tr(.ocr_key_save));
+                        self.add_button(x0 + pane_w - key_w, &y, key_w, row_h, gap, .clear_ocr_key, locale.tr(.ocr_key_clear));
+                    }
+                    if (engine == 3 and self.include_permissions_page)
+                        self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .ocr_accurate, locale.tr(.ocr_accuracy), cfg.ocr_accurate);
+                    if (engine >= 5) {
+                        const space = &[_][]const u8{ "Engine 2", "Engine 3" };
+                        const vision = &[_][]const u8{ "Text", "Document" };
+                        self.add_combo(x0, &y, split, field_w, row_h, gap, .ocr_model, locale.tr(.ocr_model), if (engine == 5) space else vision, @intFromBool(cfg.ocr_accurate));
+                    }
                 }
                 if (self.ocr_state == 1 or self.ocr_state == 4) {
                     y += dip(scale, 6);
                     self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .ocr_enabled, locale.tr(.enable_ocr_recognition_and_quick), cfg.ocr_enabled);
-                    self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .ocr_table, locale.tr(.preserve_table_columns_automatically_tab), cfg.ocr_preserve_table);
+                    if (engine <= 2 or (engine == 3 and self.include_permissions_page)) self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .ocr_table, locale.tr(.preserve_table_columns_automatically_tab), cfg.ocr_preserve_table);
                 }
             },
             6 => {
                 // PG_HOTKEYS
                 self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.global_hotkeys), locale.tr(.click_to_record_esc_or));
                 self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .hk_priority, locale.tr(.hotkey_priority), cfg.hotkey_priority, locale.tr(.hotkey_priority_hint));
-                const hk_labels: [config.HOTKEY_COUNT]i18n.StringId = .{ .page_capture, .capture_and_copy, .save_full_screen, .pin_clipboard, .toggle_pins, .color_picker, .record_screen, .ocr_text, .ocr_copy, .long_screenshot, .save_active_window };
+                self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .hk_fullscreen, locale.tr(.yield_global_hotkeys_while_a), cfg.yield_hotkey_fullscreen);
+                self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.yield_apps), locale.tr(.yield_apps_hint));
+                const apply_w = dip(scale, 110);
+                self.field = .apply_field;
+                self.field_rect = .{ .left = x0, .top = y, .right = x0 + pane_w - apply_w - gap, .bottom = y + row_h };
+                self.add_button(x0 + pane_w - apply_w, &y, apply_w, row_h, gap, .field_apply, locale.tr(.apply));
+                y += dip(scale, 8);
+                const hk_labels: [config.HOTKEY_COUNT]i18n.StringId = .{ .page_capture, .capture_and_copy, .save_full_screen, .pin_clipboard, .toggle_pins, .color_picker, .record_screen, .ocr_text, .ocr_copy, .long_screenshot, .save_active_window, .selection_position_and_size, .restore_pin };
                 for (0..config.HOTKEY_COUNT + config.EDITOR_COUNT) |row| {
                     // Preserve the 1.x display order without changing persisted slot numbers.
                     const i = switch (row) {
@@ -482,6 +554,7 @@ pub const PrefsUi = struct {
                         self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.in_capture_shortcuts), locale.tr(.can_match_global_hotkeys_esc));
                     }
                     const index = i -| config.HOTKEY_COUNT;
+                    if (if (global) !config.global_available(i) else !config.editor_available(index)) continue;
                     const label = if (global)
                         locale.tr(hk_labels[i])
                     else
@@ -513,12 +586,6 @@ pub const PrefsUi = struct {
                     y += row_h + gap;
                 }
                 y += dip(scale, 8);
-                if (!self.include_permissions_page) self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .hk_fullscreen, locale.tr(.yield_global_hotkeys_while_a), cfg.yield_hotkey_fullscreen);
-                self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.yield_apps), locale.tr(.yield_apps_hint));
-                const apply_w = dip(scale, 110);
-                self.field = .apply_field;
-                self.field_rect = .{ .left = x0, .top = y, .right = x0 + pane_w - apply_w - gap, .bottom = y + row_h };
-                self.add_button(x0 + pane_w - apply_w, &y, apply_w, row_h, gap, .field_apply, locale.tr(.apply));
                 y += dip(scale, 10);
                 self.add_heading(x0, &y, pane_w, scale, locale.tr(.p_gestures));
                 const gestures = [_]struct { i18n.StringId, []const u8 }{
@@ -551,7 +618,7 @@ pub const PrefsUi = struct {
                     .bottom = height - pad,
                 };
             },
-            8 => {
+            8 => if (@import("features").update) {
                 // PG_UPDATE
                 self.add_heading_help(platform, x0, &y, pane_w, scale, std.fmt.bufPrint(&self.version_label, "{s}  {s}", .{ locale.tr(.current_version), config.product }) catch config.product, locale.tr(.only_checks_the_latest_version));
                 self.add_button_pair(x0, &y, pane_w, row_h, gap, scale, .upd_check, locale.tr(.check_now), .upd_install, locale.tr(.update_now));
@@ -566,7 +633,7 @@ pub const PrefsUi = struct {
             },
             9 => {
                 // PG_ABOUT
-                self.add_heading_help(platform, x0, &y, pane_w, scale, config.product, locale.tr(.louietang_cohenjikan_and_contributors));
+                self.add_heading_help(platform, x0, &y, pane_w, scale, config.display_product, locale.tr(.louietang_cohenjikan_and_contributors));
                 self.add_text(x0, &y, pane_w, scale, locale.tr(.a_lightweight_fast_screenshot_and));
                 self.add_text(x0, &y, pane_w, scale, locale.tr(.license_mit));
                 y += dip(scale, 10);
@@ -1015,7 +1082,7 @@ pub const PrefsUi = struct {
                         return true;
                     };
                     for (cfg.editor_keys, 0..) |binding, j| {
-                        if (j != index and std.meta.eql(local, binding)) {
+                        if (j != index and config.editor_available(j) and std.meta.eql(local, binding)) {
                             self.hotkey_conflict = true;
                             return true;
                         }
@@ -1033,7 +1100,7 @@ pub const PrefsUi = struct {
                     for (0..config.HOTKEY_COUNT) |i| {
                         // Reject both a current conflict and one that would only
                         // surface on the next launch after an override expires.
-                        if (i != slot and (std.mem.eql(u8, cfg.effective_key(self.temporary, i), text) or
+                        if (i != slot and config.global_available(i) and (std.mem.eql(u8, cfg.effective_key(self.temporary, i), text) or
                             std.mem.eql(u8, cfg.hotkey_slice(i), text)))
                         {
                             self.hotkey_conflict = true;
@@ -1087,10 +1154,12 @@ pub const PrefsUi = struct {
     fn apply_toggle(self: *PrefsUi, cfg: *config.Config, id: WidgetId) void {
         _ = self;
         switch (id) {
+            .mcp_enabled => cfg.mcp_enabled = !cfg.mcp_enabled,
             .show_tray => cfg.show_tray_icon = !cfg.show_tray_icon,
             .autostart => cfg.autostart = !cfg.autostart,
             .upd_auto => cfg.auto_update = !cfg.auto_update,
             .open_capture => cfg.open_capture_on_launch = !cfg.open_capture_on_launch,
+            .quick_save_selection => cfg.quick_save_selection = !cfg.quick_save_selection,
             .also_save => cfg.also_save_on_copy = !cfg.also_save_on_copy,
             .app_name => cfg.app_name_prefix = !cfg.app_name_prefix,
             .rotate_sel => cfg.rotate_selection = !cfg.rotate_selection,
@@ -1101,6 +1170,11 @@ pub const PrefsUi = struct {
             .pin_top => cfg.pin_always_on_top = !cfg.pin_always_on_top,
             .pin_text => cfg.pin_text_enabled = !cfg.pin_text_enabled,
             .pin_border => cfg.pin_border = !cfg.pin_border,
+            .keep_history => {
+                cfg.keep_history = !cfg.keep_history;
+                if (!cfg.keep_history) cfg.save_history = false;
+            },
+            .save_history => cfg.save_history = !cfg.save_history,
             .pin_shadow => cfg.pin_shadow = !cfg.pin_shadow,
             .rec_follow => cfg.rec_follow_save_dir = true,
             .rec_custom => cfg.rec_follow_save_dir = false,
@@ -1113,6 +1187,7 @@ pub const PrefsUi = struct {
             .pick_rgb => cfg.picker_hex_default = false,
             .pick_live => cfg.picker_live = !cfg.picker_live,
             .ocr_enabled => cfg.ocr_enabled = !cfg.ocr_enabled,
+            .ocr_accurate => cfg.ocr_accurate = !cfg.ocr_accurate,
             .ocr_table => cfg.ocr_preserve_table = !cfg.ocr_preserve_table,
             .hk_priority => cfg.hotkey_priority = !cfg.hotkey_priority,
             .hk_fullscreen => cfg.yield_hotkey_fullscreen = !cfg.yield_hotkey_fullscreen,
@@ -1132,6 +1207,9 @@ pub const PrefsUi = struct {
             .exit_ask => cfg.exit_ask = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 3))))),
             .detect_mode => cfg.detect_mode = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 2))))),
             .rec_format => cfg.rec_format = config.RecFormat.from_index(idx) orelse return,
+            .ocr_model => cfg.ocr_accurate = idx != 0,
+            .ocr_engine => cfg.ocr_engine = @intCast(@min(idx, 6)),
+            .ocr_language => cfg.ocr_language = @intCast(@min(idx, 8)),
             .rec_audio => cfg.rec_audio = @intCast(@min(idx, 3)),
             .rec_fps => cfg.rec_fps_index = cfg.rec_format.rate_index(idx),
             .rec_quality => cfg.rec_quality = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 3))))),
@@ -1157,6 +1235,9 @@ pub const PrefsUi = struct {
             .ocr_remove => return .remove_ocr,
             .upd_manual => return .manual_update,
             .about_github => return .open_github,
+            .mcp_copy_config => return .mcp_copy_config,
+            .clear_history => return .clear_history,
+            .clear_ocr_key => return .clear_ocr_key,
             .field_apply => return .apply_field,
             .restore_defaults => {
                 cfg.restore_page_defaults(self.active_page);

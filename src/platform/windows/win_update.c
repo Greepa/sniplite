@@ -1,16 +1,15 @@
 /*
  * win_update.c
  *
- * Portable copies replace their executable. Installed copies update as a unit.
+ * Only installed copies update. Replace the application and console as a unit.
  */
 
 #include "win_cli.h"
 #include <bcrypt.h>
-#include <winhttp.h>
+#include "win_http.h"
 #include <stdlib.h>
 #include <string.h>
 
-#define REPO L"/MrTangLuyao/sniplite"
 #define INSTALLER "sniplite_win_setup_amd64.exe"
 #define ARP L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SnipLite"
 
@@ -26,7 +25,6 @@ typedef struct {
 } update_job_t;
 
 static update_job_t job;
-static HANDLE restart_thread;
 
 static bool write_image(const wchar_t *path, const BYTE *image, DWORD size) {
     HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -38,14 +36,12 @@ static bool write_image(const wchar_t *path, const BYTE *image, DWORD size) {
     return ok;
 }
 
-/* Setup waits for our PID. A portable replacement resumes only after
- * shutdown has released the single-instance mutex. */
+/* The installer waits for the GUI process to release its lock. */
 static bool launch(const wchar_t *exe, wchar_t *cmd, const wchar_t *dir, bool wait) {
     STARTUPINFOW si = { .cb = sizeof(si) };
     PROCESS_INFORMATION pi;
-    if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, cmd ? 0 : CREATE_SUSPENDED, NULL, dir, &si, &pi)) return false;
-    if (cmd) CloseHandle(pi.hThread);
-    else restart_thread = pi.hThread;
+    if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi)) return false;
+    CloseHandle(pi.hThread);
     DWORD code;
     bool ok = !wait || (WaitForSingleObject(pi.hProcess, 120000) == WAIT_OBJECT_0 &&
                        GetExitCodeProcess(pi.hProcess, &code) && !code);
@@ -121,81 +117,30 @@ static bool stage(update_job_t *j) {
     return false;
 }
 
-/* An empty buffer requests only the first Location header. Never follow
- * redirects for metadata, and never allow an asset to downgrade to HTTP. */
-static bool get(HINTERNET session, const wchar_t *host, const wchar_t *path,
-                BYTE *buffer, DWORD limit, DWORD *length, char location[256]) {
-    bool ok = false;
-    HINTERNET c = WinHttpConnect(session, host, INTERNET_DEFAULT_HTTPS_PORT, 0);
-    if (!c) return false;
-    HINTERNET r = WinHttpOpenRequest(c, L"GET", path, NULL, NULL, NULL, WINHTTP_FLAG_SECURE);
-    if (r) {
-        DWORD policy = location ? WINHTTP_OPTION_REDIRECT_POLICY_NEVER : WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
-        DWORD status = 0, n = sizeof(status);
-        if (WinHttpSetOption(r, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof(policy)) &&
-            WinHttpSendRequest(r, NULL, 0, NULL, 0, 0, 0) && WinHttpReceiveResponse(r, NULL) &&
-            WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, NULL, &status, &n, NULL)) {
-            if (location && status >= 300 && status < 400) {
-                wchar_t url[256];
-                n = sizeof(url);
-                ok = WinHttpQueryHeaders(r, WINHTTP_QUERY_LOCATION, NULL, url, &n, NULL) &&
-                     win_utf8(url, location, 256) > 0;
-            } else if (!location && status == 200) {
-                DWORD total = 0, got = 0;
-                BYTE extra;
-                while (WinHttpReadData(r, total == limit ? &extra : buffer + total,
-                                       total == limit ? 1 : limit - total, &got)) {
-                    if (!got) {
-                        *length = total;
-                        ok = total != 0;
-                        break;
-                    }
-                    if (got > limit - total) break;
-                    total += got;
-                }
-            }
-        }
-        WinHttpCloseHandle(r);
-    }
-    WinHttpCloseHandle(c);
-    return ok;
-}
-
-bool win_ocr_download(BYTE *data, DWORD max, DWORD *size) {
-    HINTERNET session = WinHttpOpen(L"sniplite", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
-    if (!session) return false;
-    WinHttpSetTimeouts(session, 10000, 10000, 10000, 30000);
-    bool ok = get(session, L"github.com", REPO L"/releases/download/ocr-2/sniplite_ocr.zip", data, max, size, NULL);
-    WinHttpCloseHandle(session);
-    return ok;
-}
-
 static DWORD download(HINTERNET session, update_job_t *j) {
     wchar_t path[160], tag[24];
-    const char *asset = win_ocr_packed() ? "sniplite-ocr.exe" : "sniplite.exe";
+    const char *asset = INSTALLER;
     wchar_t dir[MAX_PATH];
-    int setup = installed(dir);
-    if (setup < 0) return SNIP_UPDATE_INSTALL_ERROR;
-    if (setup) asset = INSTALLER;
+    if (installed(dir) != 1) return SNIP_UPDATE_INSTALL_ERROR;
     if (!win_wide(j->tag, tag, 24)) return SNIP_UPDATE_INVALID;
-    wsprintfW(path, L"/repos" REPO L"/releases/tags/%s", tag);
+    wsprintfW(path, L"/repos" SNIP_REPO L"/releases/tags/%s", tag);
     DWORD n = 0;
     BYTE expected[32], actual[32];
     BYTE *json = malloc(256 * 1024);
     if (!json) return SNIP_UPDATE_INSTALL_ERROR;
-    bool ok = get(session, L"api.github.com", path, json, 256 * 1024, &n, NULL);
+    bool ok = win_http_get(session, L"api.github.com", path, json, 256 * 1024, &n, NULL);
     if (ok) j->size = snip_update_asset(json, n, j->tag, asset, expected);
     free(json);
     if (!ok) return SNIP_UPDATE_NETWORK;
     if (!j->size) return SNIP_UPDATE_INVALID;
 
-    wsprintfW(path, REPO L"/releases/download/%s/%S", tag, asset);
+    wsprintfW(path, SNIP_REPO L"/releases/download/%s/%S", tag, asset);
     j->image = malloc(j->size);
-    if (!j->image || !get(session, L"github.com", path, j->image, j->size, &n, NULL)) return SNIP_UPDATE_NETWORK;
+    if (!j->image || !win_http_get(session, L"github.com", path, j->image, j->size, &n, NULL)) return SNIP_UPDATE_NETWORK;
     if (n != j->size || memcmp(j->image, "MZ", 2) ||
         BCryptHash(BCRYPT_SHA256_ALG_HANDLE, NULL, 0, j->image, n, actual, sizeof(actual)) ||
         memcmp(expected, actual, sizeof(actual))) return SNIP_UPDATE_INVALID;
-    if (setup && !stage(j)) return SNIP_UPDATE_INSTALL_ERROR;
+    if (!stage(j)) return SNIP_UPDATE_INSTALL_ERROR;
     return 0;
 }
 
@@ -205,7 +150,7 @@ static void transfer(update_job_t *j) {
     if (session) {
         WinHttpSetTimeouts(session, 8000, 8000, 15000, 15000);
         if (*j->tag) j->error = download(session, j);
-        else if (get(session, L"github.com", REPO L"/releases/latest", NULL, 0, NULL, j->location)) j->error = 0;
+        else if (win_http_get(session, L"github.com", SNIP_REPO L"/releases/latest", NULL, 0, NULL, j->location)) j->error = 0;
         WinHttpCloseHandle(session);
     }
 }
@@ -219,43 +164,19 @@ static DWORD WINAPI worker(void *arg) {
     return 0;
 }
 
-/* Keep the previous executable until the new process has been created. */
-static bool replace_image(const BYTE *image, DWORD size) {
-    wchar_t app[MAX_PATH], tmp[MAX_PATH], backup[MAX_PATH];
-    DWORD n = GetModuleFileNameW(NULL, app, MAX_PATH);
-    if (!n || n >= MAX_PATH - 19) return false;
-    wsprintfW(tmp, L"%s.%08x.tmp", app, GetCurrentProcessId());
-    wsprintfW(backup, L"%s.%08x.previous", app, GetCurrentProcessId());
-    if (!write_image(tmp, image, size)) return false;
-    if (MoveFileW(app, backup)) {
-        if (MoveFileW(tmp, app)) {
-            if (launch(app, NULL, NULL, false)) return true;
-            MoveFileExW(backup, app, MOVEFILE_REPLACE_EXISTING);
-        } else {
-            /* A concurrent writer may have claimed the name. Keep both files. */
-            MoveFileW(backup, app);
-        }
-    }
-    DeleteFileW(tmp);
-    return false;
-}
-
 static bool busy(win_context_t *win) {
     return win->pin_count || win_ocr_visible() || win->ocr_downloading || win->ocr_job || snip_core_is_capturing() || win_record_state() || win_long_active();
 }
 
 static bool install_update(bool wait) {
     wchar_t dir[MAX_PATH];
-    if (installed(dir) != (job.guard != NULL)) return false;
-    if (job.guard) {
-        wchar_t cmd[MAX_PATH * 2 + 48];
-        // The console waits for setup. Only the GUI asks setup to wait for
-        // its parent process, which releases the mutex as it shuts down.
-        int n = wsprintfW(cmd, L"\"%s\" /update \"/D=%s\"", job.setup, dir);
-        if (!wait) wsprintfW(cmd+n, L" /parent=%u", GetCurrentProcessId());
-        return launch(job.setup, cmd, dir, wait);
-    }
-    return replace_image(job.image, job.size);
+    if (!job.guard || installed(dir) != 1) return false;
+    wchar_t cmd[MAX_PATH * 2 + 48];
+    // The console waits for setup. Only the GUI asks setup to wait for
+    // its parent process, which releases the mutex as it shuts down.
+    int n = wsprintfW(cmd, L"\"%s\" /update \"/D=%s\"", job.setup, dir);
+    if (!wait) wsprintfW(cmd+n, L" /parent=%u", GetCurrentProcessId());
+    return launch(job.setup, cmd, dir, wait);
 }
 
 static void cleanup(void) {
@@ -315,11 +236,4 @@ void win_update_finish(win_context_t *win) {
     if (job.automatic && status == SNIP_UPDATE_AVAILABLE && snip_update_auto())
         win_tray_update(snip_update_available_tag());
     if (win->prefs_hwnd) InvalidateRect(win->prefs_hwnd, NULL, FALSE);
-}
-
-void win_update_resume(void) {
-    if (restart_thread) {
-        ResumeThread(restart_thread);
-        CloseHandle(restart_thread);
-    }
 }

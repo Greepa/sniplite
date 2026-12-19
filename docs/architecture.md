@@ -40,22 +40,28 @@ The build packs the shared and host-specific eight-language tables together. Upd
 
 The core compares the numeric components of a release tag with `config.version`. A missing patch component is zero. The hosts check `MrTangLuyao/sniplite/releases/latest` on request or once a day if enabled. Installation always requires a click.
 
-Publish a stable tag matching the app version with a leading `v`. Mark it as latest only once all assets are available. Both 2.x hosts require the release asset size and SHA-256 from GitHub. Keep the four filenames stable.
+Publish a stable tag matching the app version with a leading `v`. Mark it as latest only once all assets are available. Both 2.x hosts require the release asset size and SHA-256 from GitHub. The installer and DMG retain their original names. Portable editions omit the updater.
 
 | File | Consumer |
 | --- | --- |
 | `sniplite_win_setup_amd64.exe` | Installed Windows copies. The 1.x updater requests this exact name and passes the original directory. The installer validates the installation and updates the CLI and uninstaller while preserving any optional OCR-2 folder. |
-| `sniplite.exe` | Standard Windows portable |
-| `sniplite-ocr.exe` | Portable with embedded OCR-2. An extracted copy updates the plain executable and keeps the external models |
 | `sniplite-macOS-arm64.dmg` | Apple Silicon. The updater checks bundle identity, version and signature before swapping the bundles on the same volume. |
 
-Before a stable release, exercise an installed 1.x build with its original updater and then update the resulting installation again. Confirm executable hashes, launch and uninstall entries, configuration, CLI and offline OCR. Verify both portable editions independently. Keep simulated successor versions out of distribution.
+Before a stable release, exercise an installed 1.x build with its original updater and then update the resulting installation again. Confirm executable hashes, launch and uninstall entries, configuration, CLI and offline OCR. Verify all three portable editions independently. Keep simulated successor versions out of distribution.
 
 ## Building
 
 Use Zig 0.17.1. Run `zig build` for the size-optimized executable in `zig-out/bin`, or `zig build -Doptimize=debug` for debugging. The language compiler runs on the build host. Ordinary builds need no OCR downloads or installer tools.
 
-Run `zig build package` locally on each target system. Packaging enforces executable size limits of 544 KiB on Windows and 528 KiB on macOS.
+Use `src/version.zig` for the version shared by the application, version resources, installer and portable filenames. Set `-Dedition=installer`, `portable_full`, `portable_standard` or `portable_extreme` to select a single edition. The default executable uses the installer feature set. Run `zig build test` to exercise the shared code and legacy INI migration.
 
-- Windows builds target x86-64 with the baseline CPU and GNU ABI. Packaging requires NSIS 3. Set `-Dmakensis=path` if the compiler is outside PATH and the default NSIS folder. The first run downloads the pinned OCR-2 archive for the bundled portable edition with the system `curl.exe`, verifies its SHA-256 digest and caches them under `zig-out`. The installer and both portable executables land in `zig-out/packages`.
-- macOS builds require the Xcode command line tools. Packaging on Apple Silicon also needs a Finder session for the disk image. The signed app and DMG land in `zig-out`.
+| Edition | Recording | OCR | MCP | Updates |
+| --- | --- | --- | --- | --- |
+| installer | Yes | On demand | Yes | Yes |
+| portable_full | Yes | Default PP-OCR bundled | Yes | No |
+| portable_standard | Yes | No | No | No |
+| portable_extreme | No | No | No | No |
+
+- Windows builds use x86-64 baseline and the GNU ABI. `zig build package` creates the installer and three versioned portable executables in `zig-out/packages`. Only the installer needs NSIS 3. Use `-Dmakensis=path` for a custom compiler location. To produce only the smallest executable, run `zig build package -Dedition=portable_extreme`.
+- On macOS, run `zig build package` with Xcode command line tools and an active Finder session to build the signed app and DMG. Select a portable edition to produce a ZIP instead. Bundled macOS PP-OCR resources target Apple Silicon.
+- Full packaging verifies the pinned OCR archive in `zig-out/ocr-2` using SHA-256. A missing archive is fetched with curl. Other editions need no OCR download at build time. The build warns when the executable exceeds its size target.

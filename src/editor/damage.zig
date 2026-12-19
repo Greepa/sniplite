@@ -36,12 +36,12 @@ pub const Damage = struct {
             return .{ .outer = box, .inner = box.inflate(-block) };
         }
         if (a.tool == .text) return .{ .outer = if (a.line_height == 0) area else a.bounds(scale).inflate(@max(8, pad)) };
-        if (a.tool == .line or a.tool == .arrow or
+        if (a.tool.is_segment() or
             ((a.tool == .star or a.tool == .ellipse) and a.fill_style == .outline))
         {
             const sw = a.effective_stroke_px(scale);
             const radius = if (a.tool == .arrow) @max(10, sw * 2.1 + 2) else sw + 3;
-            return .{ .outer = a.bounds(scale).inflate(pad), .shape = .{ .tool = a.tool, .a = a.start, .b = a.end, .pad = @max(pad, @as(i32, @intFromFloat(@ceil(radius)))), .handles = !live and (a.tool == .star or a.tool == .ellipse) } };
+            return .{ .outer = a.bounds(scale).inflate(pad), .shape = .{ .tool = a.tool, .a = a.start, .b = a.end, .bend = a.bend, .pad = @max(pad, @as(i32, @intFromFloat(@ceil(radius)))), .handles = !live and (a.tool == .star or a.tool == .ellipse) } };
         }
         const xy = a.stroke_points.items;
         if (live and xy.len >= 2) {
@@ -104,7 +104,7 @@ pub const Damage = struct {
     }
 };
 
-const Shape = struct { tool: annotation.ToolKind, a: Point, b: Point, pad: i32, handles: bool };
+const Shape = struct { tool: annotation.ToolKind, a: Point, b: Point, bend: Point = .{}, pad: i32, handles: bool };
 
 fn f(v: i32) f32 {
     return @floatFromInt(v);
@@ -145,6 +145,11 @@ const Grid = struct {
         const r = Rect.from_corners(shape.a, shape.b);
         const pad = shape.pad;
         if (shape.handles) for (annotation.box_handles(r)) |p| self.edge(f(p.x), f(p.y), f(p.x), f(p.y), pad);
+        if (shape.bend.x != 0 or shape.bend.y != 0) {
+            const path = draw.StrokePath.init(shape.a, shape.b, shape.bend);
+            for (path.segments[0..path.count]) |s| self.edge(s.x, s.y, s.end_x, s.end_y, pad + 1);
+            return;
+        }
         switch (shape.tool) {
             .star => {
                 var xy: [20]f32 = undefined;

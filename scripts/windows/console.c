@@ -26,10 +26,12 @@ void mainCRTStartup(void) {
     static STARTUPINFOW si;
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
-    /* The CLI reads no stdin. Use that slot for a private event so only
-     * the application decides when a command has become the daemon. */
+    /* Forward a pipe for stdio clients. For interactive launch keep the
+     * daemon handoff event so the console can exit independently. */
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    BOOL pipe = GetFileType(input) == FILE_TYPE_PIPE;
     SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
-    si.hStdInput = CreateEventW(&sa, TRUE, FALSE, NULL);
+    si.hStdInput = pipe ? input : CreateEventW(&sa, TRUE, FALSE, NULL);
     if (!si.hStdInput) ExitProcess(1);
     si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
     si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
@@ -39,7 +41,7 @@ void mainCRTStartup(void) {
     CloseHandle(pi.hThread);
     DWORD result = 1;
     HANDLE events[] = { pi.hProcess, si.hStdInput };
-    DWORD wait = WaitForMultipleObjects(2, events, FALSE, INFINITE);
+    DWORD wait = WaitForMultipleObjects(pipe ? 1 : 2, events, FALSE, INFINITE);
     if (wait == WAIT_OBJECT_0)
         GetExitCodeProcess(pi.hProcess, &result);
     else if (wait == WAIT_OBJECT_0 + 1)

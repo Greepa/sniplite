@@ -96,3 +96,56 @@ test "the capture editor recording key remains optional" {
     try expect(cfg.editor_keys[index].key == 0);
     try equal("Ctrl+Shift+R", cfg.hotkey_slice(record));
 }
+
+test "OCR providers preserve explicit model, language and precision across upgrades" {
+    if (!@import("features").ocr) return;
+    _ = @import("capture/ocr_http.zig");
+    const original = "[sniplite]\nocr_enabled=1\nocr_preserve_table=1\n";
+    var cfg = config.Config{};
+    ini.parse(&cfg, original);
+    try expect(cfg.ocr_engine == 0 and cfg.ocr_language == 0);
+    const base = cfg;
+    cfg.ocr_engine = 1;
+    cfg.ocr_language = 4;
+    cfg.ocr_accurate = false;
+    var buf: [4096]u8 = undefined;
+    const saved = try ini.merge(&cfg, &base, original, &buf);
+    var loaded = config.Config{};
+    ini.parse(&loaded, saved);
+    try expect(loaded.ocr_engine == 1 and loaded.ocr_language == 4 and !loaded.ocr_accurate);
+    ini.parse(&loaded, "[sniplite]\nocr_engine=unknown\nocr_language=bad\n");
+    try expect(loaded.ocr_engine < 7 and loaded.ocr_language < 9);
+}
+
+test "only cloud OCR offers a key field and provider switching isolates credentials" {
+    if (!@import("features").ocr) return;
+    var cfg = config.Config{};
+    var ui = Prefs{ .active_page = 5 };
+    for ([_]f32{ 1, 1.5, 2 }) |scale| {
+        for ([_]u8{ 0, 1, 2, 3, 4, 5, 6, 0 }) |engine| {
+            cfg.ocr_engine = engine;
+            ui.ocr_state = if (engine <= 2) 1 else 4;
+            ui.layout(&cfg, &.{}, @intFromFloat(714 * scale), @intFromFloat(575 * scale), scale);
+            const field = ui.native_field_rect();
+            if (engine < 5) {
+                try expect(ui.field == .none and field.is_empty());
+            } else {
+                try expect(@backingInt(ui.field) == 25 + @as(u32, engine));
+                try expect(field.width() > 100 and field.height() > 0);
+            }
+            var seen = false;
+            for (ui.widgets[0..ui.widget_count]) |widget| {
+                if (widget.id == .ocr_engine) {
+                    try expect(widget.choices.len == 7 and widget.choice_idx == engine);
+                    try equal("PP-OCRv6 Tiny", widget.choices[0]);
+                    seen = true;
+                } else if (widget.id == .ocr_language) {
+                    try expect(widget.choices.len == 9);
+                } else if (widget.id == .clear_ocr_key) {
+                    try expect(engine >= 5 and widget.rect.left >= field.right);
+                }
+            }
+            try expect(seen);
+        }
+    }
+}

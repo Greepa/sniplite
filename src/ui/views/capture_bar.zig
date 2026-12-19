@@ -66,8 +66,9 @@ pub const Actions = struct {
     pub fn visible(id: ToolbarButtonId, pin: bool, ocr: bool) bool {
         return switch (id) {
             .none => false,
-            .action_long, .action_rec => !pin,
-            .action_ocr, .action_ocr_copy => ocr,
+            .action_long => !pin,
+            .action_rec => !pin and @import("features").record,
+            .action_ocr, .action_ocr_copy => ocr and @import("features").ocr,
             else => true,
         };
     }
@@ -142,6 +143,8 @@ pub const Hover = struct {
         const name = switch (id) {
             .tool_star => l.tr(.star),
             .tool_number => l.tr(.number_hint),
+            .tool_line => l.tr(.line_hint),
+            .tool_arrow => l.tr(.arrow_hint),
             .tool_text => l.tr(.text_hint),
             .action_pin => l.tr(.pin_to_the_screen),
             .action_close => return l.tr(.cancel_esc),
@@ -595,7 +598,9 @@ pub const ToolbarLayout = struct {
     pub fn compute(sel: Rect, bounds: Rect, scale: f32, show_props: bool, state: PropBarState, position: ?types.Point) ToolbarLayout {
         var b = ToolbarLayout{ .stroke = state.groups.stroke };
         const gap = px(6, scale);
-        const count: i32 = 16 + 2 * @as(i32, @intFromBool(state.show_ocr)) - 2 * @as(i32, @intFromBool(state.pin_edit));
+        const count: i32 = 14 + @as(i32, @intFromBool(Actions.visible(.action_long, state.pin_edit, state.show_ocr))) +
+            @as(i32, @intFromBool(Actions.visible(.action_rec, state.pin_edit, state.show_ocr))) +
+            2 * @as(i32, @intFromBool(Actions.visible(.action_ocr, state.pin_edit, state.show_ocr)));
         const split = count * px(30, scale) + 2 * (px(9, scale) + px(4, scale)) > bounds.width();
         var bs = @min(px(30, scale), 255);
         var tw: i32 = 0;
@@ -1275,7 +1280,7 @@ pub const LongBar = extern struct {
         const pad = px(4, scale);
         const left = pad + px(240, scale);
         if (b.width == 0) {
-            b.width = left + side * (if (ocr) @as(i32, controls.len) else @as(i32, controls.len - 2)) + pad;
+            b.width = left + side * (if (@import("features").ocr and ocr) @as(i32, controls.len) else @as(i32, controls.len - 2)) + pad;
             b.height = side + pad * 2;
         }
         const status = box(pad, pad, left - pad, side);
@@ -1287,7 +1292,7 @@ pub const LongBar = extern struct {
         var next = left;
         for (controls) |button| {
             const glyph = button[1];
-            if ((glyph == .ocr or glyph == .ocr_copy) and left + side * @as(i32, controls.len) + pad > b.width) continue;
+            if ((glyph == .ocr or glyph == .ocr_copy) and (!@import("features").ocr or left + side * @as(i32, controls.len) + pad > b.width)) continue;
             const id = @backingInt(button[0]);
             const r = box(next, pad, side, side);
             next += side;

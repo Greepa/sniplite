@@ -13,18 +13,31 @@
 extern "C" {
 #endif
 
-#define SNIP_HOTKEY_COUNT 11
+#define SNIP_HOTKEY_COUNT 13
+unsigned snip_core_history_mode(void);
+bool snip_core_mcp_enabled(void);
 
 /* A parsed command borrows the host's argument vector. Zero means absent.
  * Keep wire layouts and native path validation in the platform adapters. */
 enum {
     SNIP_CMD_START = 1, SNIP_CMD_STATUS, SNIP_CMD_QUIT, SNIP_CMD_SETTINGS,
-    SNIP_CMD_CAPTURE, SNIP_CMD_PIN, SNIP_CMD_PICK, SNIP_CMD_OCR, SNIP_CMD_COPY_OCR, SNIP_CMD_UPDATE
+    SNIP_CMD_CAPTURE, SNIP_CMD_PIN, SNIP_CMD_PICK, SNIP_CMD_OCR, SNIP_CMD_COPY_OCR, SNIP_CMD_UPDATE,
+    SNIP_CMD_RECORD, SNIP_CMD_PINS, SNIP_CMD_EDIT, SNIP_CMD_LONG, SNIP_CMD_SAVE_WINDOW, SNIP_CMD_SAVE_SCREEN,
+    SNIP_CMD_SELECT, SNIP_CMD_DRAW, SNIP_CMD_EXPORT
+};
+enum {
+    SNIP_CLI_PIN_OCR = 4
 };
 enum {
     SNIP_ARG_FULL = 1, SNIP_ARG_REGION = 2, SNIP_ARG_CLIP = 4, SNIP_ARG_PIN = 8,
-    SNIP_ARG_ONCE = 16, SNIP_ARG_WAIT = 32, SNIP_ARG_GDI = 128, SNIP_ARG_DXGI = 256
+    SNIP_ARG_ONCE = 16, SNIP_ARG_WAIT = 32, SNIP_ARG_GDI = 128, SNIP_ARG_DXGI = 256, SNIP_ARG_GIF = 1024,
+    SNIP_ARG_SELECTION = 2048, SNIP_ARG_NETWORK = 4096
 };
+typedef struct {
+    snip_point_t start, end, bend;
+    uint32_t color, size, tool, fill;
+    char text[1024];
+} snip_draw_t;
 typedef struct {
     uint8_t verb, page;
     uint16_t flags;
@@ -32,12 +45,19 @@ typedef struct {
     snip_rect_t rect;
     int32_t keys[SNIP_HOTKEY_COUNT];
     bool install;
+    snip_draw_t draw;
 } snip_command_t;
 #ifdef _WIN32
 bool snip_core_parse_command(int argc, const wchar_t *const *argv, snip_command_t *out);
 #else
 bool snip_core_parse_command(int argc, const char *const *argv, snip_command_t *out);
 #endif
+
+enum { SNIP_CLI_SELECT = 1, SNIP_CLI_START, SNIP_CLI_STOP, SNIP_CLI_PAUSE, SNIP_CLI_RESUME, SNIP_CLI_STATUS };
+const char *snip_core_cli_help(void);
+bool snip_core_cli_edit(uint32_t button);
+bool snip_core_cli_select(snip_rect_t rect);
+bool snip_core_cli_draw(const snip_draw_t *draw);
 
 /* Initialize the shared core with the active platform vtable and CPU dispatch. */
 bool snip_core_init(const snip_platform_t *platform);
@@ -143,6 +163,7 @@ bool snip_core_is_capturing(void);
 enum { SNIP_CAPTURE_CANCEL, SNIP_CAPTURE_COPY, SNIP_CAPTURE_PIN, SNIP_CAPTURE_SAVE, SNIP_CAPTURE_TEXT, SNIP_CAPTURE_VIEW, SNIP_CAPTURE_FAILURE };
 typedef bool (*snip_capture_sink_t)(void *context, int32_t display_index, snip_rect_t region,
                                      const uint32_t *bgra, const uint8_t *png, size_t png_len, uint32_t action, bool scrolling);
+bool snip_core_cli_export(snip_capture_sink_t sink, void *ctx);
 bool snip_core_capture_to(bool full, const snip_rect_t *rect, snip_capture_sink_t sink, void *context);
 
 /* Return the current declarative preferences schema pointer. */
@@ -272,6 +293,8 @@ bool snip_core_pin_ocr(const uint32_t *pixels, int32_t width, int32_t height);
 #define SNIP_HOTKEY_OCR_COPY 8
 #define SNIP_HOTKEY_LONG 9
 #define SNIP_HOTKEY_WINDOW 10
+#define SNIP_HOTKEY_SIZE 11
+#define SNIP_HOTKEY_RESTORE 12
 typedef struct {
     uint32_t key;
     uint32_t modifiers;
@@ -304,7 +327,7 @@ bool snip_core_set_block_apps(const char *text);
 bool snip_core_disable_exit_ask(snip_exit_source_t source);
 snip_rect_t snip_core_prefs_field_rect(void);
 /* The visible native text field uses the host action for its setting. */
-enum { SNIP_FIELD_SAVE = 9, SNIP_FIELD_RECORD = 10, SNIP_FIELD_APPS = 16 };
+enum { SNIP_FIELD_SAVE = 9, SNIP_FIELD_RECORD = 10, SNIP_FIELD_APPS = 16, SNIP_FIELD_SPACE = 30, SNIP_FIELD_VISION = 31 };
 uint32_t snip_core_prefs_field(void);
 const char *snip_core_prefs_field_text(void);
 const char *snip_core_last_dir(void);
@@ -372,7 +395,13 @@ void snip_core_stitch_cancel(void);
 
 /* Shared custom-drawn Preferences UI (exact original sniplite style + 320ms ink ripple). */
 /* Optional OCR-2 resource: absent, installed, downloading, failed. */
+enum { SNIP_OCR_TINY, SNIP_OCR_SMALL, SNIP_OCR_KOREAN, SNIP_OCR_SYSTEM, SNIP_OCR_UMI, SNIP_OCR_SPACE, SNIP_OCR_VISION };
+typedef struct { char text[54]; uint16_t port; uint8_t host_len; bool remote; } snip_umi_address_t;
+typedef struct { uint8_t engine, language; bool accurate; uint8_t reserved; snip_umi_address_t umi_ocr_address; } snip_ocr_options_t;
+snip_ocr_options_t snip_core_ocr_options(void);
 void snip_core_ocr_state(int state);
+size_t snip_ocr_payload(uint8_t engine, uint8_t lang, bool accurate, const uint8_t *png, size_t size, uint8_t *out, size_t capacity);
+size_t snip_ocr_reply(uint8_t engine, const uint8_t *json, size_t size, char *out, size_t capacity);
 void snip_core_prefs_set_page(uint32_t page_index);
 void snip_core_display_changed(void);
 void snip_core_cancel_capture(void);

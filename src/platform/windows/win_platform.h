@@ -35,7 +35,11 @@ const wchar_t *win_text_face(const wchar_t *text, size_t count);
 HFONT win_content_font(const WCHAR *face, UINT dpi);
 void win_notice_clear(void);
 bool win_notice_pending(void);
+#if SNIP_HAS_OCR
 bool win_ocr_visible(void);
+#else
+static inline bool win_ocr_visible(void) { return false; }
+#endif
 void win_notice_at(POINT at, const WCHAR *text, UINT duration_ms);
 void win_notice(const WCHAR *text, UINT duration_ms);
 void win_ocr_notice(const WCHAR *text, UINT duration_ms);
@@ -257,6 +261,13 @@ bool win_pin_create(void *ctx,
 void win_pin_toggle_all(void *ctx);
 void win_watch_pin_order(void);
 void win_pin_restore_order(win_context_t *win);
+#if SNIP_HAS_MCP
+bool win_mcp_copy_config(void);
+void win_mcp_notice(const WCHAR *caller);
+#endif
+unsigned win_history_count(bool pins);
+bool win_history(void *ctx, int cmd, const uint32_t *pixels, int w, int h);
+bool win_pin_action(win_context_t *win, int cmd);
 void win_pin_close_all(win_context_t *win);
 bool win_pin_open(win_context_t *win, const wchar_t *path, SIZE *size);
 bool win_save_in(wchar_t path[MAX_PATH], const uint32_t *px, int w, int h, const uint8_t *png, size_t length);
@@ -280,7 +291,11 @@ void win_ocr_prepare(win_context_t *win);
 void win_ocr_stop(void);
 int win_ocr_child(const char *handle);
 typedef void (__cdecl *win_ocr_line_t)(void *, int, int, int, int, const char *, int);
-bool win_ocr_offline(const uint32_t *pixels, int width, int height, win_ocr_line_t emit, void *ctx);
+bool win_ocr_key_store(unsigned field, const WCHAR *value);
+bool win_ocr_png(const uint32_t *pixels, int w, int h, BYTE *out, DWORD *capacity);
+bool win_ocr_model_download(unsigned model, BYTE *data, DWORD max, DWORD *size);
+bool win_ocr_model_ready(unsigned model);
+bool win_ocr_offline(unsigned model, const uint32_t *pixels, int width, int height, win_ocr_line_t emit, void *ctx);
 bool win_long_capture_start(void *ctx, int32_t display_index, snip_rect_t region);
 typedef struct {
     POINT grab;
@@ -294,17 +309,26 @@ bool win_long_active(void);
 DWORD win_long_save(HWND panel, bool enable);
 uint32_t win_modifiers(void);
 void win_long_cancel(void);
+#if SNIP_HAS_RECORD
 int win_record_state(void);
 void win_record_shortcuts(bool enable);
 void win_record_sync_pause(bool allowed);
 void win_record_stop_available(bool available);
+#else
+static inline int win_record_state(void) { return 0; }
+static inline void win_record_shortcuts(bool enable) { (void)enable; }
+static inline void win_record_stop_available(bool available) { (void)available; }
+#endif
 typedef enum { WIN_UPDATE_CHECK, WIN_UPDATE_AUTO, WIN_UPDATE_INSTALL } win_update_request_t;
 void win_update_start(win_context_t *win, win_update_request_t request);
 void win_tray_update(const char *tag);
 void win_update_finish(win_context_t *win);
-void win_update_resume(void);
 void win_record_command(bool stop);
+#if SNIP_HAS_RECORD
 void win_record_set_border(bool visible);
+#else
+static inline void win_record_set_border(bool visible) { (void)visible; }
+#endif
 void win_record_shutdown(void);
 void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool as_gif);
 const WCHAR *win_config_name(void);

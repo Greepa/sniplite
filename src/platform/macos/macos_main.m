@@ -322,6 +322,7 @@ void macos_sync_event_tap(void) {
     g_mac_ctx.event_tap_source = src;
 }
 
+#if SNIP_HAS_RECORD
 /* Give a configured shortcut priority over the temporary recording key.
  * A queued press from an earlier take must not pause a new recording. */
 static EventHotKeyRef pause_key;
@@ -343,6 +344,7 @@ static bool sync_pause(bool enable) {
     }
     return pause_key != NULL;
 }
+#endif
 
 /* Dispatch one currently registered Carbon hotkey. */
 static OSStatus hotkey_handler(EventHandlerCallRef next, EventRef event, void *user_data) {
@@ -353,10 +355,12 @@ static OSStatus hotkey_handler(EventHandlerCallRef next, EventRef event, void *u
         bool down = GetEventKind(event) == kEventHotKeyPressed;
         if (id.signature == 'SNIP' && down) dispatch_hotkey(id.id);
         if (id.signature == 'SNLN' && down) macos_long_hotkey(id.id);
+#if SNIP_HAS_RECORD
         if (id.signature == 'SNPR' && pause_key && id.id == pause_generation && pause_down != down) {
             pause_down = down;
             if (down && !macos_dialog_active()) macos_record_command(NO);
         }
+#endif
     }
     return noErr;
 }
@@ -364,7 +368,9 @@ static OSStatus hotkey_handler(EventHandlerCallRef next, EventRef event, void *u
 static void sync_hotkeys(bool suspend) {
     if (cli_once) {
         macos_record_stop_available(false);
+#if SNIP_HAS_RECORD
         if (macos_pause_shortcut) macos_pause_shortcut(!suspend);
+#endif
         macos_sync_event_tap();
         return;
     }
@@ -385,7 +391,9 @@ static void sync_hotkeys(bool suspend) {
             if (code >= 0 && code < (int)sizeof(priority_keys)) priority_keys[code] = (uint8_t)wanted[i].key;
         }
     }
+#if SNIP_HAS_RECORD
     if (macos_pause_shortcut) macos_pause_shortcut(!suspend);
+#endif
     NSStatusItem *item = (__bridge NSStatusItem *)g_mac_ctx.status_item;
     if (suspend) {
         macos_record_stop_available(item.visible);
@@ -440,32 +448,55 @@ void macos_refresh_appearance(void) {
  * Avoid work on the capture path and unsubscribe for an empty list. */
 static bool yield_to_frontmost(void) {
     const char *list = snip_core_block_apps();
-    if (!*list) return false;
+    bool fullscreen = snip_core_settings().yield_fullscreen;
+    if (!*list && !fullscreen) return false;
     NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
     if (!app || app.processIdentifier == NSRunningApplication.currentApplication.processIdentifier) return false;
     for (NSString *part in [[NSString stringWithUTF8String:list] componentsSeparatedByString:@"|"]) {
         NSString *name = [part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        bool keep = [name hasPrefix:@"!"];
+        if (keep) name = [name substringFromIndex:1];
         if (name.length && ([name caseInsensitiveCompare:app.executableURL.lastPathComponent ?: @""] == NSOrderedSame ||
                             [name caseInsensitiveCompare:app.bundleURL.lastPathComponent ?: @""] == NSOrderedSame ||
                             [name caseInsensitiveCompare:app.localizedName ?: @""] == NSOrderedSame ||
-                            [name caseInsensitiveCompare:app.bundleIdentifier ?: @""] == NSOrderedSame)) return true;
+                            [name caseInsensitiveCompare:app.bundleIdentifier ?: @""] == NSOrderedSame)) return !keep;
+    }
+    if (!fullscreen) return false;
+    NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(
+        kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
+    for (NSDictionary *info in windows) {
+        if ([info[(__bridge NSString *)kCGWindowOwnerPID] intValue] != app.processIdentifier ||
+            [info[(__bridge NSString *)kCGWindowLayer] intValue] != 0) continue;
+        CGRect box;
+        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)info[(__bridge NSString *)kCGWindowBounds], &box)) continue;
+        for (NSScreen *screen in NSScreen.screens) {
+            NSNumber *number = screen.deviceDescription[@"NSScreenNumber"];
+            if (CGRectContainsRect(box, CGDisplayBounds(number.unsignedIntValue))) return true;
+        }
+        break;
     }
     return false;
 }
 
 static void watch_foreground(void) {
-    static id observer;
+    static id observer, spaces;
     NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
-    if (*snip_core_block_apps() && !observer) {
-        observer = [center addObserverForName:NSWorkspaceDidActivateApplicationNotification object:nil
-                                        queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+    bool enabled = *snip_core_block_apps() || snip_core_settings().yield_fullscreen;
+    if (enabled && !observer) {
+        void (^refresh)(NSNotification *) = ^(NSNotification *note) {
             (void)note;
             bool blocked = yield_to_frontmost();
             if (blocked == g_yielding) return;
             g_yielding = blocked;
             sync_hotkeys(snip_core_is_capturing() || g_mac_ctx.capture_pending);
-        }];
-    } else if (!*snip_core_block_apps() && observer) {
+        };
+        spaces = [center addObserverForName:NSWorkspaceActiveSpaceDidChangeNotification object:nil
+                                      queue:NSOperationQueue.mainQueue usingBlock:refresh];
+        observer = [center addObserverForName:NSWorkspaceDidActivateApplicationNotification object:nil
+                                        queue:NSOperationQueue.mainQueue usingBlock:refresh];
+    } else if (!enabled && observer) {
+        [center removeObserver:spaces];
+        spaces = nil;
         [center removeObserver:observer];
         observer = nil;
     }
@@ -474,7 +505,12 @@ static void watch_foreground(void) {
 
 void macos_apply_preferences(void) {
     if (cli_once) return;
+#if SNIP_HAS_OCR
+    macos_ocr_refresh();
+#endif
+#if SNIP_HAS_UPDATE
     macos_update_schedule(&g_mac_ctx);
+#endif
     snip_settings_t prefs = snip_core_settings();
     g_priority = prefs.hotkey_priority;
     macos_record_set_border(prefs.rec_border);
@@ -600,6 +636,7 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     snip_core_on_action(SNIP_ACTION_COLOR_PICK);
 }
 
+#if SNIP_HAS_RECORD
 - (void)onPauseRecording:(NSMenuItem *)sender {
     if (sender.tag == macos_record_state()) macos_record_command(NO);
 }
@@ -608,7 +645,9 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     (void)sender;
     macos_record_command(YES);
 }
+#endif
 
+#if SNIP_HAS_RECORD
 - (void)onRecord:(id)sender {
     (void)sender;
     snip_core_on_action(SNIP_ACTION_RECORD_SCREEN);
@@ -617,6 +656,17 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
 - (void)onGif:(id)sender {
     (void)sender;
     snip_core_on_action(SNIP_ACTION_RECORD_GIF);
+}
+#endif
+
+- (void)onRestorePin:(id)sender {
+    (void)sender;
+    snip_core_on_action(SNIP_ACTION_RESTORE_PIN);
+}
+
+- (void)onHistory:(id)sender {
+    (void)sender;
+    macos_pin_action(&g_mac_ctx, 8);
 }
 
 - (void)onClosePins:(id)sender {
@@ -693,10 +743,12 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     snip_core_on_action(SNIP_ACTION_LONG_CAPTURE);
 }
 
+#if SNIP_HAS_OCR
 - (void)onOCR:(id)sender {
     (void)sender;
     snip_core_on_action(SNIP_ACTION_OCR_SHOW);
 }
+#endif
 
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
@@ -706,8 +758,11 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     [menu addItemWithTitle:menu_label(macos_label("Pin Clipboard"), SNIP_HOTKEY_PIN) action:@selector(onPinClipboard:) keyEquivalent:@""];
     [menu addItemWithTitle:menu_label(macos_label("Color Picker"), SNIP_HOTKEY_PICKER) action:@selector(onColorPick:) keyEquivalent:@""].enabled = idle;
     [menu addItemWithTitle:menu_label(macos_label("Scrolling Capture"), SNIP_HOTKEY_LONG) action:@selector(onLong:) keyEquivalent:@""].enabled = idle;
+#if SNIP_HAS_OCR
     if (snip_core_settings().ocr_enabled)
         [menu addItemWithTitle:menu_label(macos_label("Recognize Text"), SNIP_HOTKEY_OCR) action:@selector(onOCR:) keyEquivalent:@""].enabled = idle;
+#endif
+#if SNIP_HAS_RECORD
     int state = macos_record_state();
     [menu addItemWithTitle:macos_label("Record GIF") action:@selector(onGif:) keyEquivalent:@""].enabled = idle && !state;
     [menu addItemWithTitle:menu_label(macos_label("Record Screen"), SNIP_HOTKEY_RECORD) action:@selector(onRecord:) keyEquivalent:@""].enabled = idle && !state;
@@ -718,13 +773,19 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
         }
         [menu addItemWithTitle:macos_label("Stop Recording") action:@selector(onStopRecording:) keyEquivalent:@""];
     }
-    if ([(__bridge NSArray *)g_mac_ctx.pin_windows count]) {
+#endif
+    BOOL openPins = [(__bridge NSArray *)g_mac_ctx.pin_windows count] > 0;
+    unsigned closed = macos_history_count(true), history = macos_history_count(false);
+    if (openPins || closed || history) {
         NSString *title = macos_label("Pins");
         NSMenu *pins = [[NSMenu alloc] initWithTitle:title];
+        if (history) [pins addItemWithTitle:macos_label("Capture history") action:@selector(onHistory:) keyEquivalent:@""].target = self;
+        if (closed) [pins addItemWithTitle:menu_label(macos_label("Restore closed pin"), SNIP_HOTKEY_RESTORE)
+                                  action:@selector(onRestorePin:) keyEquivalent:@""].target = self;
         NSString *toggle = g_mac_ctx.pins_hidden ? macos_label("Show All Pins")
                                                   : macos_label("Hide All Pins");
-        [pins addItemWithTitle:menu_label(toggle, SNIP_HOTKEY_TOGGLE) action:@selector(onTogglePins:) keyEquivalent:@""].target = self;
-        [pins addItemWithTitle:macos_label("Close All Pins")
+        if (openPins) [pins addItemWithTitle:menu_label(toggle, SNIP_HOTKEY_TOGGLE) action:@selector(onTogglePins:) keyEquivalent:@""].target = self;
+        if (openPins) [pins addItemWithTitle:macos_label("Close All Pins")
                         action:@selector(onClosePins:) keyEquivalent:@""].target = self;
         [menu addItemWithTitle:title action:NULL keyEquivalent:@""].submenu = pins;
     }
@@ -751,8 +812,11 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     if (pictures) snip_core_set_pictures(pictures.UTF8String);
     /* The long-capture bar owns Return, Esc and Save even in a one-off session. */
     EventTypeSpec spec[] = { {kEventClassKeyboard, kEventHotKeyPressed}, {kEventClassKeyboard, kEventHotKeyReleased} };
-    if (InstallApplicationEventHandler(&hotkey_handler, 2, spec, NULL, NULL) == noErr)
+    if (InstallApplicationEventHandler(&hotkey_handler, 2, spec, NULL, NULL) == noErr) {
+#if SNIP_HAS_RECORD
         macos_pause_shortcut = sync_pause;
+#endif
+    }
     cli_listen();
 
     /* Login, updates and permission checks must not accidentally take a shot. */
@@ -854,21 +918,28 @@ int main(int argc, const char **argv) {
         plat.pin_create = macos_pin_create;
         plat.pin_toggle_all = macos_pin_toggle_all;
         plat.pin_move_editor = macos_pin_move_editor;
+#if SNIP_HAS_OCR
         plat.ocr_recognize_async = macos_ocr_recognize_async;
+#endif
         plat.settings_show = macos_settings_show;
         plat.config_path = macos_config_path;
         plat.config_read = snip_config_read;
         plat.config_replace = snip_config_replace;
         plat.request_quit = macos_request_quit;
+#if SNIP_HAS_OCR
         plat.ocr_show_result = macos_ocr_show_result;
         plat.ocr_panel = macos_ocr_panel;
+#endif
         plat.long_capture_start = macos_long_capture_start;
+#if SNIP_HAS_RECORD
         plat.record_start = macos_record_start;
         plat.record_state = macos_record_state;
         plat.record_command = macos_record_command;
+#endif
         plat.quick_save = macos_quick_save;
         plat.pin_clipboard = pin_clipboard;
         plat.pin_close_all = close_pins;
+        plat.history = macos_history;
         plat.choose_color = macos_choose_color;
         plat.list_fonts = macos_list_fonts;
         plat.confirm_exit = macos_confirm_exit;

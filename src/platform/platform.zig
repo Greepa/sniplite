@@ -464,11 +464,12 @@ pub const Platform = extern struct {
     capture_read: ?*const fn (ctx: ?*anyopaque, display: i32, rect: Rect, pixels: [*]u32) callconv(.c) bool = null,
 
     pin_clipboard: ?*const fn (ctx: ?*anyopaque, notify_failure: bool) callconv(.c) void = null,
+    history: ?*const fn (ctx: ?*anyopaque, cmd: i32, pixels: ?[*]const u32, w: i32, h: i32) callconv(.c) bool = null,
     pin_close_all: ?*const fn (ctx: ?*anyopaque) callconv(.c) void = null,
     quick_save: ?*const fn (window_only: bool) callconv(.c) void = null,
 
     pub fn can_record(self: *const Platform) bool {
-        if (self.record_start == null) return false;
+        if (!@import("features").record or self.record_start == null) return false;
         return if (self.record_state) |state| state() == 0 else true;
     }
 };

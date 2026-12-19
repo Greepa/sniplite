@@ -77,6 +77,38 @@ pub export fn snip_core_parse_command(argc: c_int, argv: [*]const [*:0]const cli
     return cli.parse(cli.Arg == u16, argv[0..@intCast(argc)], out);
 }
 
+comptime {
+    if (@import("features").mcp) _ = @import("automation/mcp.zig");
+}
+
+pub export fn snip_core_cli_help() callconv(.c) [*:0]const u8 {
+    return cli.help;
+}
+
+pub export fn snip_core_cli_edit(button: u32) callconv(.c) bool {
+    const state = &(core_state orelse return false);
+    return snip_core_invoke(state.session.stream.session, button);
+}
+
+pub export fn snip_core_cli_select(rect: types.Rect) callconv(.c) bool {
+    const state = &(core_state orelse return false);
+    return state.session.begin_region(rect);
+}
+
+pub export fn snip_core_cli_draw(d: *const cli.Draw) callconv(.c) bool {
+    const state = &(core_state orelse return false);
+    return @import("automation/draw.zig").append(&state.session, d);
+}
+
+pub export fn snip_core_cli_export(sink: overlay.CaptureSink, ctx: ?*anyopaque) callconv(.c) bool {
+    const state = &(core_state orelse return false);
+    const s = &state.session;
+    if (!s.settled(s.stream.session)) return false;
+    const image = s.build_output_image() orelse return false;
+    defer s.allocator.free(image.pixels);
+    return sink(ctx, -1, .{ .right = image.width, .bottom = image.height }, image.pixels.ptr, null, 0, .copy, false);
+}
+
 // Initialize the shared core, CPU SIMD dispatch table, INI config, and overlay controller.
 pub export fn snip_core_init(platform: ?*const types.Platform) callconv(.c) bool {
     const plat = platform orelse return false;
@@ -115,6 +147,16 @@ pub export fn snip_core_reload_config() callconv(.c) void {
     app.load_settings(state, true);
 }
 
+pub export fn snip_core_mcp_enabled() callconv(.c) bool {
+    const state = &(core_state orelse return false);
+    return @import("features").mcp and state.cfg.mcp_enabled;
+}
+
+pub export fn snip_core_history_mode() callconv(.c) u32 {
+    const state = &(core_state orelse return 0);
+    return if (!state.cfg.keep_history) 0 else if (state.cfg.save_history) 2 else 1;
+}
+
 // Release all resources held by the shared core.
 pub export fn snip_core_shutdown() callconv(.c) void {
     if (core_state) |*state| {
@@ -122,11 +164,12 @@ pub export fn snip_core_shutdown() callconv(.c) void {
             st.deinit();
             state.active_stitcher = null;
         }
-        if (state.active_gif) |*g| {
+        if (@import("features").record) if (state.active_gif) |*g| {
             g.deinit();
             state.active_gif = null;
-        }
+        };
         state.session.cancel();
+        _ = state.session.recall(.shutdown);
         state.session.deinit();
         core_state = null;
     }
@@ -212,32 +255,6 @@ pub export fn snip_core_get_pref_schema() callconv(.c) ?*const types.PrefSchema 
     return &StaticHolder.current;
 }
 
-// Format OCR bounding-box lines into column-preserving tab-separated text.
-pub export fn snip_core_format_ocr_table(
-    rects: [*]const types.Rect,
-    texts: [*]const [*]const u8,
-    lens: [*]const usize,
-    line_count: usize,
-    out_buf: [*]u8,
-    out_cap: usize,
-) callconv(.c) usize {
-    if (line_count == 0 or out_cap == 0) return 0;
-    const alloc = std.heap.c_allocator;
-    const lines = alloc.alloc(ocr_table.OcrLine, line_count) catch return 0;
-    defer alloc.free(lines);
-
-    for (0..line_count) |i| {
-        lines[i] = .{ .rect = rects[i], .text = texts[i][0..lens[i]] };
-    }
-    const formatted = ocr_table.format_ocr_output(alloc, lines) catch return 0;
-    defer alloc.free(formatted);
-
-    const n = @min(formatted.len, out_cap - 1);
-    @memcpy(out_buf[0..n], formatted[0..n]);
-    out_buf[n] = 0;
-    return n;
-}
-
 // Flush pending retained-layer updates for the current frame.
 pub export fn snip_core_tick(now_ms: f64) callconv(.c) void {
     _ = now_ms;
@@ -313,37 +330,6 @@ pub export fn snip_core_simd_name() callconv(.c) [*:0]const u8 {
 
 pub export fn snip_core_version() callconv(.c) [*:0]const u8 {
     return config.product;
-}
-
-pub export fn snip_update_check(url: [*:0]const u8, tag: *[24]u8) callconv(.c) update.Status {
-    return update.check_release(std.mem.span(url), tag);
-}
-
-pub export fn snip_update_auto() callconv(.c) bool {
-    return if (core_state) |*s| s.cfg.auto_update else false;
-}
-
-// Borrow the validated tag until the next update request.
-pub export fn snip_update_available_tag() callconv(.c) ?[*:0]const u8 {
-    const state = &(core_state orelse return null);
-    const u = &state.prefs.update;
-    return if (u.status == .available and u.ready()) @ptrCast(&u.tag) else null;
-}
-
-pub export fn snip_update_asset(json: [*]const u8, len: usize, tag: [*:0]const u8, name: [*:0]const u8, sha: *[32]u8) callconv(.c) u32 {
-    return update.asset(json[0..len], std.mem.span(tag), std.mem.span(name), sha);
-}
-
-pub export fn snip_update_begin(install: bool, tag: *[24]u8) callconv(.c) bool {
-    const s = &(core_state orelse return false);
-    return s.prefs.update.begin(install, tag);
-}
-
-pub export fn snip_update_end(result: update.Status, url: ?[*:0]const u8) callconv(.c) update.Status {
-    const s = &(core_state orelse return .invalid);
-    const u = &s.prefs.update;
-    u.status = if (url) |location| u.checked(std.mem.span(location)) else result;
-    return u.status;
 }
 
 // Share the same rotated corners and crop geometry with both compositors.
@@ -427,19 +413,6 @@ pub export fn snip_core_pin_edit(frame: types.Rect) callconv(.c) bool {
     return state.session.begin_pin_edit(frame);
 }
 
-fn pin_ocr_result(text: [*]const u8, len: usize, ok: bool, _: ?*anyopaque) callconv(.c) void {
-    const state = &(core_state orelse return);
-    if (!ok or len == 0) return;
-    const copy = state.platform.clipboard_write_text orelse return;
-    _ = copy(state.platform.context, text, len);
-}
-
-pub export fn snip_core_pin_ocr(pixels: [*]const u32, w: i32, h: i32) callconv(.c) bool {
-    const state = &(core_state orelse return false);
-    const recognize = state.platform.ocr_recognize_async orelse return false;
-    return state.session.has_ocr() and recognize(state.platform.context, pixels, w, h, w, pin_ocr_result, null);
-}
-
 // Resolve per-user preferences without exposing internal Config storage to C.
 pub export fn snip_core_settings() callconv(.c) NativeSettings {
     const state = &(core_state orelse return comptime native_settings(&.{}, false));
@@ -475,7 +448,7 @@ fn native_settings(cfg: *const config.Config, has_ocr: bool) NativeSettings {
         .rec_include_toolbar = cfg.rec_toolbar and cfg.rec_include_toolbar,
         .hdr_output = cfg.hdr_output,
         .save_jpeg = cfg.default_format == .jpeg,
-        .ocr_enabled = cfg.ocr_enabled and has_ocr,
+        .ocr_enabled = @import("features").ocr and cfg.ocr_enabled and has_ocr,
     };
 }
 
@@ -641,6 +614,7 @@ pub export fn snip_core_override_hotkeys(keys: *const config.TemporaryKeys) call
     var pending = state.session.temporary;
     for (keys, &pending, 0..) |*raw, *dest, slot| {
         if (raw[0] == 0) continue;
+        if (!config.global_available(slot)) return false;
         const text = std.mem.sliceTo(raw, 0);
         if (text.len == raw.len) return false;
         const key = config.Hotkey.parse(text) orelse return false;
@@ -675,7 +649,7 @@ pub export fn snip_core_save_shortcut() callconv(.c) config.Hotkey {
 // Global bindings are suspended while recording or using local overlay shortcuts.
 pub export fn snip_core_hotkey(slot: u32) callconv(.c) config.Hotkey {
     const state = &(core_state orelse return .{});
-    if (slot >= config.HOTKEY_COUNT or state.prefs.recording_hk_slot >= 0 or state.session.is_active()) return .{};
+    if (!config.global_available(slot) or state.prefs.recording_hk_slot >= 0 or state.session.is_active()) return .{};
     if ((slot == 7 or slot == 8) and !state.session.has_ocr()) return .{};
     return config.Hotkey.parse(state.session.hotkey(slot)) orelse .{};
 }
@@ -683,11 +657,6 @@ pub export fn snip_core_hotkey(slot: u32) callconv(.c) config.Hotkey {
 pub export fn snip_core_on_hotkey(slot: u32) callconv(.c) void {
     const state = &(core_state orelse return);
     app.hotkey(state, slot);
-}
-
-pub export fn snip_core_capture_gif() callconv(.c) void {
-    const state = &(core_state orelse return);
-    app.dispatch(state, .record_gif);
 }
 
 pub export fn snip_core_hotkey_label(slot: u32, out: *[32]u8) callconv(.c) void {
@@ -867,6 +836,9 @@ pub export fn snip_core_stitch_finish(output_mode: i32, display_index: i32, fram
             reply.region.bottom = reply.region.top + @as(i32, @intCast(st.total_rows()));
         }
     }
+    if (ok and output_mode >= 0 and output_mode <= 2 and state.cfg.keep_history and state.session.scroll_reply == null) {
+        if (state.platform.history) |store| _ = store(state.platform.context, 0, st.result_pixels().ptr, @intCast(st.width), @intCast(st.total_rows()));
+    }
     if (ok and output_mode == 5) {
         // Move the allocation, including its leading rows, without a second
         // full-sized bitmap. The stitcher's matching tables can go now.
@@ -904,6 +876,10 @@ fn export_stitch(state: *app.CoreState, st: *const stitcher.Stitcher, output_mod
             }
         },
         1 => {
+            if (state.cfg.quick_save_selection) {
+                const save = state.platform.image_save_file orelse return false;
+                return save(state.platform.context, "", state.cfg.default_format, px.ptr, w, h, w);
+            }
             if (state.platform.image_save_dialog) |f| {
                 return f(state.platform.context, "sniplite-long", px.ptr, w, h, w);
             }
@@ -942,12 +918,6 @@ pub export fn snip_core_stitch_cancel() callconv(.c) void {
         st.deinit();
         state.active_stitcher = null;
     }
-}
-
-pub export fn snip_core_ocr_state(status: c_int) callconv(.c) void {
-    const state = &(core_state orelse return);
-    state.prefs.ocr_state = status;
-    state.session.set_ocr_installed(status == 1 or status == 4);
 }
 
 // Switch active page in the shared custom-drawn Preferences UI.
@@ -1008,10 +978,15 @@ pub export fn snip_core_prefs_mouse(
 ) callconv(.c) u32 {
     const state = &(core_state orelse return 0);
     var changed = false;
+    const history_mode = snip_core_history_mode();
     const act = state.prefs.on_mouse(&state.cfg, kind, x, y, wheel_y, now_ms, &changed);
     if (changed) state.session.stream.push(.{ .kind = .preference });
     if (changed) {
         state.store();
+        if (history_mode != snip_core_history_mode()) _ = state.session.recall(.settings);
+    } else if (act == .clear_history) {
+        _ = state.session.recall(.clear);
+        return 0;
     } else if (act == .open_ini_file and state.prefs.config_path[0] != 0) {
         // Validate through the host before handing a path to the editor.
         var doc: app.Document = .{};
@@ -1040,16 +1015,6 @@ pub export fn snip_core_prefs_permission_rect() callconv(.c) types.Rect {
     return state.prefs.permission_rect;
 }
 
-pub export fn snip_core_ocr_dismiss() callconv(.c) void {
-    const state = &(core_state orelse return);
-    state.session.dismiss_ocr(false);
-}
-
-pub export fn snip_core_ocr_copied() callconv(.c) void {
-    const state = &(core_state orelse return);
-    state.session.ocr_copied();
-}
-
 // Capture the anchor before an asynchronous copy releases the selection.
 pub export fn snip_core_selection_center(out: *types.Point) callconv(.c) bool {
     const state = &(core_state orelse return false);
@@ -1062,31 +1027,6 @@ pub export fn snip_core_selection_center(out: *types.Point) callconv(.c) bool {
         .y = d.top + r.top + @divTrunc(r.height(), 2),
     };
     return true;
-}
-
-pub export fn snip_core_ocr_pending() callconv(.c) bool {
-    const state = &(core_state orelse return false);
-    return state.session.ocr.busy;
-}
-
-// Convert tab-separated OCR output into a Markdown pipe table.
-pub export fn snip_core_ocr_to_markdown(
-    tsv_utf8: ?[*]const u8,
-    tsv_len: usize,
-    out_buf: ?[*]u8,
-    out_cap: usize,
-) callconv(.c) usize {
-    const src = tsv_utf8 orelse return 0;
-    const dst = out_buf orelse return 0;
-    if (tsv_len == 0 or out_cap < 2) return 0;
-
-    const md = ocr_table.format_markdown_from_tsv(std.heap.c_allocator, src[0..tsv_len]) catch return 0;
-    defer std.heap.c_allocator.free(md);
-    if (md.len >= out_cap) return 0;
-    const n = md.len;
-    @memcpy(dst[0..n], md);
-    dst[n] = 0;
-    return n;
 }
 
 // Render a scaled right-hand live stitched thumbnail strip (matching original demo-long.png).
@@ -1132,84 +1072,13 @@ pub export fn snip_core_stitch_preview(out_bgra: ?[*]u32, thumb_w: i32, thumb_h:
     return true;
 }
 
-// Begin streaming animated GIF89a recording.
-pub export fn snip_core_rec_begin(width: i32, height: i32, fps: i32) callconv(.c) bool {
-    const state = &(core_state orelse return false);
-    if (width <= 0 or height <= 0 or width > 4096 or height > 4096) return false;
-    if (state.active_gif) |*old| {
-        old.deinit();
-        state.active_gif = null;
-    }
-    state.active_gif = gif_enc.GifEncoder.init(std.heap.c_allocator, @intCast(width), @intCast(height), @intCast(@max(fps, 5))) catch return false;
-    return true;
-}
-
-// Append one captured BGRA frame into the active GIF89a recording.
-pub export fn snip_core_rec_feed(frame_bgra: ?[*]const u32, stride_pixels: i32) callconv(.c) bool {
-    return snip_core_rec_delta(frame_bgra, stride_pixels, null, 0);
-}
-
-pub export fn snip_core_rec_delta(frame_bgra: ?[*]const u32, stride_pixels: i32, previous: ?[*]const u32, previous_stride: i32) callconv(.c) bool {
-    const state = &(core_state orelse return false);
-    const enc = &(state.active_gif orelse return false);
-    const frame = frame_bgra orelse return false;
-    if (stride_pixels < enc.width or (previous != null and previous_stride < enc.width)) return false;
-    const start = enc.out.items.len;
-    const offset = enc.delay_offset;
-    enc.add_delta(frame, @intCast(stride_pixels), previous, @intCast(@max(0, previous_stride))) catch {
-        enc.out.shrinkRetainingCapacity(start);
-        enc.delay_offset = offset;
-        return false;
-    };
-    return true;
-}
-
-pub export fn snip_core_rec_flush_at(stream: ?*anyopaque, end_ms: f64, final: bool) callconv(.c) bool {
-    const state = &(core_state orelse return false);
-    const enc = &(state.active_gif orelse return false);
-    enc.hold_until(end_ms) catch {
-        snip_core_rec_cancel();
-        return false;
-    };
-    return snip_core_rec_flush(stream, final);
-}
-
-// Write completed frames only after their on-screen duration is known. Reuse
-// the frame buffer so memory stays bounded even for long recordings.
-pub export fn snip_core_rec_flush(stream: ?*anyopaque, final: bool) callconv(.c) bool {
-    const state = &(core_state orelse return false);
-    const enc = &(state.active_gif orelse return false);
-    defer if (final) snip_core_rec_cancel();
-    const fp = stream orelse return false;
-    const bytes = if (final) enc.finish() catch return false else enc.out.items;
-    if (c_file.fwrite(bytes.ptr, 1, bytes.len, fp) != bytes.len) return false;
-    enc.out.clearRetainingCapacity();
-    enc.delay_offset = 0;
-    return true;
-}
-
-// Finalize an in-memory GIF89a stream and write it to path_utf8.
-pub export fn snip_core_rec_finish_file(path_utf8: ?[*:0]const u8) callconv(.c) bool {
-    const path = path_utf8 orelse return false;
-    if (core_state == null or core_state.?.active_gif == null) return false;
-    const fp = c_file.open(path, "wb") orelse {
-        snip_core_rec_cancel();
-        return false;
-    };
-    const ok = snip_core_rec_flush(fp, true);
-    return c_file.fclose(fp) == 0 and ok;
-}
-
-// Discard active GIF89a recording buffers.
-pub export fn snip_core_rec_cancel() callconv(.c) void {
-    const state = &(core_state orelse return);
-    if (state.active_gif) |*enc| {
-        enc.deinit();
-        state.active_gif = null;
-    }
-}
-
 comptime {
+    if (@import("features").update) _ = update_exports;
+    if (@import("features").ocr) {
+        _ = ocr_exports;
+        _ = @import("capture/ocr_http.zig");
+    }
+    if (@import("features").record) _ = record_exports;
     _ = @import("record/effects.zig");
     _ = @import("record/delta.zig");
     _ = @import("record/palette.zig");
@@ -1227,109 +1096,6 @@ comptime {
     _ = gif_enc;
     _ = rotation;
     _ = hdr_png;
-}
-
-// Share recording controls across native window hosts.
-// User bindings take precedence over the temporary recording shortcut.
-pub export fn snip_core_record_pause_available(bindings: *const [config.HOTKEY_COUNT]config.Hotkey) callconv(.c) bool {
-    if (snip_core_prefs_recording_key()) return false;
-    for (bindings) |key| {
-        if (key.key == 'P' and key.modifiers == (types.MOD_CTRL | types.MOD_SHIFT)) return false;
-    }
-    return true;
-}
-
-const record_region = @import("record/region.zig");
-
-pub export fn snip_core_record_guide(bar: *const record.Bar, border: bool, panning: bool) callconv(.c) record_region.Guide {
-    return record_region.guide(bar, border, panning);
-}
-
-pub export fn snip_core_record_drag(bar: *const record.Bar, initial: types.Rect, screen: types.Rect, edges: i32, dx: i32, dy: i32) callconv(.c) types.Rect {
-    return record_region.drag(bar, initial, screen, edges, dx, dy);
-}
-
-pub export fn snip_core_record_dimensions(width: i32, height: i32, gif: bool) callconv(.c) types.Size {
-    return record_region.dimensions(width, height, gif);
-}
-
-pub export fn snip_core_record_init(bar: *record.Bar, as_gif: bool) callconv(.c) void {
-    const state = &(core_state orelse return);
-    record.init(bar, &state.cfg, as_gif, state.prefs.click_effects_available);
-}
-
-pub export fn snip_core_record_size(bar: *const record.Bar, scale: f32) callconv(.c) types.Size {
-    return .{ .width = snip_core_record_bar(bar, scale, -1, -1, null), .height = record_view.total_height(bar, scale) };
-}
-
-pub export fn snip_core_record_bar(bar: *const record.Bar, scale: f32, x: i32, y: i32, pixels: ?[*]u32) callconv(.c) i32 {
-    const state = &(core_state orelse return 0);
-    return record_view.layout(bar, scale, x, y, pixels, &state.platform, &state.cfg, state.prefs.click_effects_available, null);
-}
-
-pub export fn snip_core_record_pointer(bar: *record.Bar, kind: types.PointerKind, hit: i32) callconv(.c) record.PointerResult {
-    const state = &(core_state orelse return .{});
-    return record.pointer(bar, kind, hit, state.prefs.click_effects_available);
-}
-
-pub export fn snip_core_record_action(bar: *record.Bar, control: i32, now: u64) callconv(.c) record.Effect {
-    const state = &(core_state orelse return .ignore);
-    return record.dispatch(bar, control, now, state.prefs.click_effects_available, &state.session.stream);
-}
-
-pub export fn snip_core_record_audio(bar: *record.Bar, active: i32, interrupted: i32) callconv(.c) bool {
-    return record.audio_changed(bar, active, interrupted);
-}
-
-pub export fn snip_core_record_ack(bar: *record.Bar, ok: bool, now: u64) callconv(.c) bool {
-    const state = &(core_state orelse return false);
-    return record.acknowledge(bar, ok, now, &state.session.stream);
-}
-
-pub export fn snip_core_record_notice(buf: *[256]u8, interrupted: bool, active: i32, missing: i32, lost: i32) callconv(.c) [*:0]const u8 {
-    const state = &(core_state orelse return "");
-    return record_view.saved(.{ .language = state.cfg.active_language() }, buf, interrupted, active, missing, lost).ptr;
-}
-
-pub export fn snip_core_record_extension(bar: *const record.Bar) callconv(.c) [*:0]const u8 {
-    return @tagName(bar.format).ptr;
-}
-
-pub export fn snip_core_record_bitrate(bar: *const record.Bar) callconv(.c) u32 {
-    return record.bitrate(bar);
-}
-
-pub export fn snip_core_record_recovering(bar: *record.Bar, lost: bool) callconv(.c) bool {
-    return record.recovering(bar, lost);
-}
-
-pub export fn snip_core_record_started(bar: *record.Bar, now: u64) callconv(.c) bool {
-    return record.started(bar, now);
-}
-
-pub export fn snip_core_record_finish(bar: *record.Bar) callconv(.c) bool {
-    return record.finish(bar);
-}
-
-pub export fn snip_core_record_tick(bar: *record.Bar, now: u64) callconv(.c) record.Tick {
-    return record.tick(bar, now);
-}
-
-pub export fn snip_core_record_status(bar: *const record.Bar) callconv(.c) i32 {
-    return @backingInt(record.status(bar));
-}
-
-pub export fn snip_core_record_hint(bar: *const record.Bar, scale: f32, shortcut: bool, center: *i32) callconv(.c) ?[*:0]const u8 {
-    const state = &(core_state orelse return null);
-    var hint = record_view.Hint{ .shortcut = shortcut };
-    _ = record_view.layout(bar, scale, -1, -1, null, &state.platform, &state.cfg, state.prefs.click_effects_available, &hint);
-    center.* = hint.center;
-    return hint.text;
-}
-
-pub export fn snip_core_record_remember(bar: *const record.Bar) callconv(.c) void {
-    const state = &(core_state orelse return);
-    if (record.remember(&state.cfg, bar, state.prefs.click_effects_available)) state.store();
 }
 
 // A host drains metadata on its own schedule. Images require a separate,
@@ -1380,3 +1146,310 @@ pub export fn snip_core_invoke(session: u64, button: u32) callconv(.c) bool {
     if (state.session.is_active()) state.session.flush_layers() else if (state.cfg.tool_settings_changed(&state.baseline.tools())) state.store();
     return true;
 }
+
+const update_exports = struct {
+    pub export fn snip_update_check(url: [*:0]const u8, tag: *[24]u8) callconv(.c) update.Status {
+        return update.check_release(std.mem.span(url), tag);
+    }
+
+    pub export fn snip_update_auto() callconv(.c) bool {
+        return if (core_state) |*s| s.cfg.auto_update else false;
+    }
+
+    // Borrow the validated tag until the next update request.
+    pub export fn snip_update_available_tag() callconv(.c) ?[*:0]const u8 {
+        const state = &(core_state orelse return null);
+        const u = &state.prefs.update;
+        return if (u.status == .available and u.ready()) @ptrCast(&u.tag) else null;
+    }
+
+    pub export fn snip_update_asset(json: [*]const u8, len: usize, tag: [*:0]const u8, name: [*:0]const u8, sha: *[32]u8) callconv(.c) u32 {
+        return update.asset(json[0..len], std.mem.span(tag), std.mem.span(name), sha);
+    }
+
+    pub export fn snip_update_begin(install: bool, tag: *[24]u8) callconv(.c) bool {
+        const s = &(core_state orelse return false);
+        return s.prefs.update.begin(install, tag);
+    }
+
+    pub export fn snip_update_end(result: update.Status, url: ?[*:0]const u8) callconv(.c) update.Status {
+        const s = &(core_state orelse return .invalid);
+        const u = &s.prefs.update;
+        u.status = if (url) |location| u.checked(std.mem.span(location)) else result;
+        return u.status;
+    }
+};
+
+const ocr_exports = struct {
+    pub export fn snip_core_ocr_options() callconv(.c) extern struct { engine: u8, language: u8, accurate: bool, reserved: u8 = 0, umi_ocr_address: config.UmiAddress = .{} } {
+        const state = &(core_state orelse return .{ .engine = 0, .language = 0, .accurate = true });
+        return .{ .engine = state.cfg.ocr_engine, .language = state.cfg.ocr_language, .accurate = state.cfg.ocr_accurate, .umi_ocr_address = state.cfg.umi_ocr_address };
+    }
+
+    // Format OCR bounding-box lines into column-preserving tab-separated text.
+    pub export fn snip_core_format_ocr_table(
+        rects: [*]const types.Rect,
+        texts: [*]const [*]const u8,
+        lens: [*]const usize,
+        line_count: usize,
+        out_buf: [*]u8,
+        out_cap: usize,
+    ) callconv(.c) usize {
+        if (line_count == 0 or out_cap == 0) return 0;
+        const alloc = std.heap.c_allocator;
+        const lines = alloc.alloc(ocr_table.OcrLine, line_count) catch return 0;
+        defer alloc.free(lines);
+
+        for (0..line_count) |i| {
+            lines[i] = .{ .rect = rects[i], .text = texts[i][0..lens[i]] };
+        }
+        const formatted = ocr_table.format_ocr_output(alloc, lines) catch return 0;
+        defer alloc.free(formatted);
+
+        const n = @min(formatted.len, out_cap - 1);
+        @memcpy(out_buf[0..n], formatted[0..n]);
+        out_buf[n] = 0;
+        return n;
+    }
+
+    fn pin_ocr_result(text: [*]const u8, len: usize, ok: bool, _: ?*anyopaque) callconv(.c) void {
+        const state = &(core_state orelse return);
+        if (!ok or len == 0) return;
+        const copy = state.platform.clipboard_write_text orelse return;
+        _ = copy(state.platform.context, text, len);
+    }
+
+    pub export fn snip_core_pin_ocr(pixels: [*]const u32, w: i32, h: i32) callconv(.c) bool {
+        const state = &(core_state orelse return false);
+        const recognize = state.platform.ocr_recognize_async orelse return false;
+        return state.session.has_ocr() and recognize(state.platform.context, pixels, w, h, w, pin_ocr_result, null);
+    }
+
+    pub export fn snip_core_ocr_state(status: c_int) callconv(.c) void {
+        const state = &(core_state orelse return);
+        state.prefs.ocr_state = status;
+        state.session.set_ocr_installed(status == 1 or status == 4);
+    }
+
+    pub export fn snip_core_ocr_dismiss() callconv(.c) void {
+        const state = &(core_state orelse return);
+        state.session.dismiss_ocr(false);
+    }
+
+    pub export fn snip_core_ocr_copied() callconv(.c) void {
+        const state = &(core_state orelse return);
+        state.session.ocr_copied();
+    }
+
+    pub export fn snip_core_ocr_pending() callconv(.c) bool {
+        const state = &(core_state orelse return false);
+        return state.session.ocr.busy;
+    }
+
+    // Convert tab-separated OCR output into a Markdown pipe table.
+    pub export fn snip_core_ocr_to_markdown(
+        tsv_utf8: ?[*]const u8,
+        tsv_len: usize,
+        out_buf: ?[*]u8,
+        out_cap: usize,
+    ) callconv(.c) usize {
+        const src = tsv_utf8 orelse return 0;
+        const dst = out_buf orelse return 0;
+        if (tsv_len == 0 or out_cap < 2) return 0;
+
+        const md = ocr_table.format_markdown_from_tsv(std.heap.c_allocator, src[0..tsv_len]) catch return 0;
+        defer std.heap.c_allocator.free(md);
+        if (md.len >= out_cap) return 0;
+        const n = md.len;
+        @memcpy(dst[0..n], md);
+        dst[n] = 0;
+        return n;
+    }
+};
+
+const record_exports = struct {
+    pub export fn snip_core_capture_gif() callconv(.c) void {
+        const state = &(core_state orelse return);
+        app.dispatch(state, .record_gif);
+    }
+
+    // Begin streaming animated GIF89a recording.
+    pub export fn snip_core_rec_begin(width: i32, height: i32, fps: i32) callconv(.c) bool {
+        const state = &(core_state orelse return false);
+        if (width <= 0 or height <= 0 or width > 4096 or height > 4096) return false;
+        if (state.active_gif) |*old| {
+            old.deinit();
+            state.active_gif = null;
+        }
+        state.active_gif = gif_enc.GifEncoder.init(std.heap.c_allocator, @intCast(width), @intCast(height), @intCast(@max(fps, 5))) catch return false;
+        return true;
+    }
+
+    // Append one captured BGRA frame into the active GIF89a recording.
+    pub export fn snip_core_rec_feed(frame_bgra: ?[*]const u32, stride_pixels: i32) callconv(.c) bool {
+        return snip_core_rec_delta(frame_bgra, stride_pixels, null, 0);
+    }
+
+    pub export fn snip_core_rec_delta(frame_bgra: ?[*]const u32, stride_pixels: i32, previous: ?[*]const u32, previous_stride: i32) callconv(.c) bool {
+        const state = &(core_state orelse return false);
+        const enc = &(state.active_gif orelse return false);
+        const frame = frame_bgra orelse return false;
+        if (stride_pixels < enc.width or (previous != null and previous_stride < enc.width)) return false;
+        const start = enc.out.items.len;
+        const offset = enc.delay_offset;
+        enc.add_delta(frame, @intCast(stride_pixels), previous, @intCast(@max(0, previous_stride))) catch {
+            enc.out.shrinkRetainingCapacity(start);
+            enc.delay_offset = offset;
+            return false;
+        };
+        return true;
+    }
+
+    pub export fn snip_core_rec_flush_at(stream: ?*anyopaque, end_ms: f64, final: bool) callconv(.c) bool {
+        const state = &(core_state orelse return false);
+        const enc = &(state.active_gif orelse return false);
+        enc.hold_until(end_ms) catch {
+            snip_core_rec_cancel();
+            return false;
+        };
+        return snip_core_rec_flush(stream, final);
+    }
+
+    // Write completed frames only after their on-screen duration is known. Reuse
+    // the frame buffer so memory stays bounded even for long recordings.
+    pub export fn snip_core_rec_flush(stream: ?*anyopaque, final: bool) callconv(.c) bool {
+        const state = &(core_state orelse return false);
+        const enc = &(state.active_gif orelse return false);
+        defer if (final) snip_core_rec_cancel();
+        const fp = stream orelse return false;
+        const bytes = if (final) enc.finish() catch return false else enc.out.items;
+        if (c_file.fwrite(bytes.ptr, 1, bytes.len, fp) != bytes.len) return false;
+        enc.out.clearRetainingCapacity();
+        enc.delay_offset = 0;
+        return true;
+    }
+
+    // Finalize an in-memory GIF89a stream and write it to path_utf8.
+    pub export fn snip_core_rec_finish_file(path_utf8: ?[*:0]const u8) callconv(.c) bool {
+        const path = path_utf8 orelse return false;
+        if (core_state == null or core_state.?.active_gif == null) return false;
+        const fp = c_file.open(path, "wb") orelse {
+            snip_core_rec_cancel();
+            return false;
+        };
+        const ok = snip_core_rec_flush(fp, true);
+        return c_file.fclose(fp) == 0 and ok;
+    }
+
+    // Discard active GIF89a recording buffers.
+    pub export fn snip_core_rec_cancel() callconv(.c) void {
+        const state = &(core_state orelse return);
+        if (state.active_gif) |*enc| {
+            enc.deinit();
+            state.active_gif = null;
+        }
+    }
+
+    // Share recording controls across native window hosts.
+    // User bindings take precedence over the temporary recording shortcut.
+    pub export fn snip_core_record_pause_available(bindings: *const [config.HOTKEY_COUNT]config.Hotkey) callconv(.c) bool {
+        if (snip_core_prefs_recording_key()) return false;
+        for (bindings) |key| {
+            if (key.key == 'P' and key.modifiers == (types.MOD_CTRL | types.MOD_SHIFT)) return false;
+        }
+        return true;
+    }
+
+    const record_region = @import("record/region.zig");
+
+    pub export fn snip_core_record_guide(bar: *const record.Bar, border: bool, panning: bool) callconv(.c) record_region.Guide {
+        return record_region.guide(bar, border, panning);
+    }
+
+    pub export fn snip_core_record_drag(bar: *const record.Bar, initial: types.Rect, screen: types.Rect, edges: i32, dx: i32, dy: i32) callconv(.c) types.Rect {
+        return record_region.drag(bar, initial, screen, edges, dx, dy);
+    }
+
+    pub export fn snip_core_record_dimensions(width: i32, height: i32, gif: bool) callconv(.c) types.Size {
+        return record_region.dimensions(width, height, gif);
+    }
+
+    pub export fn snip_core_record_init(bar: *record.Bar, as_gif: bool) callconv(.c) void {
+        const state = &(core_state orelse return);
+        record.init(bar, &state.cfg, as_gif, state.prefs.click_effects_available);
+    }
+
+    pub export fn snip_core_record_size(bar: *const record.Bar, scale: f32) callconv(.c) types.Size {
+        return .{ .width = snip_core_record_bar(bar, scale, -1, -1, null), .height = record_view.total_height(bar, scale) };
+    }
+
+    pub export fn snip_core_record_bar(bar: *const record.Bar, scale: f32, x: i32, y: i32, pixels: ?[*]u32) callconv(.c) i32 {
+        const state = &(core_state orelse return 0);
+        return record_view.layout(bar, scale, x, y, pixels, &state.platform, &state.cfg, state.prefs.click_effects_available, null);
+    }
+
+    pub export fn snip_core_record_pointer(bar: *record.Bar, kind: types.PointerKind, hit: i32) callconv(.c) record.PointerResult {
+        const state = &(core_state orelse return .{});
+        return record.pointer(bar, kind, hit, state.prefs.click_effects_available);
+    }
+
+    pub export fn snip_core_record_action(bar: *record.Bar, control: i32, now: u64) callconv(.c) record.Effect {
+        const state = &(core_state orelse return .ignore);
+        return record.dispatch(bar, control, now, state.prefs.click_effects_available, &state.session.stream);
+    }
+
+    pub export fn snip_core_record_audio(bar: *record.Bar, active: i32, interrupted: i32) callconv(.c) bool {
+        return record.audio_changed(bar, active, interrupted);
+    }
+
+    pub export fn snip_core_record_ack(bar: *record.Bar, ok: bool, now: u64) callconv(.c) bool {
+        const state = &(core_state orelse return false);
+        return record.acknowledge(bar, ok, now, &state.session.stream);
+    }
+
+    pub export fn snip_core_record_notice(buf: *[256]u8, interrupted: bool, active: i32, missing: i32, lost: i32) callconv(.c) [*:0]const u8 {
+        const state = &(core_state orelse return "");
+        return record_view.saved(.{ .language = state.cfg.active_language() }, buf, interrupted, active, missing, lost).ptr;
+    }
+
+    pub export fn snip_core_record_extension(bar: *const record.Bar) callconv(.c) [*:0]const u8 {
+        return @tagName(bar.format).ptr;
+    }
+
+    pub export fn snip_core_record_bitrate(bar: *const record.Bar) callconv(.c) u32 {
+        return record.bitrate(bar);
+    }
+
+    pub export fn snip_core_record_recovering(bar: *record.Bar, lost: bool) callconv(.c) bool {
+        return record.recovering(bar, lost);
+    }
+
+    pub export fn snip_core_record_started(bar: *record.Bar, now: u64) callconv(.c) bool {
+        return record.started(bar, now);
+    }
+
+    pub export fn snip_core_record_finish(bar: *record.Bar) callconv(.c) bool {
+        return record.finish(bar);
+    }
+
+    pub export fn snip_core_record_tick(bar: *record.Bar, now: u64) callconv(.c) record.Tick {
+        return record.tick(bar, now);
+    }
+
+    pub export fn snip_core_record_status(bar: *const record.Bar) callconv(.c) i32 {
+        return @backingInt(record.status(bar));
+    }
+
+    pub export fn snip_core_record_hint(bar: *const record.Bar, scale: f32, shortcut: bool, center: *i32) callconv(.c) ?[*:0]const u8 {
+        const state = &(core_state orelse return null);
+        var hint = record_view.Hint{ .shortcut = shortcut };
+        _ = record_view.layout(bar, scale, -1, -1, null, &state.platform, &state.cfg, state.prefs.click_effects_available, &hint);
+        center.* = hint.center;
+        return hint.text;
+    }
+
+    pub export fn snip_core_record_remember(bar: *const record.Bar) callconv(.c) void {
+        const state = &(core_state orelse return);
+        if (record.remember(&state.cfg, bar, state.prefs.click_effects_available)) state.store();
+    }
+};

@@ -11,122 +11,6 @@
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <Carbon/Carbon.h>
 
-/* A timer can see the physical button change before AppKit dispatches
- * the event. Let this window handle its own pending press or release. */
-static BOOL queued_button(NSWindow *window, NSEventMask mask) {
-    NSEvent *event = [NSApp nextEventMatchingMask:mask untilDate:nil inMode:NSDefaultRunLoopMode dequeue:NO];
-    return event.window == window;
-}
-
-/* A nonactivating panel cannot rely on flagsChanged: while another app
- * has focus. Watch Option only while the pointer is over the controls. */
-@implementation SnipFloatingBar {
-    NSTimer *_watch;
-    NSPoint _grab;
-    BOOL _dragging, _option;
-}
-
-- (BOOL)isFlipped { return YES; }
-- (BOOL)acceptsFirstMouse:(NSEvent *)event { (void)event; return YES; }
-
-- (void)updateTrackingAreas {
-    [super updateTrackingAreas];
-    for (NSTrackingArea *area in self.trackingAreas) [self removeTrackingArea:area];
-    NSTrackingAreaOptions options = NSTrackingMouseMoved | NSTrackingMouseEnteredAndExited |
-                                     NSTrackingActiveAlways | NSTrackingInVisibleRect;
-    [self addTrackingArea:[[NSTrackingArea alloc] initWithRect:self.bounds options:options owner:self userInfo:nil]];
-}
-
-- (NSCursor *)barCursorAt:(NSPoint)point { (void)point; return NSCursor.arrowCursor; }
-
-- (void)stopWatching {
-    [_watch invalidate];
-    _watch = nil;
-    _dragging = _option = NO;
-    if (self.window.visible) [self barCursorAt:NSMakePoint(-1, -1)];
-    [NSCursor.arrowCursor set];
-}
-
-- (void)viewWillMoveToWindow:(NSWindow *)window {
-    if (!window && _watch) [self stopWatching];
-    [super viewWillMoveToWindow:window];
-}
-
-- (void)hoverAt:(NSPoint)point flags:(NSEventModifierFlags)flags {
-    if (_dragging) return;
-    NSPoint local = [self convertPoint:point fromView:nil];
-    if (!NSPointInRect(local, self.bounds)) return [self stopWatching];
-    _option = (flags & NSEventModifierFlagOption) != 0;
-    NSCursor *cursor = [self barCursorAt:_option ? NSMakePoint(-1, -1) : local];
-    [(_option ? NSCursor.openHandCursor : cursor) set];
-    if (!_watch) _watch = [NSTimer scheduledTimerWithTimeInterval:0.032 target:self
-        selector:@selector(checkPointer:) userInfo:nil repeats:YES];
-}
-
-- (void)checkPointer:(NSTimer *)timer {
-    (void)timer;
-    NSWindow *panel = self.window;
-    if (!panel.visible || panel.ignoresMouseEvents) return [self stopWatching];
-    if (_dragging) {
-        if (!(NSEvent.pressedMouseButtons & 1) && !queued_button(panel, NSEventMaskLeftMouseUp))
-            [self endBarDrag:nil];
-    } else if (_option != ((NSEvent.modifierFlags & NSEventModifierFlagOption) != 0)) {
-        [self hoverAt:panel.mouseLocationOutsideOfEventStream flags:NSEvent.modifierFlags];
-    }
-}
-
-- (void)mouseMoved:(NSEvent *)event { [self hoverAt:event.locationInWindow flags:event.modifierFlags]; }
-- (void)mouseEntered:(NSEvent *)event { [self mouseMoved:event]; }
-- (void)mouseExited:(NSEvent *)event { (void)event; if (!_dragging) [self stopWatching]; }
-
-- (void)flagsChanged:(NSEvent *)event {
-    if (_watch) [self hoverAt:self.window.mouseLocationOutsideOfEventStream flags:event.modifierFlags];
-    [super flagsChanged:event];
-}
-
-- (BOOL)beginBarDrag:(NSEvent *)event background:(BOOL)background {
-    if (!background && !(event.modifierFlags & NSEventModifierFlagOption)) return NO;
-    [self hoverAt:event.locationInWindow flags:NSEventModifierFlagOption];
-    _grab = event.locationInWindow;
-    _dragging = YES;
-    [NSCursor.closedHandCursor set];
-    return YES;
-}
-
-- (void)mouseDragged:(NSEvent *)event {
-    if (!_dragging) return [self mouseMoved:event];
-    NSPoint p = NSEvent.mouseLocation;
-    _placed = YES;
-    [self.window setFrameOrigin:NSMakePoint(p.x - _grab.x, p.y - _grab.y)];
-    [NSCursor.closedHandCursor set];
-}
-
-- (BOOL)endBarDrag:(NSEvent *)event {
-    if (!_dragging) return NO;
-    _dragging = NO;
-    NSWindow *panel = self.window;
-    if (event) {
-        /* A queued release may refer to the panel's previous position. */
-        CGEventRef raw = event.CGEvent;
-        NSPoint p = raw ? CGEventGetLocation(raw) : [panel convertPointToScreen:event.locationInWindow];
-        if (raw) p.y = NSMaxY(NSScreen.screens.firstObject.frame) - p.y;
-        NSPoint end = NSMakePoint(p.x - _grab.x, p.y - _grab.y);
-        if (!NSEqualPoints(end, panel.frame.origin)) {
-            _placed = YES;
-            [panel setFrameOrigin:end];
-        }
-    }
-    NSRect r = panel.frame;
-    NSRect work = (panel.screen ?: NSScreen.mainScreen).visibleFrame;
-    NSPoint pos = NSMakePoint(fmax(NSMinX(work), fmin(NSMinX(r), NSMaxX(work) - NSWidth(r))),
-                              fmax(NSMinY(work), fmin(NSMinY(r), NSMaxY(work) - NSHeight(r))));
-    if (!NSEqualPoints(pos, r.origin)) [panel setFrameOrigin:pos];
-    [self hoverAt:panel.mouseLocationOutsideOfEventStream flags:NSEvent.modifierFlags];
-    return YES;
-}
-
-@end
-
 /* The ready bar takes local keys only. A live recording must leave keyboard
  * focus with the application being recorded. */
 @interface SnipRecordPanel : NSPanel
@@ -160,7 +44,8 @@ typedef struct {
     SCContentFilter *_filter;
     BOOL _updating, _moved, _resumeRequested;
     CMTime _awaited;
-    NSString *_folder, *_stem;
+    NSString *_folder, *_stem, *_exactPath;
+    BOOL _automated;
     NSURL *_file;
     BOOL _streamPending, _discard, _quitting, _noticesPaused;
 
@@ -402,8 +287,8 @@ static NSPanel *auxiliary_panel(NSInteger level) {
     BOOL enabled = _bar.phase != SNIP_REC_PREPARING && _bar.phase != SNIP_REC_FINALIZING && !snip_core_is_capturing() && !NSApp.modalWindow;
     NSUInteger buttons = NSEvent.pressedMouseButtons;
     if (enabled && _pan.visible) {
-        if (view->_drag && ((buttons & 1) || queued_button(_pan, NSEventMaskLeftMouseUp))) return;
-        if (!view->_drag && (!wanted || (buttons & 1)) && queued_button(_pan, NSEventMaskLeftMouseDown)) return;
+        if (view->_drag && ((buttons & 1) || macos_queued_button(_pan, NSEventMaskLeftMouseUp))) return;
+        if (!view->_drag && (!wanted || (buttons & 1)) && macos_queued_button(_pan, NSEventMaskLeftMouseDown)) return;
     }
     if (view->_drag) {
         view->_drag = 0;
@@ -742,7 +627,8 @@ static NSPanel *auxiliary_panel(NSInteger level) {
         char suffix[5];
         for (unsigned i = 0; _folder.length && snip_core_file_suffix(i, suffix); ++i) {
             NSString *name = i ? [_stem stringByAppendingFormat:@"%s", suffix] : _stem;
-            NSString *path = [_folder stringByAppendingPathComponent:[name stringByAppendingPathExtension:_file.pathExtension]];
+            if (_exactPath && i) break;
+            NSString *path = _exactPath ?: [_folder stringByAppendingPathComponent:[name stringByAppendingPathExtension:_file.pathExtension]];
             if ([files moveItemAtURL:_file toURL:[NSURL fileURLWithPath:path] error:&error]) {
                 keep = NO;
                 error = nil;
@@ -753,7 +639,7 @@ static NSPanel *auxiliary_panel(NSInteger level) {
                     // A transient notice disappears as soon as we reply to AppKit.
                     title = summary;
                     detail = path;
-                } else macos_notice([NSString stringWithFormat:@"%@   %@", summary, path]);
+                } else macos_notice_detail(summary, path, _bar.missing_audio ? 6500 : 3000);
                 break;
             }
             if (![error.domain isEqualToString:NSCocoaErrorDomain] || error.code != NSFileWriteFileExistsError) break;
@@ -1412,6 +1298,18 @@ static NSPanel *auxiliary_panel(NSInteger level) {
     });
 }
 
+- (void)startCommand:(NSString *)path gif:(BOOL)gif {
+    _automated = YES;
+    _bar.countdown = 0;
+    if (!gif && _bar.format == REC_FORMAT_GIF) _bar.fps = _bar.other_fps;
+    _bar.format = gif ? REC_FORMAT_GIF : REC_FORMAT_MP4;
+    if (path.length) {
+        _exactPath = path;
+        _folder = path.stringByDeletingLastPathComponent;
+    }
+    [self performAction:SNIP_REC_START];
+}
+
 - (void)performAction:(int)action {
     int effect = snip_core_record_action(&_bar, action, (uint64_t)(CACurrentMediaTime() * 1000));
     switch (effect) {
@@ -1440,7 +1338,7 @@ static NSPanel *auxiliary_panel(NSInteger level) {
             if (!stop_available) _prefs.rec_toolbar = true;
             if (!_prefs.rec_toolbar) [_panel orderOut:nil];
             [self updateFrame];
-            snip_core_record_remember(&_bar);
+            if (!_automated) snip_core_record_remember(&_bar);
             [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:NO
                 completionHandler:^(SCShareableContent *content, NSError *error) {
                     (void)error;
@@ -1469,17 +1367,6 @@ static NSPanel *auxiliary_panel(NSInteger level) {
 }
 
 @end
-
-/* Ignore changes on other displays. Screen indices can change independently
- * of the selected display's geometry. */
-bool macos_media_screen_changed(NSScreen *source, NSRect frame, CGFloat scale) {
-    NSNumber *sid = source.deviceDescription[@"NSScreenNumber"];
-    for (NSScreen *screen in NSScreen.screens) {
-        if ([screen.deviceDescription[@"NSScreenNumber"] isEqual:sid])
-            return !NSEqualRects(frame, screen.frame) || screen.backingScaleFactor != scale;
-    }
-    return true;
-}
 
 void macos_record_display_changed(void) {
     [g_recording displayChanged];
@@ -1514,4 +1401,22 @@ void macos_record_set_border(bool visible) {
 
 void macos_record_command(bool stop) {
     if (macos_record_state() > 0) [g_recording performAction:stop ? SNIP_REC_STOP : SNIP_REC_PAUSE];
+}
+
+bool macos_record_cli(const snip_rect_t *rect, bool gif, NSString *path) {
+    if (g_recording || (path.length && [NSFileManager.defaultManager fileExistsAtPath:path])) return false;
+    NSArray<NSScreen *> *screens = NSScreen.screens;
+    snip_rect_t layout[SNIP_MAX_DISPLAYS];
+    int count = macos_desktop_layout(screens, layout);
+    for (int i = 0; i < count; ++i) {
+        snip_rect_t b = layout[i], r = rect ? *rect : b;
+        if (r.left < b.left || r.top < b.top || r.right > b.right || r.bottom > b.bottom) continue;
+        if (r.right - r.left < 16 || r.bottom - r.top < 16) return false;
+        r.left -= b.left; r.right -= b.left; r.top -= b.top; r.bottom -= b.top;
+        g_recording = [[SnipRecordView alloc] initWithFrame:NSMakeRect(0, 0, 1, 1)];
+        [g_recording present:screens[i] region:r gif:gif];
+        [g_recording startCommand:path gif:gif];
+        return g_recording != nil;
+    }
+    return false;
 }

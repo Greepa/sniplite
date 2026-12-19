@@ -461,3 +461,68 @@ test "spotlight mask follows the crop without covering marks outside it" {
     try expect(preview.pixel_ptr(430, 280)[0] != 0);
     try equal(0, preview.pixel_ptr(600, 300)[0]);
 }
+
+test "bend a line or arrow, move it, undo twice and straighten it" {
+    for ([_]Tool{ .line, .arrow }) |tool| {
+        var cfg = config.Config{};
+        var s = editor(&cfg, tool);
+        defer s.deinit();
+        drag(&s, 100, 200, 300, 0, 0);
+        drag(&s, 200, 200, 0, 80, 0);
+        try equal(1, s.annotations.items.items.len);
+        const a = &s.annotations.items.items[0];
+        try equal(80, a.bend.y);
+        try expect(a.hit_test(250, 290, 1));
+        try expect(!a.hit_test(250, 200, 1));
+        drag(&s, 250, 290, 15, 20, 0);
+        try equal(115, a.start.x);
+        try equal(220, a.start.y);
+        try equal(80, a.bend.y);
+        s.trigger_toolbar_button(.action_undo);
+        try equal(100, s.annotations.items.items[0].start.x);
+        s.trigger_toolbar_button(.action_undo);
+        try equal(0, s.annotations.items.items[0].bend.y);
+        s.trigger_toolbar_button(.action_redo);
+        s.picked_anno = 0;
+        drag(&s, 200, 280, 0, -78, 0);
+        try equal(0, s.annotations.items.items[0].bend.y);
+        s.trigger_toolbar_button(.action_undo);
+        s.picked_anno = 0;
+        drag(&s, 200, 280, 12, 30, types.MOD_SHIFT);
+        try equal(0, s.annotations.items.items[0].bend.y);
+        try equal(0, s.annotations.items.items[0].bend.x);
+    }
+}
+
+test "a curved line has round caps and no arrowhead" {
+    const Annotation = @import("editor/annotation.zig").Annotation;
+    var a = Annotation{ .tool = .line, .start = .{ .x = 40, .y = 200 }, .end = .{ .x = 580, .y = 200 }, .bend = .{ .y = -60 }, .color_rgb = 0, .custom_size = 16 };
+    try expect(a.hit_test(585, 202, 1));
+    try expect(!a.hit_test(517, 194, 1));
+    a.tool = .arrow;
+    try expect(a.hit_test(517, 194, 1));
+}
+
+test "curved line and arrow rendering is invariant under partial repaint" {
+    const draw = @import("graphics/draw.zig");
+    const annotation = @import("editor/annotation.zig");
+    const full = try std.testing.allocator.alloc(u32, 640 * 420);
+    defer std.testing.allocator.free(full);
+    const parts = try std.testing.allocator.alloc(u32, full.len);
+    defer std.testing.allocator.free(parts);
+    for ([_]Tool{ .line, .arrow, .arrow }, [_]bool{ false, false, true }) |tool, uniform| for (0..3) |style| {
+        @memset(full, 0);
+        @memset(parts, 0);
+        const a = annotation.Annotation{ .tool = tool, .start = .{ .x = 30, .y = 250 }, .end = .{ .x = 600, .y = 280 }, .bend = .{ .x = 25, .y = -150 }, .alpha = 127, .color_rgb = 0xff0000, .line_style = @fromBackingInt(@intCast(style)), .uniform_arrow = uniform };
+        var s = draw.Surface{ .pixels = full.ptr, .stride = 640, .clip = .{ .right = 640, .bottom = 420 } };
+        a.render(&s, null, 1, null);
+        try expect(std.mem.count(u32, full, &.{0}) < full.len);
+        s.pixels = parts.ptr;
+        for (0..8) |i| {
+            s.clip.left = @intCast(i * 80);
+            s.clip.right = s.clip.left + 80;
+            a.render(&s, null, 1, null);
+        }
+        try expect(std.mem.eql(u32, full, parts));
+    };
+}

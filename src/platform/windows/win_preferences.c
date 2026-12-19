@@ -100,6 +100,16 @@ static void field_apply(void) {
     UINT id = g_prefs.field_id;
     if (!g_prefs.field || id != snip_core_prefs_field()) return;
     int n = GetWindowTextW(g_prefs.field, value, ARRAYSIZE(value));
+#if SNIP_HAS_OCR
+    if (id == SNIP_FIELD_SPACE || id == SNIP_FIELD_VISION) {
+        bool ok = win_ocr_key_store(id, value);
+        SecureZeroMemory(value, sizeof(value));
+        field_reset();
+        field_notice(ok ? WL_SAVED : WL_SAVE_FAILED, 1600);
+        SetFocus(GetParent(g_prefs.field));
+        return;
+    }
+#endif
     if (id != SNIP_FIELD_APPS) {
         while (n && (path[n-1] == ' ' || path[n-1] == '\t')) path[--n] = 0;
         while (*path == ' ' || *path == '\t') ++path;
@@ -141,6 +151,7 @@ static LRESULT CALLBACK field_edit_proc(HWND hwnd, UINT msg, WPARAM key, LPARAM 
     } else if (msg == WM_CHAR) {
         if (key == 1) return SendMessageW(hwnd, EM_SETSEL, 0, -1);
         if (key == VK_RETURN) {
+            if (g_prefs.field_id == SNIP_FIELD_SPACE || g_prefs.field_id == SNIP_FIELD_VISION) return 0;
             field_apply();
             return 0;
         }
@@ -156,6 +167,14 @@ static LRESULT CALLBACK field_edit_proc(HWND hwnd, UINT msg, WPARAM key, LPARAM 
 static void field_layout(HWND parent, UINT dpi) {
     snip_rect_t r = snip_core_prefs_field_rect();
     UINT id = snip_core_prefs_field();
+    bool password = SNIP_HAS_OCR && (id == SNIP_FIELD_SPACE || id == SNIP_FIELD_VISION);
+    if (g_prefs.field && g_prefs.field_id != id && (password ||
+        g_prefs.field_id == SNIP_FIELD_SPACE || g_prefs.field_id == SNIP_FIELD_VISION)) {
+        DestroyWindow(g_prefs.field);
+        g_prefs.field = NULL;
+        DeleteObject(g_prefs.field_font);
+        g_prefs.field_font = NULL;
+    }
     if (r.right <= r.left) {
         if (g_prefs.field && id && g_prefs.field_id == id) {
             ShowWindow(g_prefs.field, SW_HIDE);
@@ -168,7 +187,7 @@ static void field_layout(HWND parent, UINT dpi) {
         return;
     }
     if (!g_prefs.field) {
-        g_prefs.field = CreateWindowExW(0, L"EDIT", NULL, WS_CHILD | ES_AUTOHSCROLL, 0, 0, 0, 0,
+        g_prefs.field = CreateWindowExW(0, L"EDIT", NULL, WS_CHILD | ES_AUTOHSCROLL | (password ? ES_PASSWORD : 0), 0, 0, 0, 0,
                                        parent, NULL, GetModuleHandleW(NULL), NULL);
         if (!g_prefs.field) return;
         g_prefs.edit_proc = (WNDPROC)SetWindowLongPtrW(g_prefs.field, GWLP_WNDPROC, (LONG_PTR)field_edit_proc);
@@ -181,7 +200,7 @@ static void field_layout(HWND parent, UINT dpi) {
     }
     if (!g_prefs.field_font || g_prefs.field_dpi != dpi) {
         WCHAR names[1024];
-        int count = GetWindowTextW(g_prefs.field, names, ARRAYSIZE(names));
+        int count = password ? 0 : GetWindowTextW(g_prefs.field, names, ARRAYSIZE(names));
         HFONT font = win_content_font(win_text_face(names, count), dpi);
         if (!font) return;
         SendMessageW(g_prefs.field, WM_SETFONT, (WPARAM)font, FALSE);
@@ -218,20 +237,38 @@ static void win_prefs_handle_action(uint32_t act) {
         case 11:
             choose_directory(act);
             break;
+#if SNIP_HAS_UPDATE
         case 8:
         case 12:
             win_update_start(g_prefs.win, act == 12 ? WIN_UPDATE_INSTALL : WIN_UPDATE_CHECK);
             break;
+#endif
+#if SNIP_HAS_MCP
+        case 28: {
+            win_label_t label;
+            win_notice(win_label(label, win_mcp_copy_config() ? WL_COPIED : WL_COPY_FAILED), 1500);
+            break;
+        }
+#endif
         case 16:
             field_apply();
             break;
         case 17:
             field_reset();
             break;
+#if SNIP_HAS_OCR
+        case 32:
+            if (g_prefs.field && g_prefs.field_id == snip_core_prefs_field()) {
+                bool ok = win_ocr_key_store(g_prefs.field_id, NULL);
+                field_reset();
+                field_notice(ok ? WL_SAVED : WL_SAVE_FAILED, 1600);
+            }
+            break;
         case 14:
         case 15:
             win_ocr_manage(g_prefs.win, act == 14);
             break;
+#endif
         case 13:
             ShellExecuteW(NULL, L"open", L"https://github.com/MrTangLuyao/sniplite/releases/latest", NULL, NULL, SW_SHOWNORMAL);
             break;
@@ -501,7 +538,9 @@ void win_settings_show(void *ctx) {
     assert(ctx != NULL);
     win_context_t *win = (win_context_t *)ctx;
     g_prefs.win = win;
+#if SNIP_HAS_OCR
     win_ocr_refresh(win);
+#endif
     win_refresh_appearance();
 
     if (win->prefs_hwnd != NULL) {

@@ -5,7 +5,7 @@
 
 set -euo pipefail
 app="${1:-zig-out/sniplite.app}"
-out="$(dirname "$app")/sniplite-macOS-arm64.dmg"
+out="$(dirname "$app")/sniplite-macOS-${2:-arm64}.dmg"
 stage=$(mktemp -d)
 volume="$stage/sniplite"
 mounted=false

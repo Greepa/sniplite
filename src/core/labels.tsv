@@ -2,12 +2,18 @@
 page_general	General	常规	一般	全般	일반	Général	Allgemein	General
 page_capture	Capture	截图	截圖	キャプチャ	캡처	Capture	Screenshot	Captura
 page_pin	Pin	贴图	貼圖	ピン留め	고정	Épingler	Anheften	Fijar
+# only record
 page_record	Recording	录屏	錄影	画面録画	화면 녹화	Vidéo	Aufzeichnen	Grabación
+# only shared
 page_picker	Color picker	取色器	取色器	スポイト	색상 추출	Pipette	Farbpipette	Cuentagotas
+# only ocr
 page_ocr	OCR	文字识别	文字辨識	OCR	OCR	OCR	OCR	OCR
+# only shared
 page_hotkeys	Hotkeys	快捷键	快速鍵	ホットキー	단축키	Raccourcis	Tastenkürzel	Atajos
 page_permissions	Permissions	系统权限	系統權限	権限	권한	Accès	Zugriff	Permisos
+# only update
 page_update	Update	更新	更新	更新	업데이트	Mise à jour	Update	Actualización
+# only shared
 page_about	About	关于	關於	情報	정보	À propos	Info	Acerca de
 pref_language	Language	界面语言	介面語言	言語	언어	Langue	Sprache	Idioma
 pref_theme	Theme	外观主题	外觀主題	テーマ	테마	Thème	Design	Tema
@@ -17,16 +23,25 @@ pref_pin_top	Keep pinned images always on top	贴图默认置顶	貼圖預設置
 pref_pin_text	Pin clipboard text as card when no image is copied (F3)	剪贴板无图片时可将文字转为贴图卡片 (F3)	剪貼簿無圖片時可將文字轉為釘選卡片 (F3)	画像がない場合はテキストをピン留め (F3)	이미지가 없으면 텍스트 고정 (F3)	Épingler le texte si aucune image (F3)	Text anheften, wenn kein Bild vorliegt (F3)	Fijar texto si no hay imagen (F3)
 pref_yield_fullscreen	Yield hotkeys when fullscreen app is active	全屏应用（如游戏）在前台时让出快捷键	全螢幕應用程式在前台時讓出快捷鍵	全画面時はホットキーを無効化	전체 화면에서 단축키 양보	Libérer les raccourcis en plein écran	Tastenkürzel im Vollbild freigeben	Liberar atajos en pantalla completa
 pref_low_memory	Low-memory mode (release GPU staging after capture)	省内存模式（截屏后立即释放显存暂存）	省記憶體模式（擷取後立即釋放顯存暫存）	省メモリモード	메모리 절약 모드	Mémoire réduite	Speichersparmodus	Ahorrar memoria
+# only ocr
 pref_ocr_enabled	Enable offline OCR text recognition (preserves table columns)	启用本地离线文字识别 (自动保持表格分列)	啟用本機離線文字辨識 (自動保持表格分欄)	オフライン文字認識	오프라인 문자 인식	OCR hors ligne	Offline-Texterkennung	OCR sin conexión
+# only shared
 pref_uniform_arrow	Use uniform-width arrow shaft	箭头使用等宽箭杆样式	箭頭使用等寬箭桿樣式	等幅矢印	일정한 너비의 화살표	Flèche à largeur fixe	Pfeil mit fester Breite	Flecha de ancho fijo
 pref_hotkey_capture	Capture screen (F1 / Option+A)	开始截图 (F1 / ⌥A)	開始截圖 (F1 / ⌥A)	画面をキャプチャ (F1 / ⌥A)	화면 캡처 (F1 / ⌥A)	Capturer (F1 / ⌥A)	Aufnehmen (F1 / ⌥A)	Capturar (F1 / ⌥A)
 pref_hotkey_pin	Pin clipboard / Toggle pins (F3 / Shift+F3)	贴图剪贴板 / 隐藏或显示全部贴图 (F3 / Shift+F3)	釘選剪貼簿 / 隱藏或顯示全部釘選 (F3 / Shift+F3)	ピン留め / 表示切替 (F3 / Shift+F3)	고정 / 표시 전환 (F3 / Shift+F3)	Épingler / Afficher (F3 / Shift+F3)	Anheften / Anzeigen (F3 / Shift+F3)	Fijar / Mostrar (F3 / Shift+F3)
+# only ocr
 pref_hotkey_ocr	Capture and recognize text (F4)	截图并识别文字 (F4)	截圖並辨識文字 (F4)	キャプチャして文字認識 (F4)	캡처 및 문자 인식 (F4)	Capturer et lire (F4)	Aufnehmen und erkennen (F4)	Capturar y reconocer (F4)
+# only shared
 pref_picker_hex	Copy HEX format by default (uncheck for RGB; press Tab to switch)	取色默认复制 HEX 格式（取消则为 RGB，截图时按 Tab 切换）	取色預設複製 HEX 格式（取消則為 RGB，截圖時按 Tab 切換）	既定で HEX をコピー (Tab で RGB)	기본 HEX 복사 (Tab으로 RGB)	Copier en HEX (Tab pour RGB)	HEX kopieren (Tab für RGB)	Copiar HEX (Tab para RGB)
+# only record
 pref_record_hint	Screen recording	录屏	錄影	画面録画	화면 녹화	Enregistrement d'écran	Bildschirmaufnahme	Grabar pantalla
+# only update
 pref_update_check	Check for updates on GitHub Releases	检查 GitHub 新版本更新	檢查 GitHub 新版本更新	GitHub で更新を確認	GitHub에서 업데이트 확인	Vérifier sur GitHub	Auf GitHub prüfen	Buscar en GitHub
+# only shared
 pref_image_format	Output format	输出格式	輸出格式	出力形式	출력 형식	Format de sortie	Ausgabeformat	Formato de salida
+# only update
 pref_auto_update	Check for updates automatically	自动检查更新	自動檢查更新	自動で更新を確認	업데이트 자동 확인	Recherche automatique	Automatisch nach Updates suchen	Buscar automáticamente
+# only shared
 system	System	跟随系统	跟隨系統	システムに従う	시스템 설정	Système	System	Sistema
 ui_auto	Auto	跟随系统	跟隨系統	システムに従う	시스템 설정	Système	System	Sistema
 light	Light	浅色	淺色	ライト	밝게	Clair	Hell	Claro
@@ -40,6 +55,7 @@ ask_on_both	Always confirm	始终确认	一律確認	常に確認	항상 확인	
 windows_controls	Windows and controls	窗口和控件	視窗和控制項	ウィンドウとコントロール	창과 컨트롤	Fenêtres et contrôles	Fenster und Steuerelemente	Ventanas y controles
 whole_windows	Windows only	仅窗口	僅視窗	ウィンドウのみ	창만	Fenêtres seulement	Nur Fenster	Solo ventanas
 smart_ui_elements	Windows and UI elements	窗口和界面元素	視窗和介面元素	ウィンドウと UI 要素	창과 UI 요소	Fenêtres et éléments d'interface	Fenster und Oberflächenelemente	Ventanas y elementos de interfaz
+# only record
 ui_auto_other	Standard (auto bitrate)	标准（自动码率）	標準（自動位元率）	標準（自動ビットレート）	표준 (자동 비트 전송률)	Standard (débit auto)	Standard (automatische Bitrate)	Estándar (tasa automática)
 compact	Smaller file	节省空间	節省空間	ファイルサイズ優先	파일 크기 우선	Fichier compact	Kleinere Datei	Archivo pequeño
 high	High quality	高画质	高畫質	高画質	높은 화질	Haute qualité	Hohe Qualität	Alta calidad
@@ -48,22 +64,28 @@ silent	Off	无声	無聲	無音	끔	Muet	Aus	Sin audio
 system_audio	System	系统音	系統音	システム	시스템	Système	System	Sistema
 microphone	Mic	麦克风	麥克風	マイク	마이크	Micro	Mikro	Micro
 system_and_microphone	System and microphone	系统声音和麦克风	系統音訊和麥克風	システム音声とマイク	시스템 소리 및 마이크	Système et micro	System und Mikrofon	Sistema y micrófono
+# only shared
 capture_and_copy	Capture and copy	截屏并自动复制	截圖並自動複製	キャプチャしてコピー	캡처 후 자동 복사	Capturer et copier	Aufnahme kopieren	Capturar y copiar
 save_full_screen	Quick capture	快速截屏	快速截圖	クイック撮影	빠른 캡처	Capture rapide	Schnellaufnahme	Captura rápida
 pin_clipboard	Pin	贴图	貼圖	ピン留め	고정	Épingler	Anheften	Fijar
 toggle_pins	Hide/show pins	隐藏/显示所有贴图	隱藏/顯示所有貼圖	ピン表示切替	고정 표시/숨김	Masquer/afficher	Pins ein/aus	Ocultar/mostrar
 color_picker	Color picker	取色器	取色器	カラーピッカー	색상 추출	Pipette	Farbwähler	Cuentagotas
+# only record
 record_screen	Screen recording	录屏	螢幕錄影	画面録画	화면 녹화	Filmer l'écran	Bildschirmaufnahme	Grabar pantalla
+# only ocr
 ocr_text	Read text	识别文字	辨識文字	文字認識	텍스트 인식	Lire le texte	Text erkennen	Leer texto
 ocr_copy	Copy text	复制文字	複製文字	文字コピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
+# only shared
 long_screenshot	Scrolling capture	长截图	長截圖	スクロールキャプチャ	스크롤 캡처	Capture défilante	Scrollaufnahme	Captura con desplazamiento
 save_active_window	Save active window	快存当前窗口	快存目前視窗	現在の窓を保存	활성 창 저장	Sauver la fenêtre	Aktives Fenster	Guardar ventana
 copied	Copied	已复制	已複製	コピーしました	복사됨	Copié	Kopiert	Copiado
 click_to_copy_esc_to	Click to copy / Esc to exit	单击复制 / Esc 退出	點一下複製 / Esc 離開	クリックでコピー / Esc で終了	클릭하여 복사 / Esc 종료	Clic pour copier / Échap quitte	Klick kopiert / Esc beendet	Clic para copiar / Esc para salir
 copy	Copy	复制	複製	コピー	복사	Copier	Kopieren	Copiar
 save	Save	保存	儲存	保存	저장	Enregistrer	Speichern	Guardar
+# only ocr
 recognize_text	Recognize text	识别文字	辨識文字	文字を読み取る	텍스트 인식	Reconnaître le texte	Text erkennen	Reconocer texto
 copy_text	Copy text	识别并复制文字	辨識並複製文字	文字をコピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
+# only shared
 ui_cancel	Cancel	取消	取消	キャンセル	취소	Annuler	Abbrechen	Cancelar
 start_auto_scroll	Start auto scroll	开始自动滚动	開始自動捲動	自動スクロール	자동 스크롤	Défilement auto	Auto-Scrollen	Iniciar avance
 pause_auto_scroll	Pause auto scroll	暂停自动滚动	暫停自動捲動	自動スクロールを一時停止	자동 스크롤 일시정지	Pause défilement	Scrollen pausieren	Pausar avance
@@ -73,10 +95,14 @@ size_limit_reached	As long as it can get	已经到最大长度	已達最大長�
 scrolling_automatically	Scrolling automatically	正在自动滚动	正在自動捲動	自動スクロール中	자동 스크롤 중	Défilement auto	Scrollt automatisch	Avance automático
 scroll_to_capture	Scroll to capture the page	滚动页面，自动拼接	捲動頁面，自動拼接	スクロールして自動でつなぐ	스크롤하면 자동으로 이어집니다	Faites défiler pour capturer	Zum Aufnehmen scrollen	Desplázate para capturar
 scroll_manually	Scroll manually	请手动滚动	請手動捲動	手動でスクロールしてください	직접 스크롤해 주세요	Faites défiler manuellement	Bitte manuell scrollen	Desplaza manualmente
+# only ocr
 recognize_and_copy	Copy text	复制文字	複製文字	テキストをコピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
+# only shared
 long_screenshot_other	Scrolling capture	长截图	長截圖	スクロールキャプチャ	스크롤 캡처	Capture défilante	Scrollaufnahme	Captura con desplazamiento
+# only record
 record_screen_other	Screen recording	录屏	螢幕錄影	画面録画	화면 녹화	Enregistrement d'écran	Bildschirmaufnahme	Grabar pantalla
 record_gif	Record GIF	录制 GIF	錄製 GIF	GIF 録画	GIF 녹화	Enregistrer en GIF	GIF aufnehmen	Grabar GIF
+# only shared
 selection_position_and_size	Selection position and size	选区位置和大小	選取範圍位置和大小	選択範囲の位置とサイズ	선택 영역 위치와 크기	Position et taille de la sélection	Position und Größe der Auswahl	Posición y tamaño de la selección
 undo	Undo	撤销	復原	元に戻す	실행 취소	Annuler	Rückgängig	Deshacer
 redo	Redo	重做	重做	やり直す	다시 실행	Rétablir	Wiederholen	Rehacer
@@ -128,6 +154,7 @@ dashed_line	Dashed line	虚线	虛線	破線	파선	Tirets	Gestrichelte Linie	L�
 dotted_line	Dotted line	点线	點線	点線	점선	Pointillés	Gepunktete Linie	Línea de puntos
 tapered_arrow	Tapered arrow	渐细箭头	漸細箭頭	先細りの矢印	꼬리가 가늘어지는 화살표	Flèche effilée	Pfeil mit verjüngtem Schaft	Flecha de grosor variable
 uniform_width_arrow	Uniform-width arrow	等宽箭头	等寬箭頭	軸が等幅の矢印	일정한 굵기의 화살표	Flèche à tige uniforme	Pfeil mit gleichmäßigem Schaft	Flecha de grosor uniforme
+# only record
 frame_rate	Frame rate	帧率	影格率	フレームレート	프레임 속도	Fréquence d’images	Bildrate	Fotogramas por segundo
 record_cursor	Record cursor	录制鼠标	錄製游標	カーソルを録画	커서 녹화	Capturer le curseur	Cursor aufnehmen	Grabar cursor
 click_highlight	Click highlight	点击高亮	點擊高亮	クリック強調	클릭 강조	Surligner les clics	Klick hervorheben	Resaltar clics
@@ -141,6 +168,7 @@ resume_recording	Resume recording	继续录屏	繼續錄影	録画を再開	녹�
 pause_recording	Pause recording	暂停录屏	暫停錄影	録画を一時停止	녹화 일시 정지	Mettre l’enregistrement en pause	Aufnahme pausieren	Pausar la grabación
 discard_recording	Discard recording	放弃录制	放棄錄影	録画を破棄	녹화 버리기	Supprimer l'enregistrement	Aufnahme verwerfen	Descartar grabación
 stop_recording	Stop recording	停止录制	停止錄影	録画を停止	녹화 중지	Arrêter l'enregistrement	Aufnahme stoppen	Detener grabación
+# only shared
 interface	Appearance	外观	外觀	外観	모양	Apparence	Darstellung	Apariencia
 language	Language	语言	語言	言語	언어	Langue	Sprache	Idioma
 theme	Theme	外观主题	外觀主題	テーマ	테마	Thème	Design	Tema
@@ -173,6 +201,7 @@ fast_dxgi	Fast (DXGI)	极速（DXGI）	極速（DXGI）	高速（DXGI）	고속 
 low_memory_gdi	Low memory (GDI)	省内存（GDI）	省記憶體（GDI）	省メモリ（GDI）	메모리 절약 (GDI)	Économe (GDI)	Sparsam (GDI)	Ligero (GDI)
 keep_pinned_windows_always_on	Keep pins on top	贴图默认置顶	貼圖預設置頂	ピンを常に手前に表示	고정 이미지를 항상 위에	Épingles toujours au premier plan	Pins immer im Vordergrund	Imágenes fijadas siempre visibles
 allow_pinning_plain_clipboard_text	Pin clipboard text	剪贴板文字贴图	剪貼簿文字貼圖	クリップボードのテキストをピン留めする	클립보드의 텍스트 고정	Épingler le texte du presse-papiers	Text aus der Zwischenablage anheften	Fijar el texto del portapapeles
+# only record
 recording_folder	Recording save location	录屏保存位置	錄影儲存位置	録画の保存先	녹화 저장 위치	Dossier des enregistrements	Speicherort für Aufnahmen	Carpeta de grabaciones
 follow_screenshot_save_folder	Use the screenshot folder	跟随截图保存位置	跟隨截圖儲存位置	スクリーンショットと同じ場所	스크린샷 폴더 사용	Utiliser le dossier des captures	Screenshot-Ordner verwenden	Usar la carpeta de capturas
 use_custom_folder	Use a separate folder	使用单独的文件夹	使用獨立的資料夾	別のフォルダーを使用	별도 폴더 사용	Utiliser un dossier distinct	Eigenen Ordner verwenden	Usar una carpeta distinta
@@ -187,20 +216,23 @@ include_recording_toolbar	Include toolbar in recording	录屏时包括工具栏	
 include_recording_toolbar_hint	This option may not work as expected on some Windows 10 systems.	此选项在部分windows10系统中表现异常	此選項在部分 Windows 10 系統中表現異常	一部の Windows 10 環境では正しく動作しません。	일부 Windows 10 시스템에서 이 옵션이 제대로 작동하지 않을 수 있습니다.	Cette option peut mal fonctionner sur certains PC Windows 10.	Auf manchen Windows 10-Systemen funktioniert diese Option nicht richtig.	Esta opción puede fallar en algunos equipos con Windows 10.
 show_recording_toolbar	Show toolbar while recording	录屏时显示工具栏	錄影時顯示工具列	録画中にツールバーを表示	녹화 중 도구 모음 표시	Afficher la barre d’outils pendant l’enregistrement	Symbolleiste während der Aufnahme anzeigen	Mostrar la barra de herramientas al grabar
 set_recording_hotkey	Set recording shortcut	设置录屏快捷键	設定錄影快速鍵	録画ショートカットを設定	녹화 단축키 설정	Raccourci d’enregistrement	Aufnahmekürzel festlegen	Configurar atajo de grabación
+# only shared
 copy_format	Copy format	复制格式	複製格式	コピー形式	복사 형식	Format de copie	Kopierformat	Formato de copia
 click_to_copy_tab_toggles	Click to copy. Tab toggles HEX/RGB. Esc exits.	单击复制颜色，按 Tab 切换 HEX 与 RGB，按 Esc 退出。	點一下複製顏色，按 Tab 切換 HEX 與 RGB，按 Esc 離開。	クリックでコピー、Tab で HEX/RGB 切替、Esc で終了。	클릭으로 복사, Tab으로 HEX/RGB 전환, Esc로 종료합니다.	Clic pour copier, Tab pour HEX/RGB, Échap pour quitter.	Klick kopiert, Tab wechselt HEX/RGB, Esc beendet.	Clic para copiar, Tab cambia HEX/RGB y Esc sale.
 live_sampling_disable_over_remote	Sample live pixels (turn off for remote desktop)	实时采样（远程桌面建议关闭）	即時取樣（遠端桌面建議關閉）	ライブ取得（リモート時はオフ）	실시간 샘플링 (원격 연결 시 끄기)	Échantillonnage en direct (désactiver à distance)	Live-Abtastung (für Fernzugriff ausschalten)	Muestreo en vivo (desactivar en escritorio remoto)
 set_color_picker_hotkey	Set picker shortcut	设置取色快捷键	設定取色快速鍵	スポイトのショートカットを設定	색상 추출 단축키 설정	Raccourci de la pipette	Pipettenkürzel festlegen	Configurar atajo de cuentagotas
+# only ocr
 on_device_ocr_engine	On-Device OCR Engine	本地文字识别引擎	本機文字辨識引擎	ローカル文字認識	로컬 문자 인식	OCR sur l’appareil	Lokale Texterkennung	OCR local
 the_system_reads_text_and	Text and tables are recognized on this device.	在本机识别截图中的文字和表格。	在本機辨識擷取畫面中的文字和表格。	このデバイスで文字や表を認識します。	이 기기에서 텍스트와 표를 인식합니다.	Lit le texte et les tableaux sur cet appareil.	Erkennt Text und Tabellen auf diesem Gerät.	Reconoce texto y tablas en este dispositivo.
-ocr_ready	PP-OCRv6 installed	PP-OCRv6 已安装	PP-OCRv6 已安裝	PP-OCRv6 インストール済み	PP-OCRv6 설치됨	PP-OCRv6 installé	PP-OCRv6 installiert	PP-OCRv6 instalado
-ocr_missing	PP-OCRv6 not installed	PP-OCRv6 未安装	PP-OCRv6 未安裝	PP-OCRv6 未インストール	PP-OCRv6 미설치	PP-OCRv6 non installé	PP-OCRv6 nicht installiert	PP-OCRv6 sin instalar
+ocr_ready	Model installed	模型已安装	模型已安裝	モデルをインストール済み	모델 설치됨	Modèle installé	Modell installiert	Modelo instalado
+ocr_missing	Download the selected model to use it	下载所选模型后即可使用	下載所選模型後即可使用	選択したモデルをダウンロード	선택한 모델 다운로드	Télécharger le modèle sélectionné	Gewähltes Modell herunterladen	Descargar el modelo seleccionado
 ocr_downloading	Downloading and verifying OCR files…	正在下载并校验文字识别模块…	正在下載並驗證文字辨識模組…	文字認識をダウンロードして検証中…	텍스트 인식 모듈 다운로드 및 확인 중…	Téléchargement et vérification…	OCR wird geladen und geprüft…	Descargando y verificando OCR…
 ocr_failure	Could not install OCR. Check the network and folder.	安装失败，请检查网络和目录权限。	安裝失敗，請檢查網路和目錄權限。	ネットワークとフォルダを確認してください。	네트워크 및 폴더 권한을 확인하세요.	Vérifiez le réseau et le dossier.	Netzwerk und Ordner prüfen.	Comprueba la red y la carpeta.
 ocr_uninstall	Remove	删除模块	移除模組	削除	제거	Supprimer	Entfernen	Quitar
 ocr_get	Download and install	下载并安装	下載並安裝	ダウンロードして導入	다운로드 및 설치	Télécharger et installer	Laden und installieren	Descargar e instalar
 enable_ocr_recognition_and_quick	Enable OCR recognition and quick copy	启用 OCR 识别与快捷复制	啟用 OCR 辨識與快速複製	文字認識とクイックコピーを有効化	문자 인식 및 빠른 복사 사용	Activer l’OCR et la copie rapide	Texterkennung und Schnellkopie aktivieren	Activar OCR y copia rápida
 preserve_table_columns_automatically_tab	Preserve table columns automatically (Tab / Markdown)	识别表格时自动保持列对齐 (Tab / Markdown)	辨識表格時自動對齊欄位 (Tab / Markdown)	表の列を自動整列 (Tab / Markdown)	표 열 자동 정렬 (Tab / Markdown)	Aligner les colonnes (Tab / Markdown)	Spalten ausrichten (Tab / Markdown)	Alinear columnas (Tab / Markdown)
+# only shared
 hotkey_priority	Prioritize shortcuts	抢占快捷键	搶佔快速鍵	ショートカットを優先	단축키 우선 사용	Priorité aux raccourcis	Tastenkürzel bevorzugen	Priorizar atajos
 hotkey_priority_hint	Give sniplite shortcuts higher priority	让sniplite拥有更高的快捷键优先级	讓sniplite擁有更高的快速鍵優先順序	sniplite のショートカットを優先します	sniplite 단축키에 더 높은 우선순위를 부여합니다	Donner la priorité aux raccourcis de sniplite	Tastenkürzeln von sniplite Vorrang geben	Dar más prioridad a los atajos de sniplite
 global_hotkeys	Global shortcuts	全局快捷键	全域快速鍵	グローバルショートカット	전역 단축키	Raccourcis globaux	Globale Tastenkürzel	Atajos globales
@@ -213,16 +245,18 @@ hotkey_required	This option cannot be left blank.	此选项不可设置为空	�
 press_key_esc_cancels	Press key (Esc cancels)	请按键 (Esc 取消)	請按鍵 (Esc 取消)	キー入力 (Esc で取消)	키 입력 (Esc로 취소)	Touches (Échap annule)	Taste (Esc zum Abbruch)	Teclas (Esc cancela)
 press_key_esc_clears	Press key (Esc clears)	请按键 (Esc 清空)	請按鍵 (Esc 清除)	キー入力 (Esc で解除)	키 입력 (Esc로 해제)	Touches (Échap efface)	Tasten (Esc löscht)	Teclas (Esc borra)
 none	None	未设置	未設定	未設定	없음	Aucun	Nicht belegt	Sin asignar
-yield_apps	Leave the hotkeys to	让出快捷键的程序	讓出快速鍵的程式	ホットキーを譲るアプリ	단축키를 양보할 앱	Laisser les raccourcis à	Tastenkürzel überlassen	Ceder los atajos a
-yield_apps_hint	Separate program names with a vertical bar.	输入程序文件名，多个程序用竖线分隔。	輸入程式檔名，多個程式以直線分隔。	プログラム名を縦線で区切ります。	프로그램 이름을 세로선으로 구분하세요.	Séparez les noms par une barre verticale.	Programmnamen mit einem senkrechten Strich trennen.	Separe los nombres con una barra vertical.
+yield_apps	App rules and full-screen exceptions	让出快捷键的程序和全屏例外	讓出快速鍵的程式和全螢幕例外	ホットキーを譲るアプリ	단축키를 양보할 앱	Laisser les raccourcis à	Tastenkürzel überlassen	Ceder los atajos a
+yield_apps_hint	Separate apps with |. Prefix ! to keep shortcuts in full screen.	程序名用 | 分隔。加 ! 表示全屏也不让出，例如 game.exe|!player.exe	程式名用 | 分隔。加 ! 表示全螢幕也不讓出	アプリ名は | 区切り。先頭に ! で全画面でも有効	앱은 | 로 구분, ! 로 시작하면 전체 화면에서도 유지	Séparer par |. Préfixer par ! pour garder les raccourcis en plein écran	Mit | trennen. Mit ! bleiben Kürzel im Vollbild aktiv	Separar con |. Usar ! para mantener atajos a pantalla completa
 apply	Apply	应用	套用	適用	적용	Appliquer	Übernehmen	Aplicar
 yield_global_hotkeys_while_a	Leave the hotkeys to full-screen apps (like games)	全屏程序（如游戏）在前台时让出快捷键	全螢幕程式（如遊戲）在前景時讓出快速鍵	全画面のアプリ（ゲームなど）にホットキーを譲る	전체 화면 앱(게임 등)에 단축키 양보	Laisser les raccourcis aux applis plein écran (jeux…)	Vollbild-Apps (z. B. Spielen) die Tastenkürzel überlassen	Ceder los atajos en pantalla completa (juegos, etc.)
 shift_constrains_shapes_scroll_to	Shift constrains shapes, scroll to adjust width or snap level	Shift 锁定正方形或角度，滚轮调节笔触或切换吸附层级	Shift 鎖定正方形或角度，滾輪調整筆觸或切換吸附層級	Shift で形や角度を固定、ホイールで太さや吸着階層を変更	Shift로 모양 및 각도 고정, 휠로 굵기나 감지 단계 조절	Maj contraint la forme, la molette règle le trait ou le niveau	Umschalt fixiert die Form, Mausrad ändert Breite oder Ebene	Mayús fija la forma, la rueda cambia grosor o nivel
+# only update
 current_version	Current version	当前版本	目前版本	現在のバージョン	현재 버전	Version actuelle	Aktuelle Version	Versión actual
 only_checks_the_latest_version	Only asks GitHub for the latest version. Nothing is uploaded.	只向 GitHub 查询最新版本号，不上传任何数据。	只向 GitHub 查詢最新版本號，不上傳任何資料。	GitHub に最新バージョンを問い合わせるだけで、データは送信しません。	GitHub에서 최신 버전만 확인하며 데이터는 보내지 않습니다.	Demande seulement la dernière version à GitHub. Rien n'est envoyé.	Fragt bei GitHub nur die neueste Version ab. Es wird nichts hochgeladen.	Solo consulta en GitHub la última versión. No se envía nada.
 check_now	Check now	检查更新	檢查更新	更新を確認	지금 확인	Rechercher	Jetzt suchen	Buscar
 update_now	Update now	立即更新	立即更新	今すぐ更新	지금 업데이트	Mettre à jour	Aktualisieren	Actualizar
 download_manually	Download manually	手动下载	手動下載	手動ダウンロード	직접 다운로드	Télécharger	Herunterladen	Descargar
+# only shared
 louietang_cohenjikan_and_contributors	sniplite is developed by LouieTang, cohenjikan and all contributors.	sniplite 由 LouieTang、cohenjikan 及所有贡献者共同开发。	sniplite 由 LouieTang、cohenjikan 及所有貢獻者共同開發。	sniplite は LouieTang、cohenjikan をはじめとするすべての貢献者が開発しています。	LouieTang, cohenjikan 및 모든 기여자가 sniplite를 개발합니다.	sniplite est développé par LouieTang, cohenjikan et tous les contributeurs.	LouieTang, cohenjikan und alle Mitwirkenden entwickeln sniplite.	LouieTang, cohenjikan y todos los colaboradores desarrollan sniplite.
 a_lightweight_fast_screenshot_and	A light, fast screenshot and pin tool	轻量、快速的截图与贴图工具	輕量、快速的截圖與貼圖工具	軽くて速いスクリーンショット＆ピン留めツール	가볍고 빠른 화면 캡처, 고정 도구	Captures et épingles, légères et rapides	Schlank und schnell: Screenshots und Pins	Capturar y fijar, rápido y ligero
 license_mit	License: MIT	开源许可：MIT License	開源授權：MIT License	ライセンス：MIT License	라이선스: MIT	Licence : MIT	Lizenz: MIT	Licencia: MIT
@@ -230,6 +264,7 @@ open_github_repository	View on GitHub	在 GitHub 查看项目	在 GitHub 檢視�
 restore_defaults	Reset	恢复默认	還原預設值	既定に戻す	기본값 복원	Réinitialiser	Zurücksetzen	Restablecer
 save_folder	Save folder	默认保存位置	預設儲存位置	既定の保存先	기본 저장 위치	Dossier cible	Speicherort	Carpeta
 change	Change…	更改…	變更…	変更…	변경…	Changer…	Ändern…	Cambiar…
+# only update
 save_your_pins_before_updating	Save your pins before updating. The app will restart.	更新前请先保存贴图，更新后将重启。	更新前請先儲存釘圖，更新後將重新啟動。	更新前にピン留めを保存してください。更新後に再起動します。	업데이트 전에 고정 이미지를 저장하세요. 앱이 다시 시작됩니다.	Enregistrez les épingles avant la mise à jour. L’appli redémarrera.	Angeheftete Bilder vor dem Update speichern. Die App startet neu.	Guarda las imágenes fijadas antes de actualizar. La app se reiniciará.
 checking_for_updates	Checking for updates...	正在检查更新…	正在檢查更新…	更新を確認中…	업데이트 확인 중…	Recherche de mises à jour…	Suche nach Updates…	Buscando actualizaciones…
 new_version_available	New version available	发现新版本	發現新版本	新しいバージョン	새 버전	Nouvelle version	Neue Version	Nueva versión
@@ -239,8 +274,10 @@ update_unavailable_check_your_connection	Update unavailable. Check your connecti
 missing_or_invalid_update_try	Missing or invalid update. Try a manual download.	更新包不匹配或验证失败。	更新套件不符或驗證失敗。	更新が見つからないか無効です。手動でダウンロードしてください。	업데이트가 없거나 잘못되었습니다. 직접 다운로드하세요.	Mise à jour invalide. Téléchargez-la manuellement.	Update ungültig. Bitte manuell herunterladen.	Actualización no válida. Descárgala manualmente.
 finish_capture_or_recording_and	Finish capture or recording and close your pins first.	请结束截图或录屏并关闭贴图后再更新。	請結束擷取或錄影並關閉釘圖後再更新。	キャプチャや録画を終了し、ピン留めを閉じてください。	캡처나 녹화를 끝내고 고정 이미지를 닫으세요.	Terminez la capture ou la vidéo et fermez les épingles.	Aufnahme beenden und angeheftete Bilder schließen.	Termina la captura o grabación y cierra las imágenes fijadas.
 cannot_install_check_folder_permissions	Cannot install. Check folder permissions or update manually.	无法安装，请检查目录权限或手动更新。	無法安裝，請檢查目錄權限或手動更新。	インストールできません。権限を確認するか手動で更新してください。	설치할 수 없습니다. 권한을 확인하거나 직접 업데이트하세요.	Échec de l’installation. Vérifiez les droits ou installez manuellement.	Installation fehlgeschlagen. Rechte prüfen oder manuell aktualisieren.	Error al instalar. Revisa los permisos o actualiza manualmente.
+# only shared
 language_choices	System|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	跟随系统|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	跟隨系統|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	システムに従う|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	시스템 설정|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	Système|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	System|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	Sistema|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español
 theme_choices	Auto|Light|Dark	跟随系统|浅色|深色	跟隨系統|淺色|深色	システムに従う|ライト|ダーク	시스템 설정|밝게|어둡게	Système|Clair|Sombre	System|Hell|Dunkel	Sistema|Claro|Oscuro
+# only record
 rec_starting	Starting…	准备中…	準備中…	準備中…	준비 중…	Préparation…	Vorbereitung…	Preparando…
 rec_saving	Saving…	正在保存…	正在儲存…	保存中…	저장 중…	Enregistrement…	Wird gespeichert…	Guardando…
 rec_paused	Paused	已暂停	已暫停	一時停止	일시 정지	En pause	Pausiert	En pausa
@@ -253,6 +290,7 @@ rec_resume	Resume  Ctrl+Shift+P	继续  Ctrl+Shift+P	繼續  Ctrl+Shift+P	再開
 rec_aud_missing	Unavailable: %s   Recording audio: %s	无法采集：%s　实际录音：%s	無法擷取：%s　實際錄音：%s	取得不可：%s　録音：%s	사용 불가: %s   녹음: %s	Indisponible : %s   Audio enregistré : %s	Nicht verfügbar: %s   Audioaufnahme: %s	No disponible: %s   Audio grabado: %s
 rec_aud_gap	Audio gap: %s   Recording: %s	录音有缺失：%s　当前录音：%s	錄音有缺失：%s　目前錄音：%s	音声に欠落：%s　録音中：%s	녹음 누락: %s   녹음 중: %s	Coupure : %s   Audio actuel : %s	Tonlücke: %s   Aufnahme: %s	Corte de audio: %s   Grabando: %s
 rec_aud_lost	Audio lost: %s   Now recording: %s	音源中断：%s　当前录音：%s	音源中斷：%s　目前錄音：%s	音声が中断：%s　現在の録音：%s	음원 중단: %s   현재 녹음: %s	Audio interrompu : %s   Audio restant : %s	Audio unterbrochen: %s   Verbleibend: %s	Audio interrumpido: %s   Audio restante: %s
+# only shared
 p_gestures	Navigation and mouse gestures	固定操作与鼠标手势	固定操作與滑鼠手勢	基本操作とマウス操作	탐색 및 마우스 조작	Navigation et gestes	Navigation und Mausgesten	Navegación y gestos
 sc_window	Select a whole window	选中整个窗口	選取整個視窗	ウィンドウ全体を選択	창 전체 선택	Sélectionner une fenêtre	Ganzes Fenster wählen	Seleccionar una ventana
 k_click	Click	单击	點一下	クリック	클릭	Clic	Klick	Clic
@@ -278,9 +316,38 @@ sc_nudge10	Move by ten pixels	挪十个像素	移動十個像素	10 ピクセル
 k_shift_same	The same with Shift	同时按住 Shift	同時按住 Shift	Shift を押しながら	Shift를 누른 채	Les mêmes avec Shift	Dieselben mit Shift	Las mismas con Shift
 number_hint	Number (type a note, double-click to renumber)	序号（直接输入注释，双击改号）	序號（直接輸入註解，按兩下改號）	番号（入力で注釈、ダブルクリックで番号変更）	번호 (입력으로 주석 추가, 두 번 클릭해 번호 변경)	Numéro (saisir une note, double-clic pour renuméroter)	Nummer (Notiz eingeben, Doppelklick zum Ändern der Zahl)	Número (escribe una nota o haz doble clic para renumerar)
 text_hint	Text (Enter for a new line, drag a corner to resize)	文字（Enter 换行，拖动角点缩放）	文字（Enter 換行，拖曳角點縮放）	テキスト（Enter で改行、角をドラッグして拡大縮小）	텍스트 (Enter로 줄 바꿈, 모서리를 끌어 크기 조절)	Texte (Entrée pour une nouvelle ligne, tirer un coin pour redimensionner)	Text (Enter für Zeilenumbruch, an einer Ecke ziehen zum Skalieren)	Texto (Enter para una nueva línea, arrastra una esquina para ajustar el tamaño)
+# only record
 rec_saved_gap	%s (partial audio: %s)	%s（部分录音：%s）	%s（部分錄音：%s）	%s（音声の一部のみ：%s）	%s (일부만 녹음: %s)	%s (audio partiel : %s)	%s (Teilaufnahme: %s)	%s (audio parcial: %s)
 rec_saved_audio	%s (audio: %s)	%s（音轨：%s）	%s（音軌：%s）	%s（音声：%s）	%s (오디오: %s)	%s (audio : %s)	%s (Audio: %s)	%s (audio: %s)
 rec_saved	Recording saved	录屏已保存	螢幕錄影已儲存	録画を保存しました	녹화 저장됨	Enregistrement sauvegardé	Aufnahme gespeichert	Grabación guardada
 rec_interrupted	Recording interrupted. Clip saved	录屏中断，已保存录制内容	錄影中斷，已儲存錄製內容	録画が中断されました。録画済みの映像を保存しました	녹화가 중단되어 녹화한 영상을 저장했습니다	Enregistrement interrompu. Vidéo enregistrée	Aufnahme unterbrochen. Video gespeichert	Grabación interrumpida. Vídeo guardado
+# only shared
 pin_border	Show borders on new pins	贴图默认显示边框	貼圖預設顯示邊框	新しいピンに枠線を表示	새 고정 이미지에 테두리 표시	Bordure des nouvelles épingles	Rahmen für neue Pins	Mostrar borde en imágenes nuevas
 pin_shadow	Show shadows on new pins	贴图默认显示阴影	貼圖預設顯示陰影	新しいピンに影を表示	새 고정 이미지에 그림자 표시	Ombre des nouvelles épingles	Schatten für neue Pins	Mostrar sombra en imágenes nuevas
+quick_save_selection	Don't ask where to save	不询问保存位置	不詢問儲存位置	保存先を確認しない	저장 위치 묻지 않기	Ne pas demander où enregistrer	Nicht nach dem Speicherort fragen	No preguntar dónde guardar
+quick_save_hint	Save uses the default location	保存按钮将保存至默认位置	儲存按鈕將儲存至預設位置	保存ボタンで既定の場所に保存します	저장 버튼으로 기본 위치에 저장합니다	Enregistrer utilise le dossier par défaut	Speichern verwendet den Standardordner	Guardar usa la carpeta predeterminada
+# only ocr
+ocr_model	Model	模型	模型	モデル	모델	Modèle	Modell	Modelo
+ocr_provider	Recognition engine	识别引擎	辨識引擎	認識エンジン	인식 엔진	Moteur de reconnaissance	Erkennung	Motor de reconocimiento
+ocr_lang	Text language	文字语言	文字語言	文字の言語	텍스트 언어	Langue du texte	Textsprache	Idioma del texto
+ocr_accuracy	Prefer accuracy	优先识别精度	優先辨識精度	精度を優先	정확도 우선	Privilégier la précision	Genauigkeit bevorzugen	Priorizar precisión
+ocr_umi_remote	Send images over HTTP to	图像将通过 HTTP 发送至	影像將透過 HTTP 傳送至	HTTP での画像送信先	HTTP 이미지 전송 대상	Envoi des images par HTTP à	Bilder per HTTP senden an	Enviar imágenes por HTTP a
+ocr_umi_hint	Install and run Umi-OCR with HTTP enabled.	需要安装并运行 Umi-OCR，开启 HTTP 服务。	需要安裝並執行 Umi-OCR，開啟 HTTP 服務。	Umi-OCR をインストールして起動し、HTTP サービスを有効にしてください。	Umi-OCR을 설치하고 실행한 뒤 HTTP 서비스를 켜세요.	Installez et lancez Umi-OCR, puis activez le service HTTP.	Umi-OCR installieren, starten und den HTTP-Dienst aktivieren.	Instala e inicia Umi-OCR y activa el servicio HTTP.
+ocr_upload	Selected images will be sent to this provider	识别时会将所选图像发送给该服务	辨識時會將所選影像傳給該服務	選択画像を送信します	선택 이미지가 전송됩니다	Image envoyée à ce service	Auswahl wird an diesen Dienst gesendet	Se enviará la selección al servicio
+ocr_key_hint	API key saved in your system keychain	API 密钥保存在系统凭据管理器，保存后不回显	API 金鑰儲存在系統鑰匙圈，儲存後不回顯	API キーはシステムに安全に保存されます	API 키는 시스템에 저장됩니다	Clé API dans le trousseau système	API-Schlüssel im Systemschlüsselbund	Clave API en el llavero del sistema
+ocr_key_save	Save key	保存密钥	儲存金鑰	キーを保存	키 저장	Enregistrer	Speichern	Guardar clave
+ocr_key_clear	Remove key	删除密钥	刪除金鑰	キーを削除	키 삭제	Supprimer	Löschen	Borrar clave
+ocr_japanese	Multilingual including Japanese, 21.2 MB	多语言，含日语，附加模型 21.2 MB	多語言，含日語，附加模型 21.2 MB	多言語、日本語対応、21.2 MB	일본어 등 다국어, 21.2 MB	Multilingue dont japonais, 21,2 Mo	Mehrsprachig mit Japanisch, 21,2 MB	Multilingüe con japonés, 21,2 MB
+ocr_korean	Korean, 13.5 MB	韩语，附加模型 13.5 MB	韓語，附加模型 13.5 MB	韓国語、13.5 MB	한국어, 13.5 MB	Coréen, 13,5 Mo	Koreanisch, 13,5 MB	Coreano, 13,5 MB
+# only shared
+restore_pin	Restore closed pin	恢复关闭的贴图	恢復關閉的貼圖	閉じたピンを復元	닫힌 고정 이미지 복원	Restaurer une épingle	Bild wiederherstellen	Restaurar imagen cerrada
+capture_history	Capture history	截图历史	截圖歷史	キャプチャ履歴	캡처 기록	Historique des captures	Aufnahmeverlauf	Historial de capturas
+history_hint	PgUp in capture opens history. Browse with PgUp and PgDn. R recalls the last region.	截图时按 PgUp 查看历史，PgUp 和 PgDn 翻页。按 R 恢复上次选区。	截圖時按 PgUp 查看歷史，PgUp 和 PgDn 翻頁。按 R 恢復上次選區。	PgUp と PgDn で履歴、R で前の範囲	PgUp 및 PgDn으로 기록 탐색, R로 이전 영역 복원	PgUp et PgDn pour parcourir, R pour la dernière zone	PgUp und PgDn blättern, R für letzten Bereich	PgUp y PgDn para navegar, R para la última región
+keep_history	Keep captures and closed pins in memory	在内存中保留截图和关闭的贴图	在記憶體中保留截圖和關閉的貼圖	画像と閉じたピンをメモリに保持	캡처와 닫힌 이미지를 메모리에 보관	Garder les captures et les épingles fermées en mémoire	Aufnahmen und geschlossene Bilder im Speicher behalten	Mantener capturas e imágenes cerradas en memoria
+save_history	Save history to disk on exit	退出时将历史保存到本机	退出時將歷史儲存到本機	終了時に履歴を保存	종료할 때 기록 저장	Enregistrer à la fermeture	Verlauf beim Beenden speichern	Guardar al salir
+clear_history	Clear history	清空历史	清除歷史	履歴を消去	기록 지우기	Effacer l’historique	Verlauf löschen	Borrar historial
+line_hint	Line (drag the hollow handle to bend)	直线（拖动空心圆弯曲，按住 Shift 拉直）	直線（拖動空心圓彎曲，按住 Shift 拉直）	直線（白丸をドラッグして曲げる）	선 (빈 원을 끌어 휘기)	Ligne (faire glisser le cercle vide pour courber)	Linie (am leeren Kreis biegen)	Línea (arrastrar el círculo para curvar)
+arrow_hint	Arrow (drag the hollow handle to bend)	箭头（拖动空心圆弯曲，按住 Shift 拉直）	箭頭（拖動空心圓彎曲，按住 Shift 拉直）	矢印（白丸をドラッグして曲げる）	화살표 (빈 원을 끌어 휘기)	Flèche (faire glisser le cercle vide pour courber)	Pfeil (am leeren Kreis biegen)	Flecha (arrastrar el círculo para curvar)
+mcp_enabled	Enable MCP	启用 MCP	啟用 MCP	MCP を有効化	MCP 사용	Activer MCP	MCP aktivieren	Activar MCP
+mcp_hint	Local clients can capture and record your screen via stdio. Only connect trusted clients.	本机客户端可通过标准输入输出调用截图和录屏。请只连接信任的客户端。	本機用戶端可透過標準輸入輸出截圖和錄影。請只連接受信任的用戶端。	信頼できるクライアントだけに画面撮影を許可してください。	신뢰하는 클라이언트만 화면 캡처를 허용하세요.	N’autorisez que les clients de confiance à capturer votre écran.	Nur vertrauenswürdigen Clients Bildschirmzugriff erlauben.	Permitir capturas solo a clientes de confianza.
+mcp_copy_config	Copy connection settings	复制连接配置	複製連線設定	接続設定をコピー	연결 설정 복사	Copier les paramètres	Verbindungsdaten kopieren	Copiar configuración

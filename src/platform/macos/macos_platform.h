@@ -76,18 +76,29 @@ void macos_update_start(macos_context_t *mac, bool install_now);
 bool macos_update_command(macos_context_t *mac, bool install_now,
                           void (^complete)(uint32_t, NSString *, BOOL));
 void macos_update_schedule(macos_context_t *mac);
+#if SNIP_HAS_UPDATE
 bool macos_update_active(void);
+#else
+static inline bool macos_update_active(void) { return false; }
+#endif
 BOOL macos_relaunch(NSString *argument, NSError **error);
 void macos_sync_event_tap(void);
 int macos_hotkey_code(uint32_t key);
 uint32_t macos_hotkey_modifiers(uint32_t modifiers);
 uint32_t macos_pref_key(unsigned short code);
+#if SNIP_HAS_RECORD
 int macos_record_state(void);
 void macos_record_set_border(bool visible);
 void macos_record_stop_available(bool available);
 void macos_record_command(bool stop);
 BOOL macos_finish_recording(void);
 extern bool (*macos_pause_shortcut)(bool enable);
+#else
+static inline int macos_record_state(void) { return 0; }
+static inline void macos_record_set_border(bool visible) { (void)visible; }
+static inline void macos_record_stop_available(bool available) { (void)available; }
+static inline BOOL macos_finish_recording(void) { return NO; }
+#endif
 void macos_prefs_function_key(uint32_t key, uint32_t modifiers);
 NSCursor *macos_cursor(snip_cursor_t kind, float scale, int32_t width);
 NSScreen *macos_capture_screen(void *ctx, int32_t display);
@@ -120,7 +131,11 @@ bool macos_overlay_open(macos_context_t *mac);
 void macos_overlay_close(macos_context_t *mac);
 bool macos_dialog_active(void);
 NSModalResponse macos_run_dialog(id dialog);
+#if SNIP_HAS_OCR
 void macos_ocr_set_dialog(BOOL presenting);
+#else
+static inline void macos_ocr_set_dialog(BOOL presenting) { (void)presenting; }
+#endif
 bool macos_confirm_exit(void *ctx, snip_exit_source_t source, bool editing);
 bool macos_hdr_output(void *ctx, const uint8_t *png, size_t length, int32_t mode,
                       const uint32_t *bgra, int32_t width, int32_t height);
@@ -155,9 +170,16 @@ void macos_text_rasterize(void *ctx,
                           int32_t stride_bytes);
 
 /* Optional OCR-2 module and local worker (macos_ocr.m). */
+#if SNIP_HAS_OCR
+bool macos_ocr_key_store(unsigned field, NSString *value);
 int macos_ocr_refresh(void);
 bool macos_ocr_active(void);
 void macos_ocr_change(BOOL install);
+#else
+static inline int macos_ocr_refresh(void) { return 0; }
+static inline bool macos_ocr_active(void) { return false; }
+static inline void macos_ocr_change(BOOL install) { (void)install; }
+#endif
 bool macos_ocr_request(const uint32_t *px, int w, int h, int stride, void (^complete)(NSData *));
 
 /* Clipboard, ImageIO codec, Pin panels, OCR results, and AppKit prefs (macos_io.m). */
@@ -188,8 +210,16 @@ bool macos_pin_image(macos_context_t *mac, int display, snip_rect_t frame, const
 void macos_pin_toggle_all(void *ctx);
 void macos_pin_close_all(macos_context_t *mac);
 void macos_notice(NSString *message);
+void macos_notice_detail(NSString *message, NSString *detail, unsigned ms);
+#if SNIP_HAS_MCP
+bool macos_mcp_copy_config(void);
+void macos_mcp_notice(NSString *caller);
+#endif
+unsigned macos_history_count(bool pins);
+bool macos_history(void *ctx, int cmd, const uint32_t *pixels, int w, int h);
+bool macos_pin_action(macos_context_t *mac, int cmd);
 static inline void macos_saved(const char *title, NSString *path) {
-    macos_notice([NSString stringWithFormat:@"%@   %@", macos_label(title), path]);
+    macos_notice_detail(macos_label(title), path, 2000);
 }
 void macos_pause_notices(BOOL pause);
 bool macos_ocr_recognize_async(void *ctx,
@@ -210,6 +240,7 @@ void macos_reserve_long_save(snip_hotkey_t key, uint32_t token);
 void macos_refresh_long_keys(void);
 void macos_long_hotkey(uint32_t token);
 void macos_long_cancel(void);
+BOOL macos_queued_button(NSWindow *window, NSEventMask mask);
 void macos_media_display_changed(void);
 bool macos_media_screen_changed(NSScreen *source, NSRect frame, CGFloat scale);
 void macos_record_display_changed(void);

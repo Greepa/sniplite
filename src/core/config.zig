@@ -8,8 +8,44 @@ const std = @import("std");
 const types = @import("../platform/platform.zig");
 const editor_tools = @import("../editor/tools.zig");
 
-pub const version = "2.0";
+// Validate once on load. Both platforms use the same numeric address and
+// never accept credentials, hostnames or URL paths in this setting.
+pub const UmiAddress = extern struct {
+    pub const default_text = "127.0.0.1:1224";
+
+    text: [54]u8 = default_text.* ++ @as([54 - default_text.len]u8, @splat(0)),
+    port: u16 = 1224,
+    host_len: u8 = "127.0.0.1".len,
+    remote: bool = false,
+
+    pub fn parse(value: []const u8) ?UmiAddress {
+        var address = UmiAddress{};
+        if (value.len >= address.text.len) return null;
+        const colon = std.mem.lastIndexOfScalar(u8, value, ':') orelse return null;
+        const digits = value[colon + 1 ..];
+        if (digits.len == 0 or digits.len > 5) return null;
+        for (digits) |c| if (!std.ascii.isDigit(c)) return null;
+        const ip = std.Io.net.IpAddress.parseLiteral(value) catch return null;
+        address.port = ip.getPort();
+        if (address.port == 0) return null;
+        address.remote = switch (ip) {
+            .ip4 => |v| v.bytes[0] != 127,
+            .ip6 => |v| !v.eql(.loopback(address.port)),
+        };
+        address.host_len = @intCast(colon);
+        @memcpy(address.text[0..value.len], value);
+        address.text[value.len] = 0;
+        return address;
+    }
+
+    pub fn slice(self: *const UmiAddress) []const u8 {
+        return std.mem.sliceTo(&self.text, 0);
+    }
+};
+
+pub const version = @import("../version.zig").number;
 pub const product = "sniplite " ++ version;
+pub const display_product = if (@import("features").update) product else product ++ " " ++ @import("features").edition;
 
 pub const Language = enum(i32) {
     system = 0,
@@ -50,6 +86,9 @@ pub const FPS_IDS = record_settings.FPS_IDS;
 
 const actions = @import("action.zig");
 pub const HOTKEY_COUNT = actions.HOTKEY_COUNT;
+pub const global_available = actions.global_available;
+pub const editor_available = actions.editor_available;
+pub const page_available = actions.page_available;
 pub const TemporaryKeys = actions.TemporaryKeys;
 pub const HotkeySlot = actions.HotkeySlot;
 pub const DEFAULT_HOTKEYS = actions.DEFAULT_HOTKEYS;
@@ -71,8 +110,10 @@ pub const Config = struct {
     autostart: bool = false,
     auto_update: bool = false,
     open_capture_on_launch: bool = false,
+    mcp_enabled: bool = true,
 
     // Capture
+    quick_save_selection: bool = false,
     also_save_on_copy: bool = false,
     auto_copy_on_double_click: bool = true,
     file_name_rule: i32 = 0,
@@ -97,6 +138,8 @@ pub const Config = struct {
     pin_text_enabled: bool = true,
     pin_border: bool = true,
     pin_shadow: bool = true,
+    keep_history: bool = true,
+    save_history: bool = false,
 
     // Record
     rec_follow_save_dir: bool = true,
@@ -117,7 +160,11 @@ pub const Config = struct {
     picker_live: bool = false,
 
     // OCR
-    ocr_enabled: bool = true,
+    ocr_engine: u8 = 0,
+    umi_ocr_address: UmiAddress = .{},
+    ocr_language: u8 = 0,
+    ocr_accurate: bool = true,
+    ocr_enabled: bool = @import("features").ocr,
     ocr_preserve_table: bool = true,
 
     // Hotkeys & Exclusions
@@ -142,7 +189,7 @@ pub const Config = struct {
     }
 
     pub fn editor_label(self: *const Config, action: EditorAction, buf: *[32]u8) []const u8 {
-        if (action == .none) return "";
+        if (action == .none or !editor_available(@backingInt(action) - 1)) return "";
         var hk = self.editor_keys[@backingInt(action) - 1];
         if (hk.key == 0) return "";
         if (@import("builtin").os.tag == .macos and hk.modifiers & types.MOD_CTRL != 0)
@@ -178,6 +225,7 @@ pub const Config = struct {
     // A process override must never leak into the INI. The preferences
     // view and the editor see the same shortcut as the host registration.
     pub fn effective_key(self: *const Config, overrides: ?*const TemporaryKeys, idx: usize) []const u8 {
+        if (!global_available(idx)) return "None";
         if (overrides) |keys| {
             if (idx < keys.len and keys[idx][0] != 0) return std.mem.sliceTo(&keys[idx], 0);
         }
@@ -210,10 +258,12 @@ pub const Config = struct {
                 self.theme = def.theme;
                 self.show_tray_icon = def.show_tray_icon;
                 self.autostart = def.autostart;
+                self.mcp_enabled = def.mcp_enabled;
                 self.open_capture_on_launch = def.open_capture_on_launch;
             },
             1 => {
                 _ = self.set_dir(false, "");
+                self.quick_save_selection = def.quick_save_selection;
                 self.also_save_on_copy = def.also_save_on_copy;
                 self.auto_copy_on_double_click = def.auto_copy_on_double_click;
                 self.file_name_rule = def.file_name_rule;
@@ -239,6 +289,8 @@ pub const Config = struct {
                 self.pin_text_enabled = def.pin_text_enabled;
                 self.pin_border = def.pin_border;
                 self.pin_shadow = def.pin_shadow;
+                self.keep_history = def.keep_history;
+                self.save_history = def.save_history;
             },
             3 => {
                 self.rec_follow_save_dir = def.rec_follow_save_dir;
@@ -260,6 +312,9 @@ pub const Config = struct {
                 self.picker_live = def.picker_live;
             },
             5 => {
+                self.ocr_engine = def.ocr_engine;
+                self.ocr_language = def.ocr_language;
+                self.ocr_accurate = def.ocr_accurate;
                 self.ocr_enabled = def.ocr_enabled;
                 self.ocr_preserve_table = def.ocr_preserve_table;
             },

@@ -76,6 +76,8 @@ pub const OverlaySession = struct {
 
     displays: types.DisplayList = .{},
     active_display: i32 = 0,
+    last_region: Rect = .{},
+    last_screen: Rect = .{},
 
     snap_rects: [types.MAX_SNAP_RECTS]Rect = @splat(.{}),
     snap_count: usize = 0,
@@ -87,6 +89,7 @@ pub const OverlaySession = struct {
     pin_before_drag: Point = .{},
     stitch_canvas: []u32 = &.{},
     suppress_first_frame: bool = false,
+    requested_selection: ?Rect = null,
     capture_target: union(enum) { none, desktop, region: Rect } = .none,
     sink: ?CaptureSink = null,
     sink_ctx: ?*anyopaque = null,
@@ -274,7 +277,7 @@ pub const OverlaySession = struct {
     }
 
     pub fn has_ocr(self: *const OverlaySession) bool {
-        return self.modules.ocr and self.cfg.ocr_enabled and self.platform.ocr_recognize_async != null;
+        return @import("features").ocr and self.modules.ocr and self.cfg.ocr_enabled and self.platform.ocr_recognize_async != null;
     }
 
     pub fn set_ocr_installed(self: *OverlaySession, ready_now: bool) void {
@@ -361,9 +364,18 @@ pub const OverlaySession = struct {
         return false;
     }
 
+    // Preselect an editable rectangle without presenting a hover preview first.
+    pub fn begin_region(self: *OverlaySession, box: Rect) bool {
+        if (self.is_active() or self.requested_selection != null or box.is_empty()) return false;
+        self.requested_selection = box;
+        defer self.requested_selection = null;
+        return self.begin(.edit);
+    }
+
     // Start a new interactive capture session across all monitors.
     pub fn begin(self: *OverlaySession, intent: Intent) bool {
         if (self.phase != .idle) return false;
+        if (!@import("features").record and (intent == .record or intent == .gif)) return false;
         if ((intent == .ocr_show or intent == .ocr_copy) and !self.has_ocr()) return false;
         const cap_begin = self.platform.capture_begin orelse return false;
 
@@ -439,6 +451,19 @@ pub const OverlaySession = struct {
         // Snap before presenting when the host has a desktop cursor. Otherwise
         // let the first real pointer event supply the magnifier's coordinates.
         self.dirty_magnifier = false;
+        if (self.requested_selection) |box| {
+            for (self.displays.displays[0..@intCast(self.displays.count)], 0..) |display, i| {
+                const b = display.bounds;
+                if (!box.intersect(b).equals(box) or box.right - b.left > display.pixel_width or box.bottom - b.top > display.pixel_height) continue;
+                self.active_display = @intCast(i);
+                self.selection = .{ .left = box.left - b.left, .top = box.top - b.top, .right = box.right - b.left, .bottom = box.bottom - b.top };
+                self.accept_selection(true);
+                self.flush_layers();
+                return true;
+            }
+            self.cancel();
+            return false;
+        }
         if (self.displays.has_cursor) {
             const pt = self.displays.cursor;
             var event = types.PointerEvent{ .x = pt.x, .y = pt.y };
@@ -956,6 +981,43 @@ pub const OverlaySession = struct {
         return self.phase == .editing;
     }
 
+    pub fn begin_sized(self: *OverlaySession) void {
+        if (!self.begin(.edit)) return;
+        self.open_size_editor();
+        self.flush_layers();
+    }
+
+    pub fn recall(self: *OverlaySession, cmd: enum(i32) { shutdown = 1, clear, settings, restore, latest, available }) bool {
+        if (cmd == .clear or (cmd == .settings and !self.cfg.keep_history)) self.last_region = .{};
+        const history = self.platform.history orelse return false;
+        return history(self.platform.context, @backingInt(cmd), null, 0, 0);
+    }
+
+    fn remember_capture(self: *OverlaySession, img: capture_image.Image) void {
+        if (self.pin_edit or self.sink != null) return;
+        if (self.is_active() and !self.selection.is_empty()) {
+            self.last_region = self.selection;
+            self.last_screen = self.displays.displays[@intCast(self.active_display)].bounds;
+        }
+        if (self.cfg.keep_history) {
+            if (self.platform.history) |history| _ = history(self.platform.context, 0, img.pixels.ptr, img.width, img.height);
+        }
+    }
+
+    fn restore_region(self: *OverlaySession) void {
+        for (self.displays.displays[0..@intCast(self.displays.count)], 0..) |d, i| {
+            if (!d.bounds.equals(self.last_screen)) continue;
+            const full = Rect{ .right = d.pixel_width, .bottom = d.pixel_height };
+            const r = self.last_region.intersect(full);
+            if (r.is_empty()) return;
+            self.active_display = @intCast(i);
+            self.selection = r;
+            self.accept_selection(true);
+            self.flush_layers();
+            return;
+        }
+    }
+
     fn open_size_editor(self: *OverlaySession) void {
         const d = &self.displays.displays[@intCast(self.active_display)];
         const full = Rect{ .right = d.pixel_width, .bottom = d.pixel_height };
@@ -1264,6 +1326,14 @@ pub const OverlaySession = struct {
             }
         }
         var binding = self.cfg.editor_binding(event);
+        if (binding == .none and self.phase == .choosing and self.intent == .edit and event.modifiers == 0 and self.sink == null) {
+            if (event.virtual_key == 'R' and !self.last_region.is_empty()) return self.restore_region();
+            if ((event.virtual_key == 33 or event.virtual_key == 188) and self.recall(.available)) {
+                self.cancel();
+                _ = self.recall(.latest);
+                return;
+            }
+        }
         const typing = self.is_editing_text() and !(self.empty_caption() and
             ((ctrl_or_cmd and binding != .none) or event.key == .enter or event.key == .delete or self.matches(event, .pin)));
         if (ctrl_or_cmd and (binding == .undo or binding == .redo) and self.is_editing_text()) {
@@ -1700,7 +1770,14 @@ pub const OverlaySession = struct {
                     if (idx < self.annotations.items.items.len) {
                         const a = &self.annotations.items.items[idx];
                         const before = Damage.of(a, disp.scale_factor, false, self.canvas_area);
-                        if (self.grab_part == .start_point) {
+                        if (self.grab_part == .bend) {
+                            const old = self.edit_snapshot orelse return;
+                            const bend = Point{ .x = old.bend.x + self.cursor.x - self.drag_anchor.x, .y = old.bend.y + self.cursor.y - self.drag_anchor.y };
+                            const dx: f32 = @floatFromInt(a.end.x - a.start.x);
+                            const dy: f32 = @floatFromInt(a.end.y - a.start.y);
+                            const cross = dx * @as(f32, @floatFromInt(bend.y)) - dy * @as(f32, @floatFromInt(bend.x));
+                            a.bend = if (shift or @abs(cross) <= 3 * disp.scale_factor * @sqrt(dx * dx + dy * dy)) .{} else bend;
+                        } else if (self.grab_part == .start_point) {
                             a.start = constrain_end_point(a.tool, a.end, self.cursor, shift);
                         } else {
                             a.end = constrain_end_point(a.tool, a.start, self.cursor, shift);
@@ -2005,6 +2082,7 @@ pub const OverlaySession = struct {
                             self.drag_anchor = self.cursor;
                             self.phase = .moving_anno;
                         } else {
+                            self.drag_anchor = self.cursor;
                             self.grab_part = hit.endpoint;
                             self.phase = .grabbing_endpoint;
                         }
@@ -2104,7 +2182,7 @@ pub const OverlaySession = struct {
                     if (!brush) {
                         const dx = @abs(anno.end.x - anno.start.x);
                         const dy = @abs(anno.end.y - anno.start.y);
-                        const segment = anno.tool == .line or anno.tool == .arrow;
+                        const segment = anno.tool.is_segment();
                         if (if (segment) dx + dy < 3 else @min(dx, dy) < 2) return self.clear_live_anno();
                     }
                     self.annotations.push(self.allocator, anno) catch return self.clear_live_anno();
@@ -2124,7 +2202,7 @@ pub const OverlaySession = struct {
                 if (idx >= self.annotations.items.items.len) return self.clear_edit_snapshot();
                 const a = &self.annotations.items.items[idx];
                 if (self.typing_text) self.dirty_canvas = true;
-                if (before.custom_size == a.custom_size and std.meta.eql(before.start, a.start) and std.meta.eql(before.end, a.end) and
+                if (std.meta.eql(before.bend, a.bend) and before.custom_size == a.custom_size and std.meta.eql(before.start, a.start) and std.meta.eql(before.end, a.end) and
                     std.meta.eql(before.lens_at, a.lens_at) and std.meta.eql(before.number_at, a.number_at))
                 {
                     self.clear_edit_snapshot();
@@ -2329,7 +2407,7 @@ pub const OverlaySession = struct {
         const opacity = self.popup.opacity;
         const tool = if (opacity) state.tool else state.variant_tool(index);
         if (opacity) self.marker_alpha = @intCast(@divTrunc((@as(u16, index) + 1) * 255 + 5, 10));
-        if (tool == .line or tool == .arrow) {
+        if (tool.is_segment()) {
             self.line_style = @fromBackingInt(@intCast(index % 3));
             if (tool == .arrow) self.cfg.uniform_arrow = index >= 6;
         }
@@ -2778,6 +2856,7 @@ pub const OverlaySession = struct {
         defer self.allocator.free(img.pixels);
         if (scrolling) {
             if (!self.send_scroll(img.pixels, img.width, img.height)) return;
+            self.remember_capture(img);
         } else {
             const idx = self.active_display;
             const disp = &self.displays.displays[@intCast(idx)];
@@ -2802,7 +2881,7 @@ pub const OverlaySession = struct {
     }
 
     pub fn finish_save(self: *OverlaySession) void {
-        _ = self.output(.dialog);
+        _ = self.output(if (self.cfg.quick_save_selection) .automatic else .dialog);
     }
 
     fn encode_hdr(self: *OverlaySession, disp: *const types.Display) ![]u8 {
@@ -2853,6 +2932,7 @@ pub const OverlaySession = struct {
             const w = self.selection.width();
             const h = self.selection.height();
             if (!send(ctx, png.ptr, png.len, @backingInt(dest), if (sdr) |img| img.pixels.ptr else null, w, h)) return false;
+            if (sdr) |img| self.remember_capture(img);
             if (dest != .clipboard or !also_save) return true;
             self.end_output(dest);
             _ = send(ctx, png.ptr, png.len, @backingInt(Destination.automatic), null, w, h);
@@ -2865,17 +2945,22 @@ pub const OverlaySession = struct {
             .clipboard => {
                 const copy = self.platform.clipboard_write_image orelse return false;
                 if (!copy(ctx, img.pixels.ptr, img.width, img.height, img.width)) return false;
+                self.remember_capture(img);
                 if (!also_save) return true;
                 self.end_output(dest);
             },
             .dialog => {
                 const save = self.platform.image_save_dialog orelse return false;
-                return save(ctx, "", img.pixels.ptr, img.width, img.height, img.width);
+                const ok = save(ctx, "", img.pixels.ptr, img.width, img.height, img.width);
+                if (ok) self.remember_capture(img);
+                return ok;
             },
             .automatic => {},
         }
         const save = self.platform.image_save_file orelse return dest == .clipboard;
-        return save(ctx, "", format, img.pixels.ptr, img.width, img.height, img.width) or dest == .clipboard;
+        const ok = save(ctx, "", format, img.pixels.ptr, img.width, img.height, img.width);
+        if (ok and dest == .automatic) self.remember_capture(img);
+        return ok or dest == .clipboard;
     }
 
     // Keep the original image and history until the pin accepts the result.
@@ -2898,6 +2983,7 @@ pub const OverlaySession = struct {
         const ctx = self.platform.context;
         if (!create(ctx, disp_idx, sel, img.pixels.ptr, img.width, img.height, img.width)) return;
         if (!self.is_active() or session != self.stream.session) return;
+        self.remember_capture(img);
         self.emit(.output, @backingInt(toolbar.ToolbarButtonId.action_pin));
         self.close_capture(.pin);
         if (!save) return;
@@ -3005,12 +3091,13 @@ pub const OverlaySession = struct {
     }
 
     pub fn dismiss_ocr(self: *OverlaySession, notify: bool) void {
-        self.ocr.dismiss(self.platform, notify);
+        if (@import("features").ocr) self.ocr.dismiss(self.platform, notify);
     }
 
     // One outstanding request per session. Coalesce changes while a worker runs
     // and re-read only after the user finishes dragging or editing.
     fn follow_ocr(self: *OverlaySession) void {
+        if (!@import("features").ocr) return;
         if (!self.ocr.open or self.ocr.busy or self.phase != .editing or self.sliding or
             self.is_editing_text() or self.selection.is_empty()) return;
         const panel = self.platform.ocr_panel orelse return;
