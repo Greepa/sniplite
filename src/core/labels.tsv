@@ -314,8 +314,6 @@ sc_nudge	Move by one pixel	挪一个像素	移動一個像素	1 ピクセル移�
 k_arrows	Arrow keys, W A S D	方向键、W A S D	方向鍵、W A S D	矢印キー、W A S D	방향키, W A S D	Flèches, W A S D	Pfeiltasten, W A S D	Flechas, W A S D
 sc_nudge10	Move by ten pixels	挪十个像素	移動十個像素	10 ピクセル移動	10픽셀 이동	Déplacer de dix pixels	Um 10 Pixel verschieben	Mover diez píxeles
 k_shift_same	The same with Shift	同时按住 Shift	同時按住 Shift	Shift を押しながら	Shift를 누른 채	Les mêmes avec Shift	Dieselben mit Shift	Las mismas con Shift
-number_hint	Number (type a note, double-click to renumber)	序号（直接输入注释，双击改号）	序號（直接輸入註解，按兩下改號）	番号（入力で注釈、ダブルクリックで番号変更）	번호 (입력으로 주석 추가, 두 번 클릭해 번호 변경)	Numéro (saisir une note, double-clic pour renuméroter)	Nummer (Notiz eingeben, Doppelklick zum Ändern der Zahl)	Número (escribe una nota o haz doble clic para renumerar)
-text_hint	Text (Enter for a new line, drag a corner to resize)	文字（Enter 换行，拖动角点缩放）	文字（Enter 換行，拖曳角點縮放）	テキスト（Enter で改行、角をドラッグして拡大縮小）	텍스트 (Enter로 줄 바꿈, 모서리를 끌어 크기 조절)	Texte (Entrée pour une nouvelle ligne, tirer un coin pour redimensionner)	Text (Enter für Zeilenumbruch, an einer Ecke ziehen zum Skalieren)	Texto (Enter para una nueva línea, arrastra una esquina para ajustar el tamaño)
 # only record
 rec_saved_gap	%s (partial audio: %s)	%s（部分录音：%s）	%s（部分錄音：%s）	%s（音声の一部のみ：%s）	%s (일부만 녹음: %s)	%s (audio partiel : %s)	%s (Teilaufnahme: %s)	%s (audio parcial: %s)
 rec_saved_audio	%s (audio: %s)	%s（音轨：%s）	%s（音軌：%s）	%s（音声：%s）	%s (오디오: %s)	%s (audio : %s)	%s (Audio: %s)	%s (audio: %s)
@@ -346,8 +344,6 @@ history_hint	PgUp in capture opens history. Browse with PgUp and PgDn. R recalls
 keep_history	Keep captures and closed pins in memory	在内存中保留截图和关闭的贴图	在記憶體中保留截圖和關閉的貼圖	画像と閉じたピンをメモリに保持	캡처와 닫힌 이미지를 메모리에 보관	Garder les captures et les épingles fermées en mémoire	Aufnahmen und geschlossene Bilder im Speicher behalten	Mantener capturas e imágenes cerradas en memoria
 save_history	Save history to disk on exit	退出时将历史保存到本机	退出時將歷史儲存到本機	終了時に履歴を保存	종료할 때 기록 저장	Enregistrer à la fermeture	Verlauf beim Beenden speichern	Guardar al salir
 clear_history	Clear history	清空历史	清除歷史	履歴を消去	기록 지우기	Effacer l’historique	Verlauf löschen	Borrar historial
-line_hint	Line (drag the hollow handle to bend)	直线（拖动空心圆弯曲，按住 Shift 拉直）	直線（拖動空心圓彎曲，按住 Shift 拉直）	直線（白丸をドラッグして曲げる）	선 (빈 원을 끌어 휘기)	Ligne (faire glisser le cercle vide pour courber)	Linie (am leeren Kreis biegen)	Línea (arrastrar el círculo para curvar)
-arrow_hint	Arrow (drag the hollow handle to bend)	箭头（拖动空心圆弯曲，按住 Shift 拉直）	箭頭（拖動空心圓彎曲，按住 Shift 拉直）	矢印（白丸をドラッグして曲げる）	화살표 (빈 원을 끌어 휘기)	Flèche (faire glisser le cercle vide pour courber)	Pfeil (am leeren Kreis biegen)	Flecha (arrastrar el círculo para curvar)
 mcp_enabled	Enable MCP	启用 MCP	啟用 MCP	MCP を有効化	MCP 사용	Activer MCP	MCP aktivieren	Activar MCP
 mcp_hint	Local clients can capture and record your screen via stdio. Only connect trusted clients.	本机客户端可通过标准输入输出调用截图和录屏。请只连接信任的客户端。	本機用戶端可透過標準輸入輸出截圖和錄影。請只連接受信任的用戶端。	信頼できるクライアントだけに画面撮影を許可してください。	신뢰하는 클라이언트만 화면 캡처를 허용하세요.	N’autorisez que les clients de confiance à capturer votre écran.	Nur vertrauenswürdigen Clients Bildschirmzugriff erlauben.	Permitir capturas solo a clientes de confianza.
 mcp_copy_config	Copy connection settings	复制连接配置	複製連線設定	接続設定をコピー	연결 설정 복사	Copier les paramètres	Verbindungsdaten kopieren	Copiar configuración

@@ -526,3 +526,29 @@ test "curved line and arrow rendering is invariant under partial repaint" {
         try expect(std.mem.eql(u32, full, parts));
     };
 }
+
+test "drawing tool hints use the same name and shortcut as the rectangle" {
+    const bar = @import("ui/views/capture_bar.zig");
+    const Locale = @import("core/i18n.zig").Locale;
+    var cfg = config.Config{};
+    var buf: [256]u8 = undefined;
+    var expected: [256]u8 = undefined;
+    var key: [32]u8 = undefined;
+    for ([_]config.Language{ .zh_cn, .zh_tw, .en, .ja, .ko, .fr, .de, .es }) |language| {
+        cfg.language = language;
+        const locale = Locale{ .language = language };
+        for ([_]bar.ToolbarButtonId{ .tool_rect, .tool_text, .tool_number, .tool_line, .tool_arrow }) |id| {
+            const action = bar.button_keys[@backingInt(id)];
+            const hover = bar.Hover{ .item = .{ .button = id } };
+            const name = locale.editor_name(action);
+            const shortcut = cfg.editor_label(action, &key);
+            const label = if (shortcut.len == 0) name else try std.fmt.bufPrint(&expected, "{s}  {s}", .{ name, shortcut });
+            try std.testing.expectEqualStrings(label, hover.label(&cfg, .{}, &buf));
+            const binding = &cfg.editor_keys[@backingInt(action) - 1];
+            const saved = binding.*;
+            binding.key = 0;
+            try std.testing.expectEqualStrings(name, hover.label(&cfg, .{ .pin_edit = true }, &buf));
+            binding.* = saved;
+        }
+    }
+}
