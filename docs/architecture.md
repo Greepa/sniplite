@@ -44,10 +44,18 @@ Publish a stable tag matching the app version with a leading `v`. Mark it as lat
 
 | File | Consumer |
 | --- | --- |
-| `sniplite_win_setup_amd64.exe` | Installed Windows copies. The 1.x updater requests this exact name and passes the original directory. The installer validates the installation and updates the CLI and uninstaller while preserving any optional OCR-2 folder. |
+| `sniplite_win_setup_amd64.exe` | Installed Windows copies. The 1.x updater requests this exact name. Versions 1.7.0 and 1.7.1 require a one-time manual upgrade in the original folder. The installer preserves settings and optional OCR files. |
 | `sniplite-macOS-arm64.dmg` | Apple Silicon. The updater checks bundle identity, version and signature before swapping the bundles on the same volume. |
+| `sniplite-macOS-x86_64.dmg` | Intel Macs. The same checks apply to the Intel app. |
 
-Before a stable release, exercise an installed 1.x build with its original updater and then update the resulting installation again. Confirm executable hashes, launch and uninstall entries, configuration, CLI and offline OCR. Verify all three portable editions independently. Keep simulated successor versions out of distribution.
+For macOS distribution, set `SIGN_ID` explicitly so the build machine cannot silently select a different local identity. Keep the bundle identifier stable. Test both DMGs from a writable installation of the previous release. A new signed app must satisfy the previous app's designated requirement. Ad hoc builds check the new signature without pinning the old build's identity.
+
+Before a stable release, run these Windows checks with unsigned builds.
+
+1. Upgrade 1.7.0 and 1.7.1 manually, including a custom folder without a Start menu shortcut. Those clients reject unsigned installers before setup starts.
+2. Exercise the original updater in 1.7.2 and 1.7.6. Test the launch step separately from running setup directly.
+3. From an upgraded 2.x installation, install a simulated successor through Preferences and the CLI. A matching GitHub asset digest must allow an unsigned installer. A mismatched digest must leave the installed files intact.
+4. Confirm executable hashes, launch and uninstall entries, configuration and offline OCR. Verify all three portable editions independently. Keep simulated successors out of distribution.
 
 ## Building
 

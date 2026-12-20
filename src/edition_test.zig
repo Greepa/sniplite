@@ -5,6 +5,25 @@ const features = @import("features");
 const expect = std.testing.expect;
 const equal = std.testing.expectEqualStrings;
 
+test "installer selects the stable release asset for its own platform" {
+    if (!features.update) return;
+    const update = @import("core/update.zig");
+    const windows = "sniplite_win_setup_amd64.exe";
+    const mac = "sniplite-macOS-arm64.dmg";
+    const digest = "sha256:abababababababababababababababababababababababababababababababab";
+    const setup = "{\"name\":\"" ++ windows ++ "\",\"size\":440000,\"digest\":\"" ++ digest ++ "\"}";
+    const dmg = "{\"name\":\"" ++ mac ++ "\",\"size\":900000,\"digest\":\"" ++ digest ++ "\"}";
+    const release = "{\"tag_name\":\"v2.1\",\"draft\":false,\"prerelease\":false,\"assets\":[";
+    const data = release ++ dmg ++ "," ++ setup ++ "]}";
+    var sha: [32]u8 = undefined;
+    try expect(update.asset(data, "v2.1", windows, &sha) == 440000);
+    try expect(std.mem.allEqual(u8, &sha, 0xab));
+    try expect(update.asset(data, "v2.1", mac, &sha) == 900000);
+    try expect(update.asset(data, "v2.0", windows, &sha) == 0);
+    try expect(update.asset(release ++ dmg ++ "]}", "v2.1", windows, &sha) == 0);
+    try expect(update.asset(release ++ setup ++ "," ++ setup ++ "]}", "v2.1", windows, &sha) == 0);
+}
+
 test "1.x preferences and unrecognized data survive a save in every edition" {
     const legacy = "\xef\xbb\xbf[sniplite]\r\n" ++
         "theme=dark\r\nlang=zh-CN\r\ntray=0\r\nauto_update=1\r\n" ++

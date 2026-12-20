@@ -128,6 +128,25 @@ Var Interactive
 Function InstallFiles
     StrCmp $Previous "" +2
     StrCmp $Previous "$INSTDIR" 0 failed
+    ; 1.7.0 and 1.7.1 require manual setup. The user may have selected
+    ; the old folder in the dialog after removing its Start menu link.
+    ${If} $Previous == ""
+    ${AndIf} ${FileExists} "$INSTDIR\sniplite.com"
+        StrCpy $Previous "$INSTDIR"
+        StrCpy $Unregistered 1
+    ${EndIf}
+    ${If} $Unregistered == 1
+        IfFileExists "$INSTDIR\${UNINST}" failed
+        !insertmacro VerifyOld "${MAIN}"
+        StrCpy $6 $4
+        StrCpy $7 $5
+        !insertmacro VerifyOld "sniplite.com"
+        StrCmp $6 $4 0 failed
+        StrCmp $7 $5 0 failed
+        StrCpy $Original 1
+        StrCmp $Interactive 1 +2
+        StrCpy $AutoStart ""
+    ${EndIf}
     !insertmacro CheckPath
     ClearErrors
     CreateDirectory "$INSTDIR"
@@ -248,7 +267,14 @@ Function InstallChoice
     StrCpy $INSTDIR $1
     StrCpy $AutoStart $4
     StrCpy $GetOCR $5
+    ; A retry can select another folder when setup found no registration.
+    Push $Previous
+    Push $Original
+    Push $Unregistered
     Call InstallFiles
+    Pop $Unregistered
+    Pop $Original
+    Pop $Previous
 FunctionEnd
 
 Section

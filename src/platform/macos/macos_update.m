@@ -29,9 +29,15 @@ static BOOL valid_bundle(NSURL *current, NSURL *candidate, NSString *tag) {
     struct stat st;
     if (lstat(candidate.fileSystemRepresentation, &st) || !S_ISDIR(st.st_mode)) return NO;
     NSBundle *app = [NSBundle bundleWithURL:candidate];
+    // The build omits a zero patch number. GitHub tags may include it.
+    NSString *version = [app objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    NSString *expected = [tag substringFromIndex:1];
+    if (![version isKindOfClass:NSString.class]) return NO;
+    if ([version componentsSeparatedByString:@"."].count == 2) version = [version stringByAppendingString:@".0"];
+    if ([expected componentsSeparatedByString:@"."].count == 2) expected = [expected stringByAppendingString:@".0"];
     if (![app.bundleIdentifier isEqualToString:[NSBundle bundleWithURL:current].bundleIdentifier] ||
         ![app.executableURL.lastPathComponent isEqualToString:@"sniplite"] ||
-        ![[app objectForInfoDictionaryKey:@"CFBundleShortVersionString"] isEqualToString:[tag substringFromIndex:1]]) return NO;
+        ![version isEqualToString:expected]) return NO;
 
     SecStaticCodeRef old = NULL, next = NULL;
     SecRequirementRef requirement = NULL;

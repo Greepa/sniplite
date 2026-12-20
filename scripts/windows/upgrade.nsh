@@ -1,5 +1,5 @@
-; 1.x before 1.7.3 had no ARP entry. Check both files as well as the
-; Start menu shortcut. Never take the installation path on trust.
+; Releases before 1.7.3 had no ARP entry. Verify both installed files
+; even when the user has removed the Start menu shortcut.
 !macro VerifyOld name
     ClearErrors
     GetDLLVersion "$Previous\${name}" $4 $5
@@ -65,8 +65,7 @@
     !insertmacro CleanRetired "sniplite.com" "RetiredConsole"
 !macroend
 
-; 1.x passes /update "/D=the installed directory". Treat the directory
-; only as a consistency check. No command line can select an unrelated tree.
+; Registered installations always take precedence over command line paths.
 !macro Prepare prefix
 Function ${prefix}onInit
     SetShellVarContext current
@@ -96,26 +95,30 @@ Function ${prefix}onInit
             ${AndIf} ${FileExists} "$R5"
                 ${GetParent} "$R5" $Previous
                 StrCmp $R5 "$Previous\${MAIN}" 0 failed
-                IfFileExists "$Previous\${UNINST}" failed
-                !insertmacro VerifyOld "${MAIN}"
-                StrCpy $6 $4
-                StrCpy $7 $5
-                !insertmacro VerifyOld "sniplite.com"
-                StrCmp $6 $4 0 failed
-                StrCmp $7 $5 0 failed
+            ${ElseIf} $Updating == 1
+                ; 1.1.2 through 1.3.1 used a fixed location and only /update.
+                ; 1.3.2 and later quote the entire /D argument, including spaces.
+                ${If} $R0 == "/update"
+                    StrCpy $Previous "$LOCALAPPDATA\Programs\sniplite"
+                ${Else}
+                    StrLen $0 '/update "/D='
+                    StrCpy $Previous $R0 -1 $0
+                    StrCmp $R0 '/update "/D=$Previous"' 0 failed
+                ${EndIf}
+            ${EndIf}
+            ${If} $Previous != ""
                 StrCpy $Unregistered 1
-                StrCpy $Original 1
             ${EndIf}
         ${EndIf}
     !endif
     ${If} $Previous != ""
-        GetFullPathName $0 "$Previous"
-        StrCmp $Previous $0 0 failed
         StrCpy $0 $Previous 2 1
         StrCmp $0 ":\" 0 failed
         StrLen $0 $Previous
         IntCmp $0 3 failed failed
         IntCmp $0 200 failed 0 failed
+        GetFullPathName $0 "$Previous"
+        StrCmp $Previous $0 0 failed
         StrCmp $Unregistered 1 verified
         ReadRegStr $0 HKCU "${ARP}" "DisplayIcon"
         StrCmp $0 "$Previous\${MAIN}" 0 failed
@@ -405,6 +408,7 @@ FunctionEnd
 ; Handle both the Startup shortcut from 1.x and the Run entry from 2.x.
 ; Keep unrelated shortcuts and registry values intact.
 Function ReadStartup
+    IfFileExists "$INSTDIR\sniplite.com" +2
     StrCmp $Previous "" done
     StrCpy $AutoStart 1
     StrCpy $R4 "$SMSTARTUP\sniplite.lnk"
