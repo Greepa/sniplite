@@ -127,6 +127,7 @@ fn add_edition(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
             .target = target,
             .link_libc = true,
         }) });
+        if (os_tag == .macos) tests.root_module.linkSystemLibrary("z", .{});
         tests.root_module.addImport("labels", labels);
         tests.root_module.addOptions("features", options);
         add_simd_assembly(b, tests.root_module, arch);
@@ -167,6 +168,7 @@ fn add_edition(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
             link.addFileInput(b.path(b.fmt("include/{s}.h", .{name})));
         link.addFileInput(b.path("src/platform/macos/macos_platform.h"));
         link.addFileInput(b.path("src/platform/recall.h"));
+        link.addFileInput(b.path("src/platform/notice.h"));
         link.addFileInput(b.path("src/platform/macos/macos_cli.m"));
         if (features.mcp) link.addFileInput(b.path("src/automation/stdio.h"));
         link.addArg("-lz");

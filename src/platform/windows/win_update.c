@@ -128,15 +128,16 @@ static DWORD download(HINTERNET session, update_job_t *j) {
     BYTE expected[32], actual[32];
     BYTE *json = malloc(256 * 1024);
     if (!json) return SNIP_UPDATE_INSTALL_ERROR;
-    bool ok = win_http_get(session, L"api.github.com", path, json, 256 * 1024, &n, NULL);
+    bool ok = win_http_get(session, L"api.github.com", path, json, 256 * 1024, &n, NULL, (win_transfer_t){0});
     if (ok) j->size = snip_update_asset(json, n, j->tag, asset, expected);
     free(json);
     if (!ok) return SNIP_UPDATE_NETWORK;
     if (!j->size) return SNIP_UPDATE_INVALID;
 
     wsprintfW(path, SNIP_REPO L"/releases/download/%s/%S", tag, asset);
+    win_transfer_t progress = {j->owner, SNIP_DOWNLOAD_UPDATE, j->size};
     j->image = malloc(j->size);
-    if (!j->image || !win_http_get(session, L"github.com", path, j->image, j->size, &n, NULL)) return SNIP_UPDATE_NETWORK;
+    if (!j->image || !win_http_get(session, L"github.com", path, j->image, j->size, &n, NULL, progress)) return SNIP_UPDATE_NETWORK;
     if (n != j->size || memcmp(j->image, "MZ", 2) ||
         BCryptHash(BCRYPT_SHA256_ALG_HANDLE, NULL, 0, j->image, n, actual, sizeof(actual)) ||
         memcmp(expected, actual, sizeof(actual))) return SNIP_UPDATE_INVALID;
@@ -150,7 +151,7 @@ static void transfer(update_job_t *j) {
     if (session) {
         WinHttpSetTimeouts(session, 8000, 8000, 15000, 15000);
         if (*j->tag) j->error = download(session, j);
-        else if (win_http_get(session, L"github.com", SNIP_REPO L"/releases/latest", NULL, 0, NULL, j->location)) j->error = 0;
+        else if (win_http_get(session, L"github.com", SNIP_REPO L"/releases/latest", NULL, 0, NULL, j->location, (win_transfer_t){0})) j->error = 0;
         WinHttpCloseHandle(session);
     }
 }

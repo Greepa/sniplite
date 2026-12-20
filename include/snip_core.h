@@ -403,6 +403,10 @@ snip_ocr_options_t snip_core_ocr_options(void);
 void snip_core_ocr_state(int state);
 size_t snip_ocr_payload(uint8_t engine, uint8_t lang, bool accurate, const uint8_t *png, size_t size, uint8_t *out, size_t capacity);
 size_t snip_ocr_reply(uint8_t engine, const uint8_t *json, size_t size, char *out, size_t capacity);
+/* Report asset bytes on the UI thread. Zero total means unknown length.
+ * Returns true only when the visible page needs to be repainted. */
+enum { SNIP_DOWNLOAD_OCR, SNIP_DOWNLOAD_BASE, SNIP_DOWNLOAD_UPDATE };
+bool snip_core_download_progress(unsigned kind, uint32_t received, uint32_t total);
 void snip_core_prefs_set_page(uint32_t page_index);
 void snip_core_display_changed(void);
 void snip_core_cancel_capture(void);

@@ -193,6 +193,7 @@ prefix_file_name_with	File name prefix	文件名前加上	檔案名稱前加上	
 capture_behavior	Capture	截图	截圖	キャプチャ	캡처	Capture	Aufnahme	Captura
 exit_confirmation	Confirm when leaving capture	退出截图时确认	結束截圖時確認	キャプチャ終了時に確認する	캡처를 종료할 때 확인	Confirmer en quittant la capture	Beenden bestätigen	Confirmar al salir de la captura
 auto_detection	Detect	自动识别	自動辨識	自動検出	자동 감지	Détection	Erkennung	Detección
+detect_accessibility	Without Accessibility access, only windows are detected.	未开启辅助功能权限时，只能识别窗口。	未開啟輔助使用權限時，只能辨識視窗。	アクセシビリティ権限がない場合はウインドウのみ検出します。	손쉬운 사용 권한이 없으면 창만 감지합니다.	Sans accès à l’accessibilité, seules les fenêtres sont détectées.	Ohne Bedienungshilfen werden nur Fenster erkannt.	Sin permiso de accesibilidad, solo se detectan ventanas.
 allow_rotating_capture_selection	Enable rotation	启用旋转	啟用旋轉	回転を有効にする	회전 사용	Activer la rotation	Drehen aktivieren	Activar rotación
 remember_last_annotation_tool_styles	Remember the last tool in each group	记住上次使用的工具图标	記住上次使用的工具圖示	グループごとに前回のツールを記憶	그룹별로 마지막 도구 기억	Mémoriser le dernier outil de chaque groupe	Letztes Werkzeug jeder Gruppe merken	Recordar la última herramienta de cada grupo
 mode	Mode	截屏方式	截圖方式	方式	방식	Mode	Modus	Modo

@@ -339,6 +339,20 @@ typedef struct snap_window {
     pid_t pid;
 } SnapWindow;
 
+/* The Dock can publish a transparent, display-sized input surface with
+ * alpha 1. It sits above every app but is not the visible Dock strip. */
+static bool dock_surface(NSDictionary *info, int level, CGRect frame) {
+    if (level != kCGDockWindowLevel ||
+        ![info[(__bridge NSString *)kCGWindowOwnerName] isEqualToString:@"Dock"]) return false;
+    CGDirectDisplayID displays[SNIP_MAX_DISPLAYS];
+    uint32_t count = 0;
+    if (CGGetDisplaysWithRect(frame, SNIP_MAX_DISPLAYS, displays, &count) != kCGErrorSuccess) return false;
+    for (uint32_t i = 0; i < count; i++) {
+        if (CGRectContainsRect(frame, CGDisplayBounds(displays[i]))) return true;
+    }
+    return false;
+}
+
 static void cache_snap_windows(macos_context_t *mac, NSArray *windows) {
     free(mac->snap_windows);
     mac->snap_count = 0;
@@ -346,11 +360,12 @@ static void cache_snap_windows(macos_context_t *mac, NSArray *windows) {
     if (!mac->snap_windows) return;
     for (NSDictionary *info in windows) {
         NSNumber *alpha = info[(__bridge NSString *)kCGWindowAlpha];
-        if ((alpha && alpha.doubleValue <= 0) || [info[(__bridge NSString *)kCGWindowLayer] intValue] < 0) continue;
+        int level = [info[(__bridge NSString *)kCGWindowLayer] intValue];
+        if ((alpha && alpha.doubleValue <= 0) || level < 0) continue;
         NSDictionary *bounds = info[(__bridge NSString *)kCGWindowBounds];
         CGRect frame;
         if (!bounds || !CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)bounds, &frame) ||
-            CGRectIsEmpty(frame)) continue;
+            CGRectIsEmpty(frame) || dock_surface(info, level, frame)) continue;
         mac->snap_windows[mac->snap_count++] = (SnapWindow){
             frame, [info[(__bridge NSString *)kCGWindowNumber] unsignedIntValue],
             [info[(__bridge NSString *)kCGWindowOwnerPID] intValue]

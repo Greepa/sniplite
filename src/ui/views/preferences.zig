@@ -49,11 +49,43 @@ pub const HostAction = enum(u32) {
     clear_ocr_key = 32,
 };
 
+// Quantize before requesting a repaint. The status text remains visible
+// while the host verifies and installs the completed file.
+const Download = struct {
+    known: bool = false,
+    amount: u32 = 0,
+    step: u8 = 0,
+
+    pub fn set(self: *Download, received: u32, total: u32, base: bool) bool {
+        const known = total != 0 and received <= total;
+        const amount: u32 = if (known) @intCast(@as(u64, received) * 100 / total) else received / 1024;
+        const step: u8 = if (base) 1 else if (self.step != 0) 2 else 0;
+        if (known == self.known and step == self.step) {
+            if (amount == self.amount) return false;
+            if (!known and amount >= 1024 and self.amount >= 1024 and amount * 10 / 1024 == self.amount * 10 / 1024) return false;
+        }
+        self.* = .{ .known = known, .amount = amount, .step = step };
+        return true;
+    }
+
+    fn label(self: Download, buf: []u8) []const u8 {
+        const prefix: []const u8 = switch (self.step) {
+            1 => "1/2   ",
+            2 => "2/2   ",
+            else => "",
+        };
+        if (self.known) return std.fmt.bufPrint(buf, "{s}{d}%", .{ prefix, self.amount }) catch unreachable;
+        if (self.amount < 1024) return std.fmt.bufPrint(buf, "{s}{d} KiB", .{ prefix, self.amount }) catch unreachable;
+        return std.fmt.bufPrint(buf, "{s}{d}.{d} MiB", .{ prefix, self.amount / 1024, self.amount % 1024 * 10 / 1024 }) catch unreachable;
+    }
+};
+
 const WidgetKind = enum(u8) {
     nav,
     title,
     heading,
     text,
+    progress,
     checkbox,
     radio,
     combo,
@@ -241,6 +273,8 @@ pub const PrefsUi = struct {
     config_path: [1024]u8 = @splat(0),
     ripple: RippleState = .{},
     ocr_state: c_int = 0,
+    ocr_progress: Download = .{},
+    update_progress: Download = .{},
     include_permissions_page: bool = (builtin.os.tag == .macos),
     click_effects_available: bool = true,
     last_width: i32 = 740,
@@ -403,6 +437,12 @@ pub const PrefsUi = struct {
                 y += dip(scale, 10);
                 self.add_heading(x0, &y, pane_w, scale, locale.tr(.capture_behavior));
                 self.add_combo(x0, &y, split, field_w, row_h, gap, .exit_ask, locale.tr(.exit_confirmation), self.options(locale, &.{ .never, .ask_on_esc, .ask_on_right_click, .ask_on_both }), @intCast(@backingInt(cfg.exit_ask)));
+                if (self.include_permissions_page) {
+                    const font = types.Font{ .pixel_size = 14.0 * scale, .bold = false, .monospace = false };
+                    const label_w = measure_label_w(platform, &font, locale.tr(.auto_detection), scale);
+                    if (label_w + dip(scale, 32) <= split)
+                        self.add_row_help(x0 + label_w + dip(scale, 4), y, row_h, scale, locale.tr(.detect_accessibility));
+                }
                 self.add_combo(x0, &y, split, field_w, row_h, gap, .detect_mode, locale.tr(.auto_detection), self.options(locale, &.{ .windows_controls, .whole_windows, .smart_ui_elements }), @intCast(@backingInt(cfg.detect_mode)));
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .rotate_sel, locale.tr(.allow_rotating_capture_selection), cfg.rotate_selection);
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .remember_tools, locale.tr(.remember_last_annotation_tool_styles), cfg.remember_tools);
@@ -488,6 +528,7 @@ pub const PrefsUi = struct {
                         3 => locale.tr(.ocr_failure),
                         else => locale.tr(.ocr_missing),
                     });
+                    if (self.ocr_state == 2) self.add_progress(x0, &y, pane_w, scale);
                     y += dip(scale, 6);
                     if (self.ocr_state == 1) {
                         self.add_button(x0, &y, btn_w, row_h, gap, .ocr_remove, locale.tr(.ocr_uninstall));
@@ -625,6 +666,7 @@ pub const PrefsUi = struct {
                 self.widgets[self.widget_count - 2].enabled = !self.update.running();
                 self.widgets[self.widget_count - 1].enabled = self.update.ready();
                 self.add_text(x0, &y, pane_w, scale, self.update.description(locale));
+                if (self.update.status == .downloading) self.add_progress(x0, &y, pane_w, scale);
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .upd_auto, std.mem.span(i18n.text(locale.language, .pref_auto_update)), cfg.auto_update);
                 switch (self.update.status) {
                     .network_error, .invalid, .install_error => self.add_button(x0, &y, btn_w, row_h, gap, .upd_manual, locale.tr(.download_manually)),
@@ -692,6 +734,12 @@ pub const PrefsUi = struct {
             .hint = hint,
             .glyph = .help,
         });
+        y.* += h + dip(scale, 8);
+    }
+
+    fn add_progress(self: *PrefsUi, x: i32, y: *i32, w: i32, scale: f32) void {
+        const h = dip(scale, 20);
+        self.push(.{ .kind = .progress, .rect = Rect{ .left = x, .top = y.*, .right = x + w, .bottom = y.* + h }, .enabled = false });
         y.* += h + dip(scale, 8);
     }
 
@@ -1283,9 +1331,10 @@ pub const PrefsUi = struct {
         const full = Rect{ .right = width, .bottom = height };
         var clip = full;
         if (pulse) |dirty| {
-            if (self.ripple.active and self.last_width == width and self.last_height == height and self.last_scale == scale) {
+            if (self.last_width == width and self.last_height == height and self.last_scale == scale) {
                 for (self.widgets[0..self.widget_count]) |w| {
-                    if (w.id == self.ripple.widget_id) {
+                    const active = if (self.ripple.active) w.id == self.ripple.widget_id else w.kind == .progress;
+                    if (active) {
                         clip = w.rect.intersect(full);
                         break;
                     }
@@ -1370,6 +1419,28 @@ pub const PrefsUi = struct {
                 },
                 .text => {
                     draw_text_aligned(target, platform, &font_body, w.label, w.rect, pal.muted, false);
+                },
+                .progress => {
+                    const transfer = if (self.active_page == 5) self.ocr_progress else self.update_progress;
+                    var buf: [32]u8 = undefined;
+                    const label = transfer.label(&buf);
+                    var box = w.rect;
+                    if (transfer.known) {
+                        // Keep the track fixed as the percentage gains digits.
+                        const label_width = measure_label_w(platform, &font_body, label, scale);
+                        const reserved = dip(scale, if (transfer.step == 0) 44 else 78);
+                        box.left = @max(box.left, box.right - label_width - dip(scale, 2));
+                        const h = @max(2, dip(scale, 4));
+                        const top = w.rect.top + @divTrunc(w.rect.height() - h, 2);
+                        var bar = Rect{ .left = w.rect.left, .top = top, .right = @min(box.left, box.right - reserved) - dip(scale, 10), .bottom = top + h };
+                        const radius = @as(f32, @floatFromInt(h)) * 0.5;
+                        if (bar.width() > 0) {
+                            draw.fill_rounded_rect(target, bar, radius, pal.selected, 255);
+                            bar.right = bar.left + @divTrunc(bar.width() * @as(i32, @intCast(transfer.amount)), 100);
+                            if (bar.width() > 0) draw.fill_rounded_rect(target, bar, radius, pal.ink, 255);
+                        }
+                    }
+                    draw_text_aligned(target, platform, &font_body, label, box, pal.ink, false);
                 },
                 .checkbox, .radio => {
                     const hover = is_hover and w.enabled;

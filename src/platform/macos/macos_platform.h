@@ -72,6 +72,7 @@ bool macos_has_screen_permission(macos_context_t *mac);
 bool macos_has_accessibility_permission(void);
 NSView *macos_permission_view(NSRect frame);
 void macos_preferences_refresh(void);
+void macos_download(NSURLSessionDownloadTask *task, unsigned kind, uint32_t size);
 void macos_update_start(macos_context_t *mac, bool install_now);
 bool macos_update_command(macos_context_t *mac, bool install_now,
                           void (^complete)(uint32_t, NSString *, BOOL));
@@ -210,7 +211,7 @@ bool macos_pin_image(macos_context_t *mac, int display, snip_rect_t frame, const
 void macos_pin_toggle_all(void *ctx);
 void macos_pin_close_all(macos_context_t *mac);
 void macos_notice(NSString *message);
-void macos_notice_detail(NSString *message, NSString *detail, unsigned ms);
+void macos_image_error(NSString *message);
 #if SNIP_HAS_MCP
 bool macos_mcp_copy_config(void);
 void macos_mcp_notice(NSString *caller);
@@ -218,9 +219,6 @@ void macos_mcp_notice(NSString *caller);
 unsigned macos_history_count(bool pins);
 bool macos_history(void *ctx, int cmd, const uint32_t *pixels, int w, int h);
 bool macos_pin_action(macos_context_t *mac, int cmd);
-static inline void macos_saved(const char *title, NSString *path) {
-    macos_notice_detail(macos_label(title), path, 2000);
-}
 void macos_pause_notices(BOOL pause);
 bool macos_ocr_recognize_async(void *ctx,
                                const uint32_t *px,
@@ -244,6 +242,7 @@ BOOL macos_queued_button(NSWindow *window, NSEventMask mask);
 void macos_media_display_changed(void);
 bool macos_media_screen_changed(NSScreen *source, NSRect frame, CGFloat scale);
 void macos_record_display_changed(void);
+void macos_record_notice(NSScreen *screen, NSString *message, NSString *path, BOOL warning);
 void macos_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool as_gif);
 
 /* The floating controls can move independently of their capture region. */

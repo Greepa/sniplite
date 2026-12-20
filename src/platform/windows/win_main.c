@@ -717,6 +717,13 @@ static void tray_capture(HWND hwnd) {
 
 /* Hidden daemon window receiving global hotkeys and tray commands. */
 static LRESULT CALLBACK daemon_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+#if SNIP_HAS_OCR || SNIP_HAS_UPDATE
+    if (msg >= WM_DOWNLOAD_PROGRESS && msg <= WM_DOWNLOAD_PROGRESS + SNIP_DOWNLOAD_UPDATE) {
+        if (snip_core_download_progress(msg - WM_DOWNLOAD_PROGRESS, (DWORD)wparam, (DWORD)lparam))
+            win_prefs_tick(g_win_ctx.prefs_hwnd, true);
+        return 0;
+    }
+#endif
 #if SNIP_HAS_UPDATE
     if (msg == WM_UPDATE_READY) {
         win_update_finish(&g_win_ctx);

@@ -24,6 +24,11 @@ void macos_apply_preferences(void);
 #include <stdlib.h>
 #include <string.h>
 #include "../recall.h"
+#include "../notice.h"
+
+static NSPoint notice_anchor(void);
+static NSColor *notice_gray(int value);
+static void notice_at(NSPoint at, NSString *message, NSString *detail, notice_style style);
 
 /* Only report a text copy requested by the OCR callback. */
 static unsigned text_copies, copy_attempts;
@@ -110,7 +115,7 @@ NSURL *macos_auto_image(NSString *dir, NSString *ext, const char *staged) {
 }
 
 static void export_message(NSString *message, bool info) {
-    macos_notice_detail(message, nil, info ? 3000 : 4000);
+    notice_at(notice_anchor(), message, nil, info ? (notice_style){false, 3000} : notice_save(false));
 }
 
 /* Save BGRA image to disk using Apple ImageIO (PNG/JPEG/BMP). */
@@ -134,7 +139,7 @@ bool macos_image_save_file(void *ctx,
     if (!ok) {
         if (!*path_utf8 && url) [NSFileManager.defaultManager removeItemAtURL:url error:nil];
         export_message(macos_label("Cannot save the image. Check the destination folder."), false);
-    } else if (!*path_utf8) macos_saved("Saved", url.path);
+    } else if (!*path_utf8) notice_at(notice_anchor(), macos_label("Saved"), url.path, notice_save(true));
     return ok;
 }
 
@@ -219,7 +224,7 @@ bool macos_hdr_output(void *ctx, const uint8_t *png, size_t length, int32_t mode
                 macos_cli_saved(url.path);
                 snip_core_set_last_dir(url.URLByDeletingLastPathComponent.path.UTF8String);
             }
-            else macos_saved("Saved", url.path);
+            else notice_at(notice_anchor(), macos_label("Saved"), url.path, notice_save(true));
             return true;
         }
         if (!mode && url) [NSFileManager.defaultManager removeItemAtURL:url error:NULL];
@@ -227,7 +232,8 @@ bool macos_hdr_output(void *ctx, const uint8_t *png, size_t length, int32_t mode
     } else {
         return false;
     }
-    export_message(message, mode == 3);
+    if (mode == 2) macos_image_error(message);
+    else export_message(message, mode == 3);
     return mode == 3;
 }
 
@@ -484,20 +490,22 @@ static bool open_recent(macos_context_t *mac, unsigned index);
 - (void)showBadge:(NSString *)text {
     if (!self.zoomBadge) {
         NSTextField *lbl = [NSTextField labelWithString:@""];
-        lbl.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
-        lbl.textColor = [NSColor whiteColor];
+        lbl.font = [NSFont monospacedDigitSystemFontOfSize:2 * NOTICE_BADGE_PAD weight:NSFontWeightRegular];
+        lbl.textColor = notice_gray(NOTICE_FG);
         lbl.drawsBackground = YES;
-        lbl.backgroundColor = [NSColor colorWithWhite:0.08 alpha:0.82];
+        lbl.backgroundColor = notice_gray(NOTICE_BG);
         lbl.alignment = NSTextAlignmentCenter;
         [self.contentView addSubview:lbl];
         self.zoomBadge = lbl;
     }
     self.zoomBadge.stringValue = text;
-    self.zoomBadge.frame = NSMakeRect(0, self.contentView.bounds.size.height - 18, self.zoomBadge.intrinsicContentSize.width + 12, 18);
+    NSSize size = self.zoomBadge.intrinsicContentSize;
+    CGFloat h = size.height + NOTICE_BADGE_PAD;
+    self.zoomBadge.frame = NSMakeRect(0, NSHeight(self.contentView.bounds) - h, size.width + 2 * NOTICE_BADGE_PAD, h);
     self.zoomBadge.hidden = NO;
     [self.badgeTimer invalidate];
     __weak SnipPinPanel *panel = self;
-    self.badgeTimer = [NSTimer scheduledTimerWithTimeInterval:0.9 repeats:NO block:^(NSTimer *t) {
+    self.badgeTimer = [NSTimer scheduledTimerWithTimeInterval:NOTICE_BADGE_MS / 1000.0 repeats:NO block:^(NSTimer *t) {
         (void)t;
         panel.zoomBadge.hidden = YES;
     }];
@@ -1153,104 +1161,151 @@ void macos_pin_toggle_all(void *ctx) {
 
 /* Keep delayed notices tied to their own request. */
 static NSPanel *g_notice;
-static unsigned notice_id, panel_notice, notices_paused;
+static unsigned notice_id, notices_paused;
 
-static void fade_notice(CGFloat alpha, void (^done)(void)) {
+/* The core uses top-down desktop pixels, including mixed-scale displays.
+ * Resolve the selection before an asynchronous job closes its overlay. */
+static NSPoint notice_anchor(void) {
+    snip_point_t pt;
+    if (snip_core_selection_center(&pt)) {
+        NSArray<NSScreen *> *screens = NSScreen.screens;
+        snip_rect_t layout[SNIP_MAX_DISPLAYS];
+        int count = macos_desktop_layout(screens, layout);
+        for (int i = 0; i < count; i++) {
+            snip_rect_t r = layout[i];
+            if (pt.x < r.left || pt.x >= r.right || pt.y < r.top || pt.y >= r.bottom) continue;
+            CGFloat scale = screens[i].backingScaleFactor;
+            return NSMakePoint(NSMinX(screens[i].frame) + (pt.x - r.left) / scale,
+                               NSMaxY(screens[i].frame) - (pt.y - r.top) / scale);
+        }
+    }
+    return NSEvent.mouseLocation;
+}
+
+static NSColor *notice_gray(int value) {
+    CGFloat v = value / 255.0;
+    return [NSColor colorWithSRGBRed:v green:v blue:v alpha:1];
+}
+
+static void fade_notice(BOOL entering, void (^done)(void)) {
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
         context.duration = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion
-            ? 0 : (alpha ? 0.112 : 0.192);
-        [[g_notice animator] setAlphaValue:alpha];
+            ? 0 : (entering ? NOTICE_IN : NOTICE_OUT) / 1000.0;
+        context.timingFunction = entering
+            ? [CAMediaTimingFunction functionWithControlPoints:1.f/3 :2.f/3 :2.f/3 :1]
+            : [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
+        [[g_notice animator] setAlphaValue:entering ? NOTICE_ALPHA / 255.0 : 0];
     } completionHandler:done];
 }
 
-static void render_notice(NSString *text, NSString *detail) {
+static NSTextField *notice_line(NSString *text, BOOL detail, BOOL path) {
+    NSTextField *label = [NSTextField labelWithString:text];
+    label.font = [NSFont systemFontOfSize:detail ? NOTICE_DETAIL : NOTICE_TITLE];
+    label.textColor = notice_gray(detail ? NOTICE_MUTED : NOTICE_FG);
+    label.alignment = NSTextAlignmentCenter;
+    label.usesSingleLineMode = YES;
+    label.lineBreakMode = path ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
+    [label sizeToFit];
+    return label;
+}
+
+static void close_notice(void) {
     [g_notice close];
     g_notice = nil;
-    if (!text) return;
-    /* Resolve both colors together. A layer CGColor can otherwise be frozen
-     * in the caller's appearance while the label follows the system. */
-    BOOL dark = snip_core_is_dark_theme();
-    NSTextField *label = [NSTextField labelWithString:text];
-    label.font = [NSFont systemFontOfSize:13 weight:NSFontWeightMedium];
-    label.textColor = [NSColor colorWithWhite:dark ? 0.94 : 0.12 alpha:1];
-    label.usesSingleLineMode = YES;
-    label.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    [label sizeToFit];
+}
+
+static void render_notice(NSPoint at, NSString *text, NSString *detail, BOOL corner) {
+    close_notice();
+    if (!text.length) return;
     NSScreen *screen = NSScreen.mainScreen;
     for (NSScreen *candidate in NSScreen.screens)
-        if (NSPointInRect(NSEvent.mouseLocation, candidate.frame)) { screen = candidate; break; }
+        if (NSMouseInRect(at, candidate.frame, NO)) { screen = candidate; break; }
     NSRect work = screen.visibleFrame;
+    if (NSIsEmptyRect(work)) return;
+    NSTextField *title = notice_line(text, NO, NO);
     NSTextField *body = nil;
+    BOOL path = corner && detail.isAbsolutePath;
     if (detail.length) {
-        if (detail.length > 511) detail = [detail substringToIndex:511];
+        if (!path && detail.length >= NOTICE_UNITS) {
+            NSRange end = [detail rangeOfComposedCharacterSequenceAtIndex:NOTICE_UNITS - 1];
+            detail = [detail substringToIndex:end.location];
+        }
         detail = [[detail componentsSeparatedByCharactersInSet:NSCharacterSet.controlCharacterSet] componentsJoinedByString:@" "];
-        body = [NSTextField labelWithString:detail];
-        body.font = [NSFont systemFontOfSize:11];
-        body.textColor = [NSColor colorWithWhite:dark ? 0.78 : 0.35 alpha:1];
-        body.usesSingleLineMode = YES;
-        body.lineBreakMode = detail.isAbsolutePath ? NSLineBreakByTruncatingMiddle : NSLineBreakByTruncatingTail;
-        [body sizeToFit];
+        if (detail.length) body = notice_line(detail, YES, path);
     }
-    CGFloat width = MIN(MIN(360, MAX(1, NSWidth(work) - 64)), MAX(NSWidth(label.frame), NSWidth(body.frame)));
-    CGFloat gap = body ? 3 : 0;
-    CGFloat height = NSHeight(label.frame) + NSHeight(body.frame) + gap + 16;
-    NSRect frame = NSMakeRect(NSMaxX(work) - width - 48, NSMinY(work) + 16, width + 32, height);
+    snip_size_t a = {ceil(NSWidth(title.frame)), ceil(NSHeight(title.frame))};
+    snip_size_t b = {ceil(NSWidth(body.frame)), ceil(NSHeight(body.frame))};
+    notice_box box = notice_layout((snip_rect_t){0, 0, NSWidth(work), NSHeight(work)},
+        (snip_point_t){at.x - NSMinX(work), NSMaxY(work) - at.y}, 96, a, b, corner);
+    NSRect frame = NSMakeRect(NSMinX(work) + box.x, NSMaxY(work) - box.y - box.h, box.w, box.h);
     g_notice = [[NSPanel alloc] initWithContentRect:frame
         styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
         backing:NSBackingStoreBuffered defer:NO];
     g_notice.level = macos_dialog_active() ? NSNormalWindowLevel : NSStatusWindowLevel + 1;
-    g_notice.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
     g_notice.animationBehavior = NSWindowAnimationBehaviorNone;
     g_notice.ignoresMouseEvents = YES;
     g_notice.hidesOnDeactivate = NO;
+    g_notice.hasShadow = NO;
     g_notice.opaque = NO;
     g_notice.backgroundColor = NSColor.clearColor;
-    NSBox *box = [[NSBox alloc] initWithFrame:g_notice.contentView.bounds];
-    box.boxType = NSBoxCustom;
-    box.titlePosition = NSNoTitle;
-    box.borderWidth = 0;
-    box.cornerRadius = 9;
-    box.contentViewMargins = NSZeroSize;
-    box.fillColor = [NSColor colorWithWhite:dark ? 0.17 : 0.97 alpha:1];
-    g_notice.contentView = box;
-    label.frame = NSMakeRect(16, 8 + NSHeight(body.frame) + gap, width, NSHeight(label.frame));
+    NSView *view = g_notice.contentView;
+    view.wantsLayer = YES;
+    view.layer.backgroundColor = notice_gray(NOTICE_BG).CGColor;
+    view.layer.cornerRadius = box.pad / 2;
+    int inset = box.pad / 2, width = MAX(1, box.w - 2 * inset);
+    title.frame = NSMakeRect(inset, box.h - inset - a.height, width, a.height);
+    [view addSubview:title];
     if (body) {
-        body.frame = NSMakeRect(16, 8, width, NSHeight(body.frame));
-        [box.contentView addSubview:body];
+        /* Middle truncation alone can remove the start of the filename. */
+        if (path && b.width > width) {
+            NSString *name = detail.lastPathComponent;
+            NSString *folder = detail.stringByDeletingLastPathComponent.lastPathComponent;
+            body.stringValue = [NSString stringWithFormat:@"…/%@/%@", folder, name];
+            if (body.intrinsicContentSize.width > width)
+                body.stringValue = [@"…/" stringByAppendingString:name];
+        }
+        body.frame = NSMakeRect(inset, box.h - box.body_top - b.height, width, b.height);
+        [view addSubview:body];
     }
-    [box.contentView addSubview:label];
     g_notice.alphaValue = 0;
     [g_notice orderFrontRegardless];
-    fade_notice(1, nil);
+    fade_notice(YES, nil);
 }
 
-static void show_notice(NSString *text) {
-    if (!text || !notices_paused) render_notice(text, nil);
-}
-
-void macos_notice(NSString *message) {
-    macos_notice_detail(message, nil, 2000);
-}
-
-static void timed_notice(NSString *message, NSString *detail, unsigned ms) {
+static void timed_notice(NSPoint at, NSString *message, NSString *detail, notice_style style) {
     unsigned token = ++notice_id;
-    render_notice(message, detail);
-    if (!g_notice) return;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, ms * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-        if (token == notice_id && g_notice) fade_notice(0, ^{
-            if (token == notice_id) show_notice(nil);
+    render_notice(at, message, detail, style.corner);
+    if (!g_notice || !style.ms) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, style.ms * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        if (token == notice_id && g_notice) fade_notice(NO, ^{
+            if (token == notice_id) close_notice();
         });
     });
 }
 
-void macos_notice_detail(NSString *message, NSString *detail, unsigned ms) {
-    if (!notices_paused) timed_notice(message, detail, ms);
+static void notice_at(NSPoint at, NSString *message, NSString *detail, notice_style style) {
+    if (!notices_paused) timed_notice(at, message, detail, style);
 }
+
+void macos_image_error(NSString *message) {
+    notice_at(notice_anchor(), message, nil, (notice_style){false, NOTICE_IMAGE_ERROR_MS});
+}
+
+void macos_notice(NSString *message) {
+    notice_at(notice_anchor(), message, nil, (notice_style){false, 2000});
+}
+
+#if SNIP_HAS_RECORD
+void macos_record_notice(NSScreen *screen, NSString *message, NSString *path, BOOL warning) {
+    NSRect frame = screen.frame;
+    notice_at(NSMakePoint(NSMidX(frame), NSMidY(frame)), message, path, notice_record(warning));
+}
+#endif
 
 #if SNIP_HAS_MCP
 void macos_mcp_notice(NSString *caller) {
     // Keep client activity visible even while recording.
-    timed_notice(macos_label("MCP request"), caller, 2200);
+    timed_notice(notice_anchor(), macos_label("MCP request"), caller, notice_mcp());
 }
 #endif
 
@@ -1262,7 +1317,7 @@ void macos_pause_notices(BOOL pause) {
         notice_id++;
         if (g_notice) {
             [g_notice orderOut:nil];
-            show_notice(nil);
+            close_notice();
             [CATransaction flush];
         }
     } else {
@@ -1272,6 +1327,8 @@ void macos_pause_notices(BOOL pause) {
 }
 
 #if SNIP_HAS_OCR
+static unsigned panel_notice;
+
 static NSString *ocr_hint(int state) {
     switch (state) {
         case 1: return nil;
@@ -1297,9 +1354,10 @@ bool macos_ocr_recognize_async(void *ctx,
         if (ctx && !follows) macos_notice(hint);
         return false;
     }
+    NSPoint at = notice_anchor();
     unsigned job = ++notice_id;
     if (follows) panel_notice = job;
-    show_notice(nil);
+    close_notice();
     unsigned engine = snip_core_ocr_options().engine;
     bool queued = macos_ocr_request(px, w, h, stride, ^(NSData *text) {
         unsigned copies = text_copies, attempts = copy_attempts;
@@ -1310,14 +1368,17 @@ bool macos_ocr_recognize_async(void *ctx,
                                            engine >= SNIP_OCR_SPACE ? "Check the OCR service and API key" :
                                            "Text recognition failed.");
         else if (!follows && !text.length) message = macos_label("No text recognized");
-        else if (copies != text_copies) message = macos_label("Text copied");
-        else if (attempts != copy_attempts) message = macos_label("Copy failed");
-        if (copies != text_copies) macos_notice_detail(message, [[NSString alloc] initWithData:text encoding:NSUTF8StringEncoding], 1500);
-        else macos_notice(message);
+        else if (attempts != copy_attempts) {
+            BOOL ok = copies != text_copies;
+            NSString *preview = ok ? [[NSString alloc] initWithData:text encoding:NSUTF8StringEncoding] : nil;
+            notice_at(at, macos_label(ok ? "Copied" : "Copy failed"), preview, notice_copy(ok));
+            return;
+        }
+        notice_at(at, message, nil, (notice_style){false, 2200});
     });
     if (ctx && queued) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 180 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            if (job == notice_id) show_notice(macos_label("Recognizing text…"));
+            if (job == notice_id && !notices_paused) render_notice(at, macos_label("Recognizing text…"), nil, NO);
         });
     } else if (ctx) macos_notice(macos_label("Text recognition failed."));
     return queued;
@@ -1328,6 +1389,7 @@ bool macos_ocr_recognize_async(void *ctx,
     NSInteger _mode;
 }
 @property (nonatomic) BOOL followsSelection;
+@property (nonatomic) NSPoint copyAnchor;
 @property (nonatomic, strong) NSTextView *textView;
 @property (nonatomic, copy) NSString *otherText;
 @end
@@ -1400,12 +1462,13 @@ void macos_ocr_set_dialog(BOOL presenting) {
     (void)sender;
     NSString *s = self.textView.string;
     if (!self.textView.editable || !s.length) return;
-    if (!copy_string(NSPasteboard.generalPasteboard, s)) macos_notice(macos_label("Copy failed"));
-    else {
+    NSPoint at = self.copyAnchor;
+    BOOL ok = copy_string(NSPasteboard.generalPasteboard, s);
+    if (ok) {
         if (self.followsSelection) snip_core_ocr_copied();
         else [self close];
-        macos_notice_detail(macos_label("Text copied"), s, 1500);
     }
+    notice_at(at, macos_label(ok ? "Copied" : "Copy failed"), ok ? s : nil, notice_copy(ok));
 }
 @end
 
@@ -1452,6 +1515,7 @@ void macos_ocr_panel(void *ctx, int32_t display, snip_rect_t region, const char 
     panel.title = macos_label("Text Recognition");
     panel.releasedWhenClosed = NO;
     panel.followsSelection = display >= 0;
+    if (display < 0) panel.copyAnchor = notice_anchor();
     panel.level = NSFloatingWindowLevel;
     panel.contentMinSize = NSMakeSize(356, 150);
     panel.hidesOnDeactivate = NO;
@@ -1531,6 +1595,7 @@ void macos_ocr_panel(void *ctx, int32_t display, snip_rect_t region, const char 
     CGFloat scale = MAX(slot->scale_factor, 1);
     NSRect box = NSMakeRect(NSMinX(frame) + region.left / scale, NSMaxY(frame) - region.bottom / scale,
                             (region.right - region.left) / scale, (region.bottom - region.top) / scale);
+    panel.copyAnchor = NSMakePoint(NSMidX(box), NSMidY(box));
     CGFloat room = MAX(NSMinX(box) - NSMinX(work), NSMaxX(work) - NSMaxX(box)) - 12;
     if (room >= panel.contentMinSize.width && room < NSWidth(panel.frame))
         [panel setContentSize:NSMakeSize(room, NSHeight(root.bounds))];
@@ -1974,8 +2039,8 @@ static BOOL edit_stitch(macos_context_t *mac, NSScreen *screen, int32_t display)
     if (_busy) return;
     _busy = YES;
     [self hotkeys:NO];
-    macos_notice_detail(macos_label("Scrolling capture stopped"),
-        _started ? macos_label("You can still copy or save the captured image.") : error.localizedDescription, 4000);
+    notice_at(notice_anchor(), macos_label("Scrolling capture stopped"),
+        _started ? macos_label("You can still copy or save the captured image.") : error.localizedDescription, (notice_style){false, 4000});
     if (self != g_long) return;
     _busy = NO;
     if (_started) [self hotkeys:YES];
@@ -2115,6 +2180,12 @@ static double prefs_now_ms(void) {
     self.field.stringValue = [NSString stringWithUTF8String:snip_core_prefs_field_text()];
 }
 
+- (void)fieldNotice:(NSString *)message duration:(unsigned)ms {
+    NSRect r = [self.window convertRectToScreen:[self.field convertRect:self.field.bounds toView:nil]];
+    NSPoint at = NSMakePoint(NSMaxX(r), NSMaxY(r) + NSHeight(r) * 2);
+    notice_at(self.field ? at : NSEvent.mouseLocation, message, nil, (notice_style){false, ms});
+}
+
 - (void)setDirectory:(NSString *)path recording:(BOOL)recording {
     const char *utf8 = path.UTF8String;
     BOOL directory = NO;
@@ -2123,12 +2194,12 @@ static double prefs_now_ms(void) {
         [NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&directory] && directory;
     else if (recording) valid = NO;
     if (!valid) {
-        macos_notice(macos_label("Enter the full path of an existing folder."));
+        [self fieldNotice:macos_label("Enter the full path of an existing folder.") duration:1800];
         return;
     }
     BOOL saved = snip_core_set_output_dir(recording, utf8);
     if (saved) [self resetField];
-    macos_notice(macos_label(saved ? "Saved" : "Save failed"));
+    [self fieldNotice:macos_label(saved ? "Saved" : "Save failed") duration:saved ? 1200 : 1800];
 }
 
 - (void)applyField {
@@ -2138,7 +2209,7 @@ static double prefs_now_ms(void) {
     if (self.field.tag == SNIP_FIELD_SPACE || self.field.tag == SNIP_FIELD_VISION) {
         BOOL ok = macos_ocr_key_store((unsigned)self.field.tag, text);
         self.field.stringValue = @"";
-        macos_notice(macos_label(ok ? "Saved" : "Save failed"));
+        [self fieldNotice:macos_label(ok ? "Saved" : "Save failed") duration:1600];
         return;
     }
 #endif
@@ -2224,8 +2295,9 @@ static double prefs_now_ms(void) {
 
     snip_rect_t dirty = {0, 0, pw, ph};
     bool animating = snip_core_prefs_render(self.pixelBuf, pw, ph, (float)scale, prefs_now_ms(), pulse ? &dirty : NULL);
-    /* Upload only the active control during a ripple. A full Retina canvas
-     * would otherwise cost over 6 MiB per tick for a single checkbox. */
+    /* Reuse the patch layer for the active control or download meter.
+     * Commit the settled control before moving the patch to a new row. */
+    if (pulse && !animating && self.rippleTimer) dirty = (snip_rect_t){0, 0, pw, ph};
     int w = dirty.right - dirty.left, h = dirty.bottom - dirty.top;
     if (w > 0 && h > 0) {
         const uint32_t *pixels = self.pixelBuf + dirty.top * pw + dirty.left;
@@ -2382,14 +2454,16 @@ static double prefs_now_ms(void) {
             if (self.field && self.field.tag == snip_core_prefs_field()) {
                 BOOL ok = macos_ocr_key_store((unsigned)self.field.tag, nil);
                 self.field.stringValue = @"";
-                macos_notice(macos_label(ok ? "Saved" : "Save failed"));
+                [self fieldNotice:macos_label(ok ? "Saved" : "Save failed") duration:1600];
             }
             break;
 #endif
 #if SNIP_HAS_MCP
-        case 28:
-            macos_notice(macos_label(macos_mcp_copy_config() ? "Copied" : "Copy failed"));
+        case 28: {
+            BOOL ok = macos_mcp_copy_config();
+            notice_at(notice_anchor(), macos_label(ok ? "Copied" : "Copy failed"), nil, notice_copy(ok));
             break;
+        }
 #endif
         case 16:
             [self applyField];
@@ -2545,6 +2619,35 @@ void macos_prefs_function_key(uint32_t key, uint32_t modifiers) {
         [g_prefs_view renderFrame];
     }
 }
+
+#if SNIP_HAS_OCR || SNIP_HAS_UPDATE
+/* Sample the existing file task only while it runs. A retry replaces the
+ * old clock, and updating the meter never rescans the OCR directory. */
+void macos_download(NSURLSessionDownloadTask *task, unsigned kind, uint32_t size) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        static NSTimer *clocks[2];
+        unsigned slot = kind == SNIP_DOWNLOAD_UPDATE;
+        [clocks[slot] invalidate];
+        NSTimer *timer = [NSTimer timerWithTimeInterval:0.15 repeats:YES block:^(NSTimer *tick) {
+            int64_t received = task.countOfBytesReceived;
+            int64_t total = size ? size : task.countOfBytesExpectedToReceive;
+            uint32_t bytes = received > 0 ? MIN(received, UINT32_MAX) : 0;
+            uint32_t expected = total > 0 && total <= UINT32_MAX ? (uint32_t)total : 0;
+            if (snip_core_download_progress(kind, bytes, expected) && g_prefs_win.visible && !g_prefs_win.miniaturized)
+                [g_prefs_view renderFrame:g_prefs_view.rippleTimer == nil];
+            if (task.state == NSURLSessionTaskStateCompleted) {
+                [tick invalidate];
+                clocks[slot] = nil;
+            }
+        }];
+        clocks[slot] = timer;
+        timer.tolerance = 0.03;
+        [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+        [task resume];
+        [timer fire];
+    });
+}
+#endif
 
 void macos_preferences_refresh(void) {
     bool had_ocr = snip_core_settings().ocr_enabled;

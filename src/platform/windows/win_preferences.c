@@ -341,6 +341,17 @@ static void win_prefs_render(HWND hwnd, HDC target_dc, bool pulse) {
     }
 }
 
+/* Use the retained DIB unless a resize or normal paint is pending. */
+void win_prefs_tick(HWND hwnd, bool progress) {
+    if (!hwnd || GetUpdateRect(hwnd, NULL, FALSE)) return;
+    if (progress && (!IsWindowVisible(hwnd) || IsIconic(hwnd))) return;
+    HDC dc = GetDC(hwnd);
+    if (dc) {
+        win_prefs_render(hwnd, dc, !progress || !g_prefs.timer_running);
+        ReleaseDC(hwnd, dc);
+    }
+}
+
 static const wchar_t *prefs_title(void) {
     static win_label_t text;
     return win_label(text, WL_SNIPLITE_PREFERENCES);
@@ -428,12 +439,7 @@ static LRESULT CALLBACK prefs_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARA
         }
         case WM_TIMER:
             if (wparam == PREFS_RIPPLE_TIMER_ID) {
-                if (!g_prefs.timer_running || GetUpdateRect(hwnd, NULL, FALSE)) return 0;
-                HDC dc = GetDC(hwnd);
-                if (dc) {
-                    win_prefs_render(hwnd, dc, true);
-                    ReleaseDC(hwnd, dc);
-                }
+                if (g_prefs.timer_running) win_prefs_tick(hwnd, false);
                 return 0;
             }
             break;

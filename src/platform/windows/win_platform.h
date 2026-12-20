@@ -52,6 +52,7 @@ uint32_t win_system_language(void);
 
 #define BAND_HEIGHT 64
 #define WM_OCR_INSTALLED (WM_APP + 41)
+#define WM_DOWNLOAD_PROGRESS (WM_APP + 42) /* One message per SNIP_DOWNLOAD_* kind. */
 #define WM_OCR_READY (WM_APP + 12)
 #define WM_UPDATE_READY (WM_APP + 14)
 
@@ -237,6 +238,7 @@ void win_list_fonts(void (*add)(void *, const char *), void *user);
 /* Preferences window (win_preferences.c). */
 void win_settings_show(void *ctx);
 bool win_prefs_active(void);
+void win_prefs_tick(HWND hwnd, bool progress);
 
 /* Clipboard, file saving, Pin windows, OCR results and scrolling capture (win_io.c). */
 bool win_clipboard_open(HWND owner);
@@ -290,7 +292,7 @@ bool win_ocr_recognize_async(void *ctx,
 void win_ocr_complete(win_context_t *win);
 bool win_ocr_packed(void);
 bool win_ocr_installed(void);
-bool win_ocr_download(BYTE *data, DWORD max, DWORD *size);
+bool win_ocr_download(HWND owner, bool base, BYTE *data, DWORD max, DWORD *size);
 void win_ocr_manage(win_context_t *win, bool install);
 void win_ocr_refresh(win_context_t *win);
 void win_ocr_prepare(win_context_t *win);
@@ -299,7 +301,7 @@ int win_ocr_child(const char *handle);
 typedef void (__cdecl *win_ocr_line_t)(void *, int, int, int, int, const char *, int);
 bool win_ocr_key_store(unsigned field, const WCHAR *value);
 bool win_ocr_png(const uint32_t *pixels, int w, int h, BYTE *out, DWORD *capacity);
-bool win_ocr_model_download(unsigned model, BYTE *data, DWORD max, DWORD *size);
+bool win_ocr_model_download(HWND owner, unsigned model, BYTE *data, DWORD max, DWORD *size);
 bool win_ocr_model_ready(unsigned model);
 bool win_ocr_offline(unsigned model, const uint32_t *pixels, int width, int height, win_ocr_line_t emit, void *ctx);
 bool win_long_capture_start(void *ctx, int32_t display_index, snip_rect_t region);

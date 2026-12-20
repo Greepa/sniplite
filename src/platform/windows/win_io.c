@@ -19,6 +19,7 @@
 #include <wincodec.h>
 #include <uxtheme.h>
 #include "../recall.h"
+#include "../notice.h"
 
 /* Local COM GUID copies so we avoid static uuid/windowscodecs linkage bloat. */
 static const GUID kClsidWicFactory = {
@@ -122,7 +123,7 @@ bool win_clipboard_write_image(void *ctx, const uint32_t *px, int32_t w, int32_t
     bool ok = publish_image(ctx, clipboard_dib(px, w, h, stride), NULL, 0);
     if (!ok && snip_core_is_capturing()) {
         win_label_t text;
-        win_notice(win_label(text, WL_COPY_FAILED), 1400);
+        win_notice(win_label(text, WL_COPY_FAILED), NOTICE_IMAGE_ERROR_MS);
     }
     return ok;
 }
@@ -134,11 +135,10 @@ static POINT ocr_anchor;
 static bool notice_blocks_strip;
 static bool place_long_notice(POINT *at, RECT work, int w, int h, int gap);
 static HFONT notice_font, detail_font;
-static WCHAR notice_detail[512];
+static WCHAR notice_detail[NOTICE_UNITS];
 static RECT notice_title, notice_body;
 static UINT notice_trim;
 static DWORD notice_start, notice_stay;
-enum { NOTICE_IN = 112, NOTICE_OUT = 192, NOTICE_ALPHA = 235 };
 
 /* Animate the compositor's constant alpha. Keep the text rasterized once
  * and sleep through the hold, including an open-ended OCR progress notice. */
@@ -184,18 +184,18 @@ static LRESULT CALLBACK notice_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         HDC dc = BeginPaint(hwnd, &ps);
         RECT r;
         GetClientRect(hwnd, &r);
-        SetDCBrushColor(dc, RGB(32,32,32));
+        SetDCBrushColor(dc, RGB(NOTICE_BG, NOTICE_BG, NOTICE_BG));
         FillRect(dc, &r, GetStockObject(DC_BRUSH));
         SelectObject(dc, notice_font);
-        SetTextColor(dc, RGB(255,255,255));
+        SetTextColor(dc, RGB(NOTICE_FG, NOTICE_FG, NOTICE_FG));
         SetBkMode(dc, TRANSPARENT);
-        wchar_t text[512];
+        wchar_t text[NOTICE_UNITS];
         int n = GetWindowTextW(hwnd, text, ARRAYSIZE(text));
         UINT flags = DT_CENTER | DT_NOPREFIX | DT_SINGLELINE;
         DrawTextW(dc, text, n, &notice_title, flags | DT_END_ELLIPSIS);
         if (notice_detail[0]) {
             SelectObject(dc, detail_font);
-            SetTextColor(dc, RGB(176,176,176));
+            SetTextColor(dc, RGB(NOTICE_MUTED, NOTICE_MUTED, NOTICE_MUTED));
             DrawTextW(dc, notice_detail, -1, &notice_body, flags | notice_trim);
         }
         EndPaint(hwnd, &ps);
@@ -231,7 +231,7 @@ static HFONT notice_face(int height, int dpi, const WCHAR *text) {
                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, win_text_face(text, lstrlenW(text)));
 }
 
-static void show_notice(POINT pt, const WCHAR *text, const WCHAR *detail, bool corner, UINT duration_ms) {
+static void show_notice(POINT pt, const WCHAR *text, const WCHAR *detail, notice_style style) {
     if (notice) DestroyWindow(notice);
     if (!text || !*text) return;
     MONITORINFO mi = {.cbSize = sizeof(mi)};
@@ -251,8 +251,7 @@ static void show_notice(POINT pt, const WCHAR *text, const WCHAR *detail, bool c
     /* Keep recording toasts capturable: DXGI turns WDA-excluded windows
      * into opaque black rectangles on Windows 10. */
     int dpi = GetDpiForWindow(notice);
-    int pad = MulDiv(16, dpi, 96);
-    notice_font = notice_face(13, dpi, text);
+    notice_font = notice_face(NOTICE_TITLE, dpi, text);
     HDC dc = GetDC(notice);
     HGDIOBJ old = SelectObject(dc, notice_font);
     SIZE sz = {0}, body = {0};
@@ -260,30 +259,27 @@ static void show_notice(POINT pt, const WCHAR *text, const WCHAR *detail, bool c
     if (detail && *detail) {
         lstrcpynW(notice_detail, detail, ARRAYSIZE(notice_detail));
         for (WCHAR *p = notice_detail; *p; ++p) if (*p < L' ') *p = L' ';
-        detail_font = notice_face(11, dpi, notice_detail);
+        detail_font = notice_face(NOTICE_DETAIL, dpi, notice_detail);
         SelectObject(dc, detail_font);
         GetTextExtentPoint32W(dc, notice_detail, lstrlenW(notice_detail), &body);
-        notice_trim = corner ? DT_PATH_ELLIPSIS : DT_END_ELLIPSIS;
+        notice_trim = style.corner ? DT_PATH_ELLIPSIS : DT_END_ELLIPSIS;
     }
     SelectObject(dc, old);
     ReleaseDC(notice, dc);
     RECT r = mi.rcWork;
-    int limit = MulDiv(360, dpi, 96);
-    int w = min(min(max(sz.cx, body.cx), limit) + 2 * pad, r.right - r.left);
-    int gap = body.cy ? MulDiv(3, dpi, 96) : 0;
-    int h = sz.cy + body.cy + gap + pad;
+    notice_box box = notice_layout((snip_rect_t){r.left, r.top, r.right, r.bottom},
+        (snip_point_t){pt.x, pt.y}, dpi, (snip_size_t){sz.cx, sz.cy}, (snip_size_t){body.cx, body.cy}, style.corner);
+    int w = box.w, h = box.h, pad = box.pad;
     notice_title = (RECT){pad / 2, pad / 2, w - pad / 2, h};
     notice_body = notice_title;
-    notice_body.top += sz.cy + gap;
-    int x = corner ? r.right - w - pad : pt.x - w / 2;
-    int y = corner ? r.bottom - h - pad : pt.y - h / 2;
+    notice_body.top = box.body_top;
     SetWindowRgn(notice, CreateRoundRectRgn(0, 0, w + 1, h + 1, pad, pad), FALSE);
-    POINT at = { max(r.left, min(x, r.right-w)), max(r.top, min(y, r.bottom-h)) };
+    POINT at = {box.x, box.y};
     notice_blocks_strip = win_long_active() && !place_long_notice(&at, r, w, h, pad / 2) &&
                           !win_exclude_from_capture(notice);
     SetWindowPos(notice, HWND_TOPMOST, at.x, at.y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     notice_start = GetTickCount();
-    notice_stay = duration_ms;
+    notice_stay = style.ms;
     if (!SetTimer(notice, 1, 16, NULL)) DestroyWindow(notice);
 }
 
@@ -296,12 +292,12 @@ bool win_notice_pending(void) {
 #if SNIP_HAS_MCP
 void win_mcp_notice(const WCHAR *caller) {
     win_label_t title;
-    show_notice(capture_anchor(), win_label(title, WL_MCP_REQUEST), caller, true, 2200);
+    show_notice(capture_anchor(), win_label(title, WL_MCP_REQUEST), caller, notice_mcp());
 }
 #endif
 
 void win_notice_at(POINT at, const WCHAR *text, UINT duration_ms) {
-    show_notice(at, text, NULL, false, duration_ms);
+    show_notice(at, text, NULL, (notice_style){false, duration_ms});
 }
 
 void win_notice(const WCHAR *text, UINT duration_ms) {
@@ -313,12 +309,12 @@ void win_ocr_notice(const WCHAR *text, UINT duration_ms) {
 }
 
 void win_notice_recorded(const WCHAR *title, const WCHAR *path, const RECT *work, bool audio_warning) {
-    show_notice((POINT){work->left, work->top}, title, path, true, audio_warning ? 6500 : 3000);
+    show_notice((POINT){work->left, work->top}, title, path, notice_record(audio_warning));
 }
 
 static void notice_saved(unsigned title, const WCHAR *path) {
     win_label_t text;
-    show_notice(capture_anchor(), win_label(text, title), path, true, path ? 2000 : 4000);
+    show_notice(capture_anchor(), win_label(text, title), path, notice_save(path != NULL));
 }
 
 /* Take the short preview before ownership of the movable block
@@ -337,7 +333,7 @@ static bool publish_text(HWND hwnd, HGLOBAL mem, const WCHAR *buf, const POINT *
     if (at) {
         win_label_t title;
         show_notice(*at, win_label(title, ok ? WL_COPIED : WL_COPY_FAILED),
-                    ok ? preview : NULL, false, ok ? 1500 : 3000);
+                    ok ? preview : NULL, notice_copy(ok));
     }
     return ok;
 }
@@ -817,7 +813,7 @@ static bool draw_pin(win_pin_data_t *p, HDC dst, RECT r, bool coarse) {
         FrameRect(dst, &r, brush);
     }
     if (*p->badge) {
-        int pad = MulDiv(6, GetDpiForWindow(p->hwnd), 96);
+        int pad = MulDiv(NOTICE_BADGE_PAD, GetDpiForWindow(p->hwnd), 96);
         if (!p->badge_font)
             p->badge_font = CreateFontW(-2 * pad, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET,
                                         0, 0, ANTIALIASED_QUALITY, DEFAULT_PITCH, win_ui_face());
@@ -827,10 +823,10 @@ static bool draw_pin(win_pin_data_t *p, HDC dst, RECT r, bool coarse) {
         RECT label = {max(0, r.left), max(0, r.top), 0, 0};
         label.right = min(r.right, label.left + sz.cx + pad * 2);
         label.bottom = min(r.bottom, label.top + sz.cy + pad);
-        SetDCBrushColor(dst, RGB(32, 32, 32));
+        SetDCBrushColor(dst, RGB(NOTICE_BG, NOTICE_BG, NOTICE_BG));
         FillRect(dst, &label, brush);
         SetBkMode(dst, TRANSPARENT);
-        SetTextColor(dst, RGB(255, 255, 255));
+        SetTextColor(dst, RGB(NOTICE_FG, NOTICE_FG, NOTICE_FG));
         DrawTextW(dst, p->badge, -1, &label, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         if (old) SelectObject(dst, old);
     }
@@ -993,7 +989,7 @@ static void move_pin(win_pin_data_t *p, int x, int y, bool final) {
 
 static void pin_status(win_pin_data_t *p, const wchar_t *text) {
     lstrcpynW(p->badge, text, ARRAYSIZE(p->badge));
-    SetTimer(p->hwnd, PIN_BADGE, 900, NULL);
+    SetTimer(p->hwnd, PIN_BADGE, NOTICE_BADGE_MS, NULL);
     present_pin(p, p->bounds, p->coarse);
 }
 
@@ -1008,7 +1004,7 @@ static void zoom_pin(win_pin_data_t *p, float z, POINT anchor, int steps) {
     int x = anchor.x - MulDiv(anchor.x - old.left, w, old.right - old.left);
     int y = anchor.y - MulDiv(anchor.y - old.top, h, old.bottom - old.top);
     wsprintfW(p->badge, L"%d%%", (int)(z * 100 + 0.5f));
-    SetTimer(p->hwnd, PIN_BADGE, 900, NULL);
+    SetTimer(p->hwnd, PIN_BADGE, NOTICE_BADGE_MS, NULL);
     RECT bounds = {x, y, x + w, y + h};
     if (z == 1 || p->dragging) keep_pin_visible(&bounds);
     if (!present_pin(p, bounds, w < p->image.w)) return;

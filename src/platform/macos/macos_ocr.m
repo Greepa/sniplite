@@ -253,7 +253,7 @@ static void fetch_model(unsigned model, BOOL fallback) {
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url]
         cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:60];
     [request setValue:@"sniplite" forHTTPHeaderField:@"User-Agent"];
-    [[NSURLSession.sharedSession downloadTaskWithRequest:request completionHandler:
+    NSURLSessionDownloadTask *task = [NSURLSession.sharedSession downloadTaskWithRequest:request completionHandler:
         ^(NSURL *file, NSURLResponse *response, NSError *error) {
             if (error || !file || ![response isKindOfClass:NSHTTPURLResponse.class] ||
                 [(NSHTTPURLResponse *)response statusCode] != 200 || ![response.URL.scheme isEqualToString:@"https"]) {
@@ -266,7 +266,9 @@ static void fetch_model(unsigned model, BOOL fallback) {
                 if (ok && !model && last_model) fetch_model(last_model, NO);
                 else finish_change(ok);
             });
-        }] resume];
+        }];
+    unsigned kind = !model && last_model ? SNIP_DOWNLOAD_BASE : SNIP_DOWNLOAD_OCR;
+    macos_download(task, kind, model ? (uint32_t)extra_models[model - 1].size : 0);
 }
 
 void macos_ocr_change(BOOL install) {

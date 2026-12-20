@@ -177,12 +177,13 @@ static void download(macos_context_t *mac, NSString *tag) {
         if (!size) return finish(SNIP_UPDATE_INVALID, nil);
         NSData *digest = [NSData dataWithBytes:sha length:sizeof(sha)];
         NSString *url = [NSString stringWithFormat:REPO @"/releases/download/%@/" @ASSET, tag];
-        [[session downloadTaskWithRequest:request(url) completionHandler:^(NSURL *file, NSURLResponse *res, NSError *err) {
+        NSURLSessionDownloadTask *task = [session downloadTaskWithRequest:request(url) completionHandler:^(NSURL *file, NSURLResponse *res, NSError *err) {
             if (err || !file || [(NSHTTPURLResponse *)res statusCode] != 200 || ![res.URL.scheme isEqualToString:@"https"])
                 return finish(SNIP_UPDATE_NETWORK, nil);
             if (!matches(file, size, digest)) return finish(SNIP_UPDATE_INVALID, nil);
             install(mac, file, tag);
-        }] resume];
+        }];
+        macos_download(task, SNIP_DOWNLOAD_UPDATE, size);
     }] resume];
 }
 

@@ -251,7 +251,7 @@ bool win_ocr_offline(unsigned model, const uint32_t *px, int w, int h, win_ocr_l
 }
 
 /* Never overwrite unrelated files in an existing OCR directory. */
-static bool install_extra(unsigned model, const wchar_t *dir) {
+static bool install_extra(HWND owner, unsigned model, const wchar_t *dir) {
     wchar_t path[MAX_PATH], temp[MAX_PATH];
     if (!extra_path(model, dir, path)) return false;
     const ocr_file_t *part = &languages[model - 1];
@@ -263,7 +263,7 @@ static bool install_extra(unsigned model, const wchar_t *dir) {
     DWORD size = 0;
     HANDLE lock = INVALID_HANDLE_VALUE;
     bool ok = false;
-    if (data && win_ocr_model_download(model, data, part->size, &size) &&
+    if (data && win_ocr_model_download(owner, model, data, part->size, &size) &&
         size == part->size && verified(data, size, part->digest) && lock_dir(dir, &lock)) {
         wsprintfW(temp, L"%s\\model.%08x.tmp", dir, GetCurrentProcessId());
         HANDLE f = CreateFileW(temp, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -301,11 +301,11 @@ static void CALLBACK install_module(PTP_CALLBACK_INSTANCE instance, void *ctx) {
             if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
         } else {
             BYTE *data = malloc(max);
-            ok = data && win_ocr_download(data, max, &size) && unpack(data, size, dir);
+            ok = data && win_ocr_download((HWND)ctx, installing_model != 0, data, max, &size) && unpack(data, size, dir);
             free(data);
         }
     }
-    if (ok && installing_model) ok = install_extra(installing_model, dir);
+    if (ok && installing_model) ok = install_extra((HWND)ctx, installing_model, dir);
     InterlockedExchange(&completion, ok ? 1 : 3);
     PostMessageW((HWND)ctx, WM_OCR_INSTALLED, 0, 0);
 }

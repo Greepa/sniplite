@@ -87,9 +87,9 @@ bool macos_copy_cgimage(CGImageRef img, NSPasteboard *pb) {
 bool macos_clipboard_write_image(void *ctx, const uint32_t *px, int32_t w, int32_t h, int32_t stride) {
     (void)ctx;
     CGImageRef img = for_encoding(px, w, h, stride);
-    if (!img) return false;
-    bool ok = macos_copy_cgimage(img, NSPasteboard.generalPasteboard);
-    CGImageRelease(img);
+    bool ok = img && macos_copy_cgimage(img, NSPasteboard.generalPasteboard);
+    if (img) CGImageRelease(img);
+    if (!ok && snip_core_is_capturing()) macos_image_error(macos_label("Copy failed"));
     return ok;
 }
 

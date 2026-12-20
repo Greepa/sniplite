@@ -927,6 +927,19 @@ pub export fn snip_core_stitch_cancel() callconv(.c) void {
     }
 }
 
+// A model may need the base OCR runtime first. Keep the two stages
+// distinct and never use the capacity of a network buffer as the total.
+pub export fn snip_core_download_progress(kind: u32, received: u32, total: u32) callconv(.c) bool {
+    const s = &(core_state orelse return false);
+    const prefs = &s.prefs;
+    if (kind == 2) {
+        if (prefs.update.status != .downloading) return false;
+        return prefs.update_progress.set(received, total, false) and prefs.active_page == 8;
+    }
+    if (kind > 1 or prefs.ocr_state != 2) return false;
+    return prefs.ocr_progress.set(received, total, kind == 1) and prefs.active_page == 5;
+}
+
 // Switch active page in the shared custom-drawn Preferences UI.
 pub export fn snip_core_prefs_set_page(page_index: u32) callconv(.c) void {
     const state = &(core_state orelse return);
@@ -1176,7 +1189,9 @@ const update_exports = struct {
 
     pub export fn snip_update_begin(install: bool, tag: *[24]u8) callconv(.c) bool {
         const s = &(core_state orelse return false);
-        return s.prefs.update.begin(install, tag);
+        if (!s.prefs.update.begin(install, tag)) return false;
+        s.prefs.update_progress = .{};
+        return true;
     }
 
     pub export fn snip_update_end(result: update.Status, url: ?[*:0]const u8) callconv(.c) update.Status {
@@ -1234,6 +1249,7 @@ const ocr_exports = struct {
 
     pub export fn snip_core_ocr_state(status: c_int) callconv(.c) void {
         const state = &(core_state orelse return);
+        if (status != 2) state.prefs.ocr_progress = .{};
         state.prefs.ocr_state = status;
         state.session.set_ocr_installed(status == 1 or status == 4);
     }

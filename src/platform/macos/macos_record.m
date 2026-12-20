@@ -639,7 +639,7 @@ static NSPanel *auxiliary_panel(NSInteger level) {
                     // A transient notice disappears as soon as we reply to AppKit.
                     title = summary;
                     detail = path;
-                } else macos_notice_detail(summary, path, _bar.missing_audio ? 6500 : 3000);
+                } else macos_record_notice(_screen, summary, path, _bar.missing_audio);
                 break;
             }
             if (![error.domain isEqualToString:NSCocoaErrorDomain] || error.code != NSFileWriteFileExistsError) break;
