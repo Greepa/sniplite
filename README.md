@@ -8,7 +8,7 @@
 
 [![English](https://img.shields.io/badge/English-1677e5?style=flat-square)](README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](docs/README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](docs/README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](docs/README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](docs/README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](docs/README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](docs/README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](docs/README.es.md)
 
-[![version](https://img.shields.io/github/v/tag/MrTangLuyao/sniplite?sort=date&label=version&style=flat-square&color=1677e5)](https://github.com/MrTangLuyao/sniplite/releases) [![system](https://img.shields.io/badge/system-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#download) [![license](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
+[![version](https://img.shields.io/github/v/tag/Greepa/sniplite?sort=date&label=version&style=flat-square&color=1677e5)](https://github.com/Greepa/sniplite/releases) [![system](https://img.shields.io/badge/system-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#download) [![license](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
 <a href="https://trendshift.io/repositories/360581" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/360581/weekly?language=Assembly" alt="Trendshift — Assembly repository of the week" width="250" height="55"></a>
 <a href="https://trendshift.io/repositories/360581" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/360581/daily?language=Assembly" alt="Trendshift — Assembly repository of the day" width="250" height="55"></a>
@@ -23,23 +23,53 @@
 
 </div>
 
+## What it is
+
+sniplite is a screenshot and pin tool for Windows. Press `F1`, drag out an area, mark it up and send it away — or pin it so it floats above other windows while you work. It stays out of the way in the tray, costs about 11 MB of idle memory, and the whole binary is under 500 KiB with no extra runtimes.
+
+This branch drops two modules from upstream sniplite — screen recording and OCR — and keeps the rest: capture, annotation, pins, long screenshots, color picking and the command line.
+
 ## Features
 
-- **Fast**: Tuned for modern x86_64 CPUs and modern Windows, making full use of both
-- **Light**: Always targets under 500 KiB for the core binary — zero extra runtimes
-- **Pin**: Pin screenshots or text on top of any window, zoom with the scroll wheel
-- **Annotate**: Arrows, shapes, text, mosaic, spotlight, magnifier, color picker
-- **Edit**: Re-edit existing annotations and reorder layers
-- **Long screenshot**: Auto-scrolls and stitches pages on the fly
-- **Clean**: Free, open source, no ads, no telemetry
-- **Multilingual**: 8 built-in languages, follows Windows by default
+**Capture**
+
+- Area, window or single control: the window or control under the cursor is detected for you
+- Full screen, multiple monitors, mixed DPI scaling and HDR
+- Magnifier with live pixel position and color while selecting
+- Press `R` to restore the last selection, `Page Up` to reopen capture history
+- Auto-copy on double click, optional quick save of the last selection
+
+**Annotate**
+
+- Rectangle, ellipse, line, arrow, pen, marker, mosaic, text, number, spotlight, magnifier and color picker
+- Re-edit annotations you already placed, change their layer order, undo and redo
+- Hold `Shift` to straighten a line or arrow, drag its hollow handle to bend it
+
+**Pin**
+
+- Pin a screenshot or clipboard text above any window, zoom with the scroll wheel, `Ctrl` + wheel for opacity
+- Move a selected pin with the arrow keys, one pixel per press
+- `Shift` + double-click toggles its thumbnail, `Esc` removes it
+- Right-click for copy, save, edit, reset, restore, last, text, thumbnail and hide/show all
+
+**Long screenshot**: scroll the page and it is stitched into one image as you go
+
+**Color picker**: pick any pixel on screen, live preview, HEX or RGB output
+
+**History**: `Page Up` / `Page Down` browse past captures; kept in memory by default, saving on exit is optional
+
+**Scriptable**: a full command line for headless capture, pins, drawing and export — plus a local MCP server for AI clients
+
+**Clean and small**: one binary, no runtime, no ads, no telemetry
+
+**Multilingual**: 8 built-in languages, follows Windows by default
 
 > [!IMPORTANT]
 > Many interactions in this project are borrowed from Snipaste — its UX is simply too good. Huge respect to the Snipaste developer.
 
 ## Download
 
-Grab the installer or portable build from [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
+Grab the installer or portable build from [Releases](https://github.com/Greepa/sniplite/releases/latest).
 
 | Windows package | MCP | Updates |
 | --- | --- | --- |

@@ -8,7 +8,7 @@
 
 [![English](https://img.shields.io/badge/English-eaeef2?style=flat-square)](../README.md) [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-1677e5?style=flat-square)](README.zh-CN.md) [![繁體中文](https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-eaeef2?style=flat-square)](README.zh-TW.md) [![日本語](https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-eaeef2?style=flat-square)](README.ja.md) [![한국어](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-eaeef2?style=flat-square)](README.ko.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-eaeef2?style=flat-square)](README.fr.md) [![Deutsch](https://img.shields.io/badge/Deutsch-eaeef2?style=flat-square)](README.de.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-eaeef2?style=flat-square)](README.es.md)
 
-[![版本](https://img.shields.io/github/v/tag/MrTangLuyao/sniplite?sort=date&label=%E7%89%88%E6%9C%AC&style=flat-square&color=1677e5)](https://github.com/MrTangLuyao/sniplite/releases) [![系统](https://img.shields.io/badge/%E7%B3%BB%E7%BB%9F-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#下载) [![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-3b82f6?style=flat-square)](../LICENSE)
+[![版本](https://img.shields.io/github/v/tag/Greepa/sniplite?sort=date&label=%E7%89%88%E6%9C%AC&style=flat-square&color=1677e5)](https://github.com/Greepa/sniplite/releases) [![系统](https://img.shields.io/badge/%E7%B3%BB%E7%BB%9F-Windows%2010%20%2F%2011-3b82f6?style=flat-square)](#下载) [![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-3b82f6?style=flat-square)](../LICENSE)
 
 <a href="https://trendshift.io/repositories/360581" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/360581/weekly?language=Assembly" alt="Trendshift — Assembly 周榜" width="250" height="55"></a>
 <a href="https://trendshift.io/repositories/360581" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/360581/daily?language=Assembly" alt="Trendshift — Assembly 日榜" width="250" height="55"></a>
@@ -23,16 +23,46 @@
 
 </div>
 
-## 特色
+## 这个项目是什么
 
-- **快**：专为现代 x86_64 架构 与 现代Windows 优化 充分利用其特性
-- **轻**：始终以本体低于 500Kib 为目标，无需额外运行库
-- **贴图**：支持截图和文字可钉在屏幕最上层及滚轮缩放
-- **标注**：箭头、图形、文字、马赛克、聚光灯、放大镜、取色
-- **编辑**：支持修改编辑已添加的批注与调整层级
-- **长图**：自动滚动页面，边滚边拼接
-- **纯净**：开源免费，无广告，不收集任何数据
-- **多语言**：内置 8 种语言，默认跟随系统
+sniplite 是一个 Windows 上的截图与贴图工具。按 `F1` 框选一块区域，标注完直接复制或保存；也可以把截图钉在屏幕最上层，边做事边对照。平时安静地待在托盘里，空闲内存约 11 MB，本体不到 500 KiB，不需要任何额外运行库。
+
+本分支在上游 sniplite 的基础上移除了录屏与 OCR 两个模块，其余功能全部保留：截图、标注、贴图、长截图、取色和命令行。
+
+## 功能
+
+**截图**
+
+- 框选区域、窗口或单个控件：鼠标下的窗口与控件会被自动识别
+- 全屏、多显示器、不同缩放比的高分屏与 HDR
+- 框选时带放大镜，实时显示像素位置与颜色
+- 按 `R` 恢复上次选区，按 `PgUp` 打开截图历史
+- 双击自动复制，可选快速保存上次选区
+
+**标注**
+
+- 矩形、椭圆、直线、箭头、画笔、荧光笔、马赛克、文字、序号、聚光灯、放大镜、取色
+- 已添加的批注可以再次修改、调整层级，支持撤销重做
+- 按住 `Shift` 把直线或箭头拉直，拖动空心圆调整弧度
+
+**贴图**
+
+- 把截图或剪贴板文字钉在任意窗口之上，滚轮缩放，`Ctrl` + 滚轮调透明度
+- 选中贴图后用方向键逐像素微调
+- `Shift` + 双击切换缩略图，按 `Esc` 删除选中的贴图
+- 右键可复制、保存、编辑、重置、恢复、上一张、文字、缩略图、隐藏/显示全部
+
+**长截图**：滚动页面时边滚边拼接成一张长图
+
+**取色器**：拾取屏幕上任意像素，实时预览，输出 HEX 或 RGB
+
+**历史**：`PgUp` / `PgDn` 翻看历史截图，默认只存在内存里，可在首选项开启退出时保存
+
+**可脚本化**：完整的命令行支持无界面截图、贴图、绘图与导出，并提供本地 MCP 服务供 AI 客户端调用
+
+**纯净轻量**：单个可执行文件，无运行库依赖，无广告、不收集数据
+
+**多语言**：内置 8 种语言，默认跟随系统
 
 > [!IMPORTANT]
 > 本项目的很多交互借鉴了 Snipaste 这款软件，其交互逻辑过于完美，向 Snipaste 开发者表示致敬。
@@ -41,7 +71,7 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) 下载安装版或便携版。
+前往 [Releases](https://github.com/Greepa/sniplite/releases/latest) 下载安装版或便携版。
 
 | Windows 版本 | MCP | 自动更新 |
 | --- | --- | --- |
