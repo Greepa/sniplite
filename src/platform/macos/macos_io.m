@@ -565,7 +565,6 @@ static bool open_recent(macos_context_t *mac, unsigned index);
 - (void)mouseDown:(NSEvent *)event {
     if (event.clickCount == 2) {
         if (event.modifierFlags & NSEventModifierFlagShift) [self toggleThumbnail];
-        else [self closePin];
         return;
     }
     [self makeKeyWindow];

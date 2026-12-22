@@ -1419,7 +1419,6 @@ static LRESULT CALLBACK pin_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         case WM_CAPTURECHANGED: p->dragging = false; return 0;
         case WM_LBUTTONDBLCLK:
             if (wp & MK_SHIFT) toggle_thumbnail(p);
-            else DestroyWindow(hwnd);
             return 0;
         case WM_MOUSEWHEEL: {
             int opacity = (LOWORD(wp) & MK_CONTROL) != 0;
