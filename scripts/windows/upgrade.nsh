@@ -200,9 +200,6 @@ parentExited:
         StrCmp $0 1 +3
         SetErrorLevel 1
         Quit
-        ${If} $GetOCR == 1
-            Exec '"$INSTDIR\${MAIN}" settings ocr-install'
-        ${EndIf}
         SetErrorLevel 0
         Quit
     !endif
@@ -240,7 +237,7 @@ FunctionEnd
 
 ; The old CLI waits for setup while its executable is still mapped. Only
 ; request a normal exit from the registered daemon, and never discard work
-; in its visible windows (pins, an active selection or OCR panel).
+; in its visible windows (pins or an active selection).
 !macro ClosePrevious prefix
 Function ${prefix}ClosePrevious
     ${If} $Original == 1

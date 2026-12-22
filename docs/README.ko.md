@@ -19,8 +19,6 @@
 <br>
 <img src="../pics/demo-select.png" alt="캡처 전에 마우스 아래의 창과 컨트롤을 자동으로 찾아 주고, 돋보기로 픽셀과 색을 확인할 수 있습니다" width="32.5%"> <img src="../pics/demo-pin.png" alt="스크린샷이나 텍스트를 모든 창 위에 고정하고 휠로 확대/축소합니다" width="32.5%">
 <br>
-<img src="../pics/demo-ocr.png" alt="선택한 영역의 글자를 읽습니다. 표는 열을 유지합니다" width="66%">
-<br>
 <img src="../pics/demo-long.png" alt="페이지를 스크롤하면 하나의 긴 스크린샷으로 이어집니다" width="66%">
 
 </div>
@@ -32,7 +30,6 @@
 - **핀 고정**: 캡처나 텍스트를 항상 위에 고정, 휠로 확대/축소
 - **주석**: 화살표, 도형, 텍스트, 모자이크, 스포트라이트, 돋보기, 스포이드
 - **편집**: 그려 둔 주석 재편집 및 레이어 순서 조정
-- **OCR**: 오프라인 텍스트·표 바로 인식 (선택)
 - **긴 캡처**: 자동 스크롤하며 실시간으로 이어 붙이기
 - **깔끔함**: 무료 오픈소스, 광고 없음, 데이터 수집 없음
 - **다국어**: 8개 언어 내장, 기본값은 시스템 언어 따름
@@ -44,11 +41,11 @@
 
 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest)에서 설치형 또는 포터블 버전을 받으세요.
 
-| Windows 패키지 | OCR | MCP | 자동 업데이트 |
-| --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | 필요 시 다운로드 | 있음 | 있음 |
-| `sniplite_<버전>_portable_full.exe` | Tiny 포함 | 있음 | 없음 |
-| `sniplite_<버전>_portable_standard.exe` | 없음 | 없음 | 없음 |
+| Windows 패키지 | MCP | 자동 업데이트 |
+| --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | 있음 | 있음 |
+| `sniplite_<버전>_portable_full.exe` | 있음 | 없음 |
+| `sniplite_<버전>_portable_standard.exe` | 없음 | 없음 |
 
 ## 호환성
 
@@ -64,7 +61,6 @@
 | `F1` | 캡처 시작 |
 | `F3` | 핀 고정 (클립보드 이미지·텍스트) |
 | `Shift+F3` | 모든 핀 숨기기 / 표시 |
-| `F4` | 캡처 후 OCR (OCR 모듈 필요) |
 | `Enter` | 복사 |
 | `Ctrl+S` | 저장 |
 | `Ctrl+T` / `가운데 클릭` | 바로 핀 고정 |
@@ -87,8 +83,7 @@
 | `sniplite capture --wait --once` | 끝날 때까지 대기, 미실행 상태였다면 그대로 종료 |
 | `sniplite pin [이미지]` | 이미지 고정 (생략 시 클립보드) |
 | `sniplite pick` | 스포이드 열기 |
-| `sniplite ocr [--copy]` | 영역 선택 후 OCR (`--copy`로 바로 복사) |
-| `sniplite settings [페이지]` | 설정 열기 (`ocr`, `hotkeys` 등 지정 가능) |
+| `sniplite settings [페이지]` | 설정 열기 (`hotkeys`, `update` 등 지정 가능) |
 | `sniplite update [--install]` | 업데이트 확인 (`--install`로 자동 설치) |
 | `sniplite status` / `quit` / `version` | 상태 / 종료 / 버전 |
 
@@ -119,7 +114,4 @@
 
 [MIT](../LICENSE) 라이선스로 공개되어 있습니다.
 
-본체는 Windows 시스템 라이브러리만 사용합니다. 선택 설치하는 오프라인 OCR 모듈에는 다음 서드파티 구성 요소가 포함됩니다:
-
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime)(MIT) 및 [VC++ 런타임](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 모델(Apache 2.0), ONNX 변환은 [RapidOCR](https://github.com/RapidAI/RapidOCR) 출처
+본체는 Windows 시스템 라이브러리만 사용합니다.

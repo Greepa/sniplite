@@ -23,14 +23,13 @@ const ui_style = @import("../theme.zig");
 const Rect = types.Rect;
 const NavGlyph = glyphs.NavGlyph;
 
-// Catalog ids are row numbers, not page numbers. Page 3 no longer exists.
+// Catalog ids are row numbers, not page numbers. Pages 3 and 5 no longer exist.
 fn page_label(page: usize) i18n.StringId {
     return switch (page) {
         0 => .page_general,
         1 => .page_capture,
         2 => .page_pin,
         4 => .page_picker,
-        5 => .page_ocr,
         6 => .page_hotkeys,
         7 => .page_permissions,
         8 => .page_update,
@@ -38,7 +37,7 @@ fn page_label(page: usize) i18n.StringId {
         else => .page_general,
     };
 }
-const ocr_models = [_][]const u8{ "PP-OCRv6 Tiny", "PP-OCRv6 Small", "PP-OCRv5 Korean", if (builtin.os.tag == .macos) "Apple Vision" else "Windows OCR", "Umi-OCR", "OCR.space", "Google Cloud Vision" };
+
 
 pub const RIPPLE_MS: f64 = 320.0;
 
@@ -53,15 +52,10 @@ pub const HostAction = enum(u32) {
     choose_config_dir = 11,
     install_update = 12,
     manual_update = 13,
-    install_ocr = 14,
-    remove_ocr = 15,
     apply_field = 16,
     reset_field = 17,
     mcp_copy_config = 28,
     clear_history = 29,
-    ocr_space_key = 30,
-    ocr_vision_key = 31,
-    clear_ocr_key = 32,
 };
 
 // Quantize before requesting a repaint. The status text remains visible
@@ -116,7 +110,7 @@ const WidgetId = enum(u16) {
     nav_capture = 11,
     nav_pin = 12,
     nav_picker = 14,
-    nav_ocr = 15,
+    nav_reserved = 15,
     nav_hotkeys = 16,
     nav_permissions = 17,
     nav_update = 18,
@@ -161,16 +155,6 @@ const WidgetId = enum(u16) {
     pick_rgb = 501,
     pick_live = 502,
     pick_jump_keys = 503,
-    // OCR
-    ocr_enabled = 600,
-    ocr_table = 601,
-    ocr_install,
-    ocr_remove,
-    ocr_engine,
-    ocr_language,
-    ocr_accurate,
-    ocr_model,
-    clear_ocr_key,
     // Hotkeys
     hk_slot_0 = 700,
     hk_slot_1 = 701,
@@ -182,13 +166,9 @@ const WidgetId = enum(u16) {
     hk_slot_7 = 707,
     hk_slot_8 = 708,
     hk_slot_9 = 709,
-    hk_slot_10 = 710,
-    hk_slot_11,
     hk_copy,
     hk_save,
     hk_pin,
-    hk_ocr,
-    hk_ocr_copy,
     hk_long,
     hk_size,
     hk_undo,
@@ -260,13 +240,10 @@ pub const PrefsUi = struct {
     dragging_scroll: bool = false,
     drag_offset: i32 = 0,
     version_label: [96]u8 = undefined,
-    umi_notice: [128]u8 = undefined,
     choice_labels: [24][]const u8 = undefined,
     choice_count: usize = 0,
     config_path: [1024]u8 = @splat(0),
     ripple: RippleState = .{},
-    ocr_state: c_int = 0,
-    ocr_progress: Download = .{},
     update_progress: Download = .{},
     include_permissions_page: bool = (builtin.os.tag == .macos),
     last_width: i32 = 740,
@@ -459,61 +436,6 @@ pub const PrefsUi = struct {
                 y += dip(scale, 4);
                 self.add_button(x0, &y, btn_w, row_h, gap, .pick_jump_keys, locale.tr(.set_color_picker_hotkey));
             },
-            5 => if (@import("features").ocr) {
-                // PG_OCR
-                const engine = cfg.ocr_engine;
-                self.add_combo(x0, &y, split, field_w, row_h, gap, .ocr_engine, locale.tr(.ocr_provider), &ocr_models, engine);
-                if (engine <= 2) {
-                    if (engine == 1) self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_japanese));
-                    if (engine == 2) self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_korean));
-                    self.add_text(x0, &y, pane_w, scale, switch (self.ocr_state) {
-                        1, 4 => locale.tr(.ocr_ready),
-                        2 => locale.tr(.ocr_downloading),
-                        3 => locale.tr(.ocr_failure),
-                        else => locale.tr(.ocr_missing),
-                    });
-                    if (self.ocr_state == 2) self.add_progress(x0, &y, pane_w, scale);
-                    y += dip(scale, 6);
-                    if (self.ocr_state == 1) {
-                        self.add_button(x0, &y, btn_w, row_h, gap, .ocr_remove, locale.tr(.ocr_uninstall));
-                    } else if (self.ocr_state != 2 and self.ocr_state != 4) {
-                        self.add_button(x0, &y, btn_w, row_h, gap, .ocr_install, locale.tr(.ocr_get));
-                    }
-                } else {
-                    if (engine == 4) {
-                        self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_umi_hint));
-                        if (cfg.umi_ocr_address.remote) {
-                            const dest = cfg.umi_ocr_address.slice();
-                            const message = std.fmt.bufPrint(&self.umi_notice, "{s} {s}", .{ locale.tr(.ocr_umi_remote), dest }) catch dest;
-                            self.add_text(x0, &y, pane_w, scale, message);
-                        }
-                    } else {
-                        self.add_combo(x0, &y, split, field_w, row_h, gap, .ocr_language, locale.tr(.ocr_lang), self.languages(locale), cfg.ocr_language);
-                    }
-                    if (engine >= 5) {
-                        self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_upload));
-                        self.add_text(x0, &y, pane_w, scale, locale.tr(.ocr_key_hint));
-                        const key_w = @min(@divTrunc(pane_w, 3), dip(scale, 124));
-                        self.field = if (engine == 5) .ocr_space_key else .ocr_vision_key;
-                        self.field_rect = .{ .left = x0, .top = y, .right = x0 + pane_w - 2 * (key_w + gap), .bottom = y + row_h };
-                        var row = y;
-                        self.add_button(self.field_rect.right + gap, &row, key_w, row_h, gap, .field_apply, locale.tr(.ocr_key_save));
-                        self.add_button(x0 + pane_w - key_w, &y, key_w, row_h, gap, .clear_ocr_key, locale.tr(.ocr_key_clear));
-                    }
-                    if (engine == 3 and self.include_permissions_page)
-                        self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .ocr_accurate, locale.tr(.ocr_accuracy), cfg.ocr_accurate);
-                    if (engine >= 5) {
-                        const space = &[_][]const u8{ "Engine 2", "Engine 3" };
-                        const vision = &[_][]const u8{ "Text", "Document" };
-                        self.add_combo(x0, &y, split, field_w, row_h, gap, .ocr_model, locale.tr(.ocr_model), if (engine == 5) space else vision, @intFromBool(cfg.ocr_accurate));
-                    }
-                }
-                if (self.ocr_state == 1 or self.ocr_state == 4) {
-                    y += dip(scale, 6);
-                    self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .ocr_enabled, locale.tr(.enable_ocr_recognition_and_quick), cfg.ocr_enabled);
-                    if (engine <= 2 or (engine == 3 and self.include_permissions_page)) self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .ocr_table, locale.tr(.preserve_table_columns_automatically_tab), cfg.ocr_preserve_table);
-                }
-            },
             6 => {
                 // PG_HOTKEYS
                 self.add_heading_help(platform, x0, &y, pane_w, scale, locale.tr(.global_hotkeys), locale.tr(.click_to_record_esc_or));
@@ -525,12 +447,12 @@ pub const PrefsUi = struct {
                 self.field_rect = .{ .left = x0, .top = y, .right = x0 + pane_w - apply_w - gap, .bottom = y + row_h };
                 self.add_button(x0 + pane_w - apply_w, &y, apply_w, row_h, gap, .field_apply, locale.tr(.apply));
                 y += dip(scale, 8);
-                const hk_labels: [config.HOTKEY_COUNT]i18n.StringId = .{ .page_capture, .capture_and_copy, .save_full_screen, .pin_clipboard, .toggle_pins, .color_picker, .ocr_text, .ocr_copy, .long_screenshot, .save_active_window, .selection_position_and_size, .restore_pin };
+                const hk_labels: [config.HOTKEY_COUNT]i18n.StringId = .{ .page_capture, .capture_and_copy, .save_full_screen, .pin_clipboard, .toggle_pins, .color_picker, .long_screenshot, .save_active_window, .selection_position_and_size, .restore_pin };
                 for (0..config.HOTKEY_COUNT + config.EDITOR_COUNT) |row| {
                     // Preserve the 1.x display order without changing persisted slot numbers.
                     const i = switch (row) {
-                        9 => 10,
-                        10 => 9,
+                        7 => 8,
+                        8 => 7,
                         else => row,
                     };
                     const global = i < config.HOTKEY_COUNT;
@@ -1135,9 +1057,6 @@ pub const PrefsUi = struct {
             .pick_hex => cfg.picker_hex_default = true,
             .pick_rgb => cfg.picker_hex_default = false,
             .pick_live => cfg.picker_live = !cfg.picker_live,
-            .ocr_enabled => cfg.ocr_enabled = !cfg.ocr_enabled,
-            .ocr_accurate => cfg.ocr_accurate = !cfg.ocr_accurate,
-            .ocr_table => cfg.ocr_preserve_table = !cfg.ocr_preserve_table,
             .hk_priority => cfg.hotkey_priority = !cfg.hotkey_priority,
             .hk_fullscreen => cfg.yield_hotkey_fullscreen = !cfg.yield_hotkey_fullscreen,
             else => {},
@@ -1155,9 +1074,6 @@ pub const PrefsUi = struct {
             .image_format => cfg.default_format = if (idx == 1) .jpeg else .png,
             .exit_ask => cfg.exit_ask = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 3))))),
             .detect_mode => cfg.detect_mode = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 2))))),
-            .ocr_model => cfg.ocr_accurate = idx != 0,
-            .ocr_engine => cfg.ocr_engine = @intCast(@min(idx, 6)),
-            .ocr_language => cfg.ocr_language = @intCast(@min(idx, 8)),
             else => {},
         }
     }
@@ -1175,13 +1091,10 @@ pub const PrefsUi = struct {
             },
             .upd_check => return .check_update,
             .upd_install => return .install_update,
-            .ocr_install => return .install_ocr,
-            .ocr_remove => return .remove_ocr,
             .upd_manual => return .manual_update,
             .about_github => return .open_github,
             .mcp_copy_config => return .mcp_copy_config,
             .clear_history => return .clear_history,
-            .clear_ocr_key => return .clear_ocr_key,
             .field_apply => return .apply_field,
             .restore_defaults => {
                 cfg.restore_page_defaults(self.active_page);
@@ -1317,7 +1230,7 @@ pub const PrefsUi = struct {
                     draw_text_aligned(target, platform, &font_body, w.label, w.rect, pal.muted, false);
                 },
                 .progress => {
-                    const transfer = if (self.active_page == 5) self.ocr_progress else self.update_progress;
+                    const transfer = self.update_progress;
                     var buf: [32]u8 = undefined;
                     const label = transfer.label(&buf);
                     var box = w.rect;

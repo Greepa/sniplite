@@ -4,8 +4,6 @@ page_capture	Capture	截图	截圖	キャプチャ	캡처	Capture	Screenshot	Cap
 page_pin	Pin	贴图	貼圖	ピン留め	고정	Épingler	Anheften	Fijar
 # only shared
 page_picker	Color picker	取色器	取色器	スポイト	색상 추출	Pipette	Farbpipette	Cuentagotas
-# only ocr
-page_ocr	OCR	文字识别	文字辨識	OCR	OCR	OCR	OCR	OCR
 # only shared
 page_hotkeys	Hotkeys	快捷键	快速鍵	ホットキー	단축키	Raccourcis	Tastenkürzel	Atajos
 page_permissions	Permissions	系统权限	系統權限	権限	권한	Accès	Zugriff	Permisos
@@ -21,14 +19,10 @@ pref_pin_top	Keep pinned images always on top	贴图默认置顶	貼圖預設置
 pref_pin_text	Pin clipboard text as card when no image is copied (F3)	剪贴板无图片时可将文字转为贴图卡片 (F3)	剪貼簿無圖片時可將文字轉為釘選卡片 (F3)	画像がない場合はテキストをピン留め (F3)	이미지가 없으면 텍스트 고정 (F3)	Épingler le texte si aucune image (F3)	Text anheften, wenn kein Bild vorliegt (F3)	Fijar texto si no hay imagen (F3)
 pref_yield_fullscreen	Yield hotkeys when fullscreen app is active	全屏应用（如游戏）在前台时让出快捷键	全螢幕應用程式在前台時讓出快捷鍵	全画面時はホットキーを無効化	전체 화면에서 단축키 양보	Libérer les raccourcis en plein écran	Tastenkürzel im Vollbild freigeben	Liberar atajos en pantalla completa
 pref_low_memory	Low-memory mode (release GPU staging after capture)	省内存模式（截屏后立即释放显存暂存）	省記憶體模式（擷取後立即釋放顯存暫存）	省メモリモード	메모리 절약 모드	Mémoire réduite	Speichersparmodus	Ahorrar memoria
-# only ocr
-pref_ocr_enabled	Enable offline OCR text recognition (preserves table columns)	启用本地离线文字识别 (自动保持表格分列)	啟用本機離線文字辨識 (自動保持表格分欄)	オフライン文字認識	오프라인 문자 인식	OCR hors ligne	Offline-Texterkennung	OCR sin conexión
 # only shared
 pref_uniform_arrow	Use uniform-width arrow shaft	箭头使用等宽箭杆样式	箭頭使用等寬箭桿樣式	等幅矢印	일정한 너비의 화살표	Flèche à largeur fixe	Pfeil mit fester Breite	Flecha de ancho fijo
 pref_hotkey_capture	Capture screen (F1 / Option+A)	开始截图 (F1 / ⌥A)	開始截圖 (F1 / ⌥A)	画面をキャプチャ (F1 / ⌥A)	화면 캡처 (F1 / ⌥A)	Capturer (F1 / ⌥A)	Aufnehmen (F1 / ⌥A)	Capturar (F1 / ⌥A)
 pref_hotkey_pin	Pin clipboard / Toggle pins (F3 / Shift+F3)	贴图剪贴板 / 隐藏或显示全部贴图 (F3 / Shift+F3)	釘選剪貼簿 / 隱藏或顯示全部釘選 (F3 / Shift+F3)	ピン留め / 表示切替 (F3 / Shift+F3)	고정 / 표시 전환 (F3 / Shift+F3)	Épingler / Afficher (F3 / Shift+F3)	Anheften / Anzeigen (F3 / Shift+F3)	Fijar / Mostrar (F3 / Shift+F3)
-# only ocr
-pref_hotkey_ocr	Capture and recognize text (F4)	截图并识别文字 (F4)	截圖並辨識文字 (F4)	キャプチャして文字認識 (F4)	캡처 및 문자 인식 (F4)	Capturer et lire (F4)	Aufnehmen und erkennen (F4)	Capturar y reconocer (F4)
 # only shared
 pref_picker_hex	Copy HEX format by default (uncheck for RGB; press Tab to switch)	取色默认复制 HEX 格式（取消则为 RGB，截图时按 Tab 切换）	取色預設複製 HEX 格式（取消則為 RGB，截圖時按 Tab 切換）	既定で HEX をコピー (Tab で RGB)	기본 HEX 복사 (Tab으로 RGB)	Copier en HEX (Tab pour RGB)	HEX kopieren (Tab für RGB)	Copiar HEX (Tab para RGB)
 # only update
@@ -57,9 +51,6 @@ save_full_screen	Quick capture	快速截屏	快速截圖	クイック撮影	빠�
 pin_clipboard	Pin	贴图	貼圖	ピン留め	고정	Épingler	Anheften	Fijar
 toggle_pins	Hide/show pins	隐藏/显示所有贴图	隱藏/顯示所有貼圖	ピン表示切替	고정 표시/숨김	Masquer/afficher	Pins ein/aus	Ocultar/mostrar
 color_picker	Color picker	取色器	取色器	カラーピッカー	색상 추출	Pipette	Farbwähler	Cuentagotas
-# only ocr
-ocr_text	Read text	识别文字	辨識文字	文字認識	텍스트 인식	Lire le texte	Text erkennen	Leer texto
-ocr_copy	Copy text	复制文字	複製文字	文字コピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
 # only shared
 long_screenshot	Scrolling capture	长截图	長截圖	スクロールキャプチャ	스크롤 캡처	Capture défilante	Scrollaufnahme	Captura con desplazamiento
 save_active_window	Save active window	快存当前窗口	快存目前視窗	現在の窓を保存	활성 창 저장	Sauver la fenêtre	Aktives Fenster	Guardar ventana
@@ -67,9 +58,6 @@ copied	Copied	已复制	已複製	コピーしました	복사됨	Copié	Kopiert
 click_to_copy_esc_to	Click to copy / Esc to exit	单击复制 / Esc 退出	點一下複製 / Esc 離開	クリックでコピー / Esc で終了	클릭하여 복사 / Esc 종료	Clic pour copier / Échap quitte	Klick kopiert / Esc beendet	Clic para copiar / Esc para salir
 copy	Copy	复制	複製	コピー	복사	Copier	Kopieren	Copiar
 save	Save	保存	儲存	保存	저장	Enregistrer	Speichern	Guardar
-# only ocr
-recognize_text	Recognize text	识别文字	辨識文字	文字を読み取る	텍스트 인식	Reconnaître le texte	Text erkennen	Reconocer texto
-copy_text	Copy text	识别并复制文字	辨識並複製文字	文字をコピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
 # only shared
 ui_cancel	Cancel	取消	取消	キャンセル	취소	Annuler	Abbrechen	Cancelar
 start_auto_scroll	Start auto scroll	开始自动滚动	開始自動捲動	自動スクロール	자동 스크롤	Défilement auto	Auto-Scrollen	Iniciar avance
@@ -80,8 +68,6 @@ size_limit_reached	As long as it can get	已经到最大长度	已達最大長�
 scrolling_automatically	Scrolling automatically	正在自动滚动	正在自動捲動	自動スクロール中	자동 스크롤 중	Défilement auto	Scrollt automatisch	Avance automático
 scroll_to_capture	Scroll to capture the page	滚动页面，自动拼接	捲動頁面，自動拼接	スクロールして自動でつなぐ	스크롤하면 자동으로 이어집니다	Faites défiler pour capturer	Zum Aufnehmen scrollen	Desplázate para capturar
 scroll_manually	Scroll manually	请手动滚动	請手動捲動	手動でスクロールしてください	직접 스크롤해 주세요	Faites défiler manuellement	Bitte manuell scrollen	Desplaza manualmente
-# only ocr
-recognize_and_copy	Copy text	复制文字	複製文字	テキストをコピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
 # only shared
 long_screenshot_other	Scrolling capture	长截图	長截圖	スクロールキャプチャ	스크롤 캡처	Capture défilante	Scrollaufnahme	Captura con desplazamiento
 # only shared
@@ -175,17 +161,6 @@ copy_format	Copy format	复制格式	複製格式	コピー形式	복사 형식	
 click_to_copy_tab_toggles	Click to copy. Tab toggles HEX/RGB. Esc exits.	单击复制颜色，按 Tab 切换 HEX 与 RGB，按 Esc 退出。	點一下複製顏色，按 Tab 切換 HEX 與 RGB，按 Esc 離開。	クリックでコピー、Tab で HEX/RGB 切替、Esc で終了。	클릭으로 복사, Tab으로 HEX/RGB 전환, Esc로 종료합니다.	Clic pour copier, Tab pour HEX/RGB, Échap pour quitter.	Klick kopiert, Tab wechselt HEX/RGB, Esc beendet.	Clic para copiar, Tab cambia HEX/RGB y Esc sale.
 live_sampling_disable_over_remote	Sample live pixels (turn off for remote desktop)	实时采样（远程桌面建议关闭）	即時取樣（遠端桌面建議關閉）	ライブ取得（リモート時はオフ）	실시간 샘플링 (원격 연결 시 끄기)	Échantillonnage en direct (désactiver à distance)	Live-Abtastung (für Fernzugriff ausschalten)	Muestreo en vivo (desactivar en escritorio remoto)
 set_color_picker_hotkey	Set picker shortcut	设置取色快捷键	設定取色快速鍵	スポイトのショートカットを設定	색상 추출 단축키 설정	Raccourci de la pipette	Pipettenkürzel festlegen	Configurar atajo de cuentagotas
-# only ocr
-on_device_ocr_engine	On-Device OCR Engine	本地文字识别引擎	本機文字辨識引擎	ローカル文字認識	로컬 문자 인식	OCR sur l’appareil	Lokale Texterkennung	OCR local
-the_system_reads_text_and	Text and tables are recognized on this device.	在本机识别截图中的文字和表格。	在本機辨識擷取畫面中的文字和表格。	このデバイスで文字や表を認識します。	이 기기에서 텍스트와 표를 인식합니다.	Lit le texte et les tableaux sur cet appareil.	Erkennt Text und Tabellen auf diesem Gerät.	Reconoce texto y tablas en este dispositivo.
-ocr_ready	Model installed	模型已安装	模型已安裝	モデルをインストール済み	모델 설치됨	Modèle installé	Modell installiert	Modelo instalado
-ocr_missing	Download the selected model to use it	下载所选模型后即可使用	下載所選模型後即可使用	選択したモデルをダウンロード	선택한 모델 다운로드	Télécharger le modèle sélectionné	Gewähltes Modell herunterladen	Descargar el modelo seleccionado
-ocr_downloading	Downloading and verifying OCR files…	正在下载并校验文字识别模块…	正在下載並驗證文字辨識模組…	文字認識をダウンロードして検証中…	텍스트 인식 모듈 다운로드 및 확인 중…	Téléchargement et vérification…	OCR wird geladen und geprüft…	Descargando y verificando OCR…
-ocr_failure	Could not install OCR. Check the network and folder.	安装失败，请检查网络和目录权限。	安裝失敗，請檢查網路和目錄權限。	ネットワークとフォルダを確認してください。	네트워크 및 폴더 권한을 확인하세요.	Vérifiez le réseau et le dossier.	Netzwerk und Ordner prüfen.	Comprueba la red y la carpeta.
-ocr_uninstall	Remove	删除模块	移除模組	削除	제거	Supprimer	Entfernen	Quitar
-ocr_get	Download and install	下载并安装	下載並安裝	ダウンロードして導入	다운로드 및 설치	Télécharger et installer	Laden und installieren	Descargar e instalar
-enable_ocr_recognition_and_quick	Enable OCR recognition and quick copy	启用 OCR 识别与快捷复制	啟用 OCR 辨識與快速複製	文字認識とクイックコピーを有効化	문자 인식 및 빠른 복사 사용	Activer l’OCR et la copie rapide	Texterkennung und Schnellkopie aktivieren	Activar OCR y copia rápida
-preserve_table_columns_automatically_tab	Preserve table columns automatically (Tab / Markdown)	识别表格时自动保持列对齐 (Tab / Markdown)	辨識表格時自動對齊欄位 (Tab / Markdown)	表の列を自動整列 (Tab / Markdown)	표 열 자동 정렬 (Tab / Markdown)	Aligner les colonnes (Tab / Markdown)	Spalten ausrichten (Tab / Markdown)	Alinear columnas (Tab / Markdown)
 # only shared
 hotkey_priority	Prioritize shortcuts	抢占快捷键	搶佔快速鍵	ショートカットを優先	단축키 우선 사용	Priorité aux raccourcis	Tastenkürzel bevorzugen	Priorizar atajos
 hotkey_priority_hint	Give sniplite shortcuts higher priority	让sniplite拥有更高的快捷键优先级	讓sniplite擁有更高的快速鍵優先順序	sniplite のショートカットを優先します	sniplite 단축키에 더 높은 우선순위를 부여합니다	Donner la priorité aux raccourcis de sniplite	Tastenkürzeln von sniplite Vorrang geben	Dar más prioridad a los atajos de sniplite
@@ -260,19 +235,6 @@ pin_border	Show borders on new pins	贴图默认显示边框	貼圖預設顯示�
 pin_shadow	Show shadows on new pins	贴图默认显示阴影	貼圖預設顯示陰影	新しいピンに影を表示	새 고정 이미지에 그림자 표시	Ombre des nouvelles épingles	Schatten für neue Pins	Mostrar sombra en imágenes nuevas
 quick_save_selection	Don't ask where to save	不询问保存位置	不詢問儲存位置	保存先を確認しない	저장 위치 묻지 않기	Ne pas demander où enregistrer	Nicht nach dem Speicherort fragen	No preguntar dónde guardar
 quick_save_hint	Save uses the default location	保存按钮将保存至默认位置	儲存按鈕將儲存至預設位置	保存ボタンで既定の場所に保存します	저장 버튼으로 기본 위치에 저장합니다	Enregistrer utilise le dossier par défaut	Speichern verwendet den Standardordner	Guardar usa la carpeta predeterminada
-# only ocr
-ocr_model	Model	模型	模型	モデル	모델	Modèle	Modell	Modelo
-ocr_provider	Recognition engine	识别引擎	辨識引擎	認識エンジン	인식 엔진	Moteur de reconnaissance	Erkennung	Motor de reconocimiento
-ocr_lang	Text language	文字语言	文字語言	文字の言語	텍스트 언어	Langue du texte	Textsprache	Idioma del texto
-ocr_accuracy	Prefer accuracy	优先识别精度	優先辨識精度	精度を優先	정확도 우선	Privilégier la précision	Genauigkeit bevorzugen	Priorizar precisión
-ocr_umi_remote	Send images over HTTP to	图像将通过 HTTP 发送至	影像將透過 HTTP 傳送至	HTTP での画像送信先	HTTP 이미지 전송 대상	Envoi des images par HTTP à	Bilder per HTTP senden an	Enviar imágenes por HTTP a
-ocr_umi_hint	Install and run Umi-OCR with HTTP enabled.	需要安装并运行 Umi-OCR，开启 HTTP 服务。	需要安裝並執行 Umi-OCR，開啟 HTTP 服務。	Umi-OCR をインストールして起動し、HTTP サービスを有効にしてください。	Umi-OCR을 설치하고 실행한 뒤 HTTP 서비스를 켜세요.	Installez et lancez Umi-OCR, puis activez le service HTTP.	Umi-OCR installieren, starten und den HTTP-Dienst aktivieren.	Instala e inicia Umi-OCR y activa el servicio HTTP.
-ocr_upload	Selected images will be sent to this provider	识别时会将所选图像发送给该服务	辨識時會將所選影像傳給該服務	選択画像を送信します	선택 이미지가 전송됩니다	Image envoyée à ce service	Auswahl wird an diesen Dienst gesendet	Se enviará la selección al servicio
-ocr_key_hint	API key saved in your system keychain	API 密钥保存在系统凭据管理器，保存后不回显	API 金鑰儲存在系統鑰匙圈，儲存後不回顯	API キーはシステムに安全に保存されます	API 키는 시스템에 저장됩니다	Clé API dans le trousseau système	API-Schlüssel im Systemschlüsselbund	Clave API en el llavero del sistema
-ocr_key_save	Save key	保存密钥	儲存金鑰	キーを保存	키 저장	Enregistrer	Speichern	Guardar clave
-ocr_key_clear	Remove key	删除密钥	刪除金鑰	キーを削除	키 삭제	Supprimer	Löschen	Borrar clave
-ocr_japanese	Multilingual including Japanese, 21.2 MB	多语言，含日语，附加模型 21.2 MB	多語言，含日語，附加模型 21.2 MB	多言語、日本語対応、21.2 MB	일본어 등 다국어, 21.2 MB	Multilingue dont japonais, 21,2 Mo	Mehrsprachig mit Japanisch, 21,2 MB	Multilingüe con japonés, 21,2 MB
-ocr_korean	Korean, 13.5 MB	韩语，附加模型 13.5 MB	韓語，附加模型 13.5 MB	韓国語、13.5 MB	한국어, 13.5 MB	Coréen, 13,5 Mo	Koreanisch, 13,5 MB	Coreano, 13,5 MB
 # only shared
 restore_pin	Restore closed pin	恢复关闭的贴图	恢復關閉的貼圖	閉じたピンを復元	닫힌 고정 이미지 복원	Restaurer une épingle	Bild wiederherstellen	Restaurar imagen cerrada
 capture_history	Capture history	截图历史	截圖歷史	キャプチャ履歴	캡처 기록	Historique des captures	Aufnahmeverlauf	Historial de capturas

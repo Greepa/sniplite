@@ -22,14 +22,10 @@ Copied	已复制	已複製	コピーしました	복사됨	Copié	Kopiert	Copiad
 Capture failed. Try again.	截图失败，请重试。	擷取失敗，請重試。	キャプチャに失敗しました。もう一度お試しください。	캡처하지 못했습니다. 다시 시도하세요.	Échec de la capture. Réessayez.	Aufnahme fehlgeschlagen. Bitte erneut versuchen.	No se pudo capturar. Vuelve a intentarlo.
 Copy failed	复制失败	複製失敗	コピーできません	복사 실패	Échec de la copie	Kopieren fehlgeschlagen	No se pudo copiar
 Saved	已保存	已儲存	保存しました	저장됨	Enregistré	Gespeichert	Guardado
-# only ocr
-OCR unavailable	无法识别	無法辨識	文字認識を利用できません	문자 인식 사용 불가	OCR indisponible	OCR nicht verfügbar	OCR no disponible
 # only shared
 Copy	复制	複製	コピー	복사	Copier	Kopieren	Copiar
 Save as...	另存为...	另存新檔...	名前を付けて保存...	다른 이름으로 저장...	Enregistrer sous...	Speichern unter...	Guardar como...
 Edit\tSpace	编辑图片\tSpace	編輯圖片\tSpace	画像を編集\tSpace	이미지 편집\tSpace	Modifier l’image\tEspace	Bild bearbeiten\tLeertaste	Editar imagen\tEspacio
-# only ocr
-Recognize and copy	复制文字	複製文字	テキストをコピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
 # only shared
 Rotate right 90°	向右旋转 90°	向右旋轉 90°	右に 90° 回転	오른쪽으로 90° 회전	Tourner de 90° à droite	90° nach rechts drehen	Girar 90° a la derecha
 Rotate left 90°	向左旋转 90°	向左旋轉 90°	左に 90° 回転	왼쪽으로 90° 회전	Tourner de 90° à gauche	90° nach links drehen	Girar 90° a la izquierda
@@ -41,17 +37,9 @@ Keep pins on top by default	贴图默认置顶	貼圖預設置頂	ピンを既�
 Keep this pin on top	置顶这个贴图	置頂這張貼圖	このピンを手前に表示	이 고정 이미지를 위에	Cette épingle au premier plan	Diesen Pin im Vordergrund	Esta imagen siempre visible
 Close\tEsc	关闭\tEsc	關閉\tEsc	閉じる\tEsc	닫기\tEsc	Fermer\tEsc	Schließen\tEsc	Cerrar\tEsc
 Opacity %d%%	不透明度 %d%%	不透明度 %d%%	不透明度 %d%%	불투명도 %d%%	Opacité %d%%	Deckkraft %d%%	Opacidad %d%%
-# only ocr
-Recognized Text	文字识别	文字辨識	OCR	OCR	OCR	OCR	OCR
-Table	表格	表格	表	표	Tableau	Tabelle	Tabla
 # only shared
 Could not change the configuration folder. The original file was kept.	无法切换配置目录，原配置已保留。	無法切換設定目錄，原設定已保留。	設定フォルダーを変更できませんでした。元の設定は保持されます。	설정 폴더를 변경할 수 없습니다. 원래 설정을 유지합니다.	Impossible de changer de dossier de configuration. Le fichier d’origine a été conservé.	Konfigurationsordner konnte nicht geändert werden. Die ursprüngliche Datei bleibt erhalten.	No se pudo cambiar la carpeta de configuración. Se conservó el archivo original.
 sniplite Preferences	sniplite 首选项	sniplite 偏好設定	sniplite 設定	sniplite 설정	Préférences de sniplite	sniplite-Einstellungen	Ajustes de sniplite
-# only ocr
-No text was recognized.	未识别到文字。	未辨識到文字。	文字が認識されませんでした。	인식된 텍스트가 없습니다.	Aucun texte reconnu.	Kein Text erkannt.	No se reconoció texto.
-Install OCR in Preferences first.	请先在首选项的文字识别中安装模块。	請先在偏好設定的文字辨識中安裝模組。	設定で文字認識をインストールしてください。	설정에서 텍스트 인식을 설치하세요.	Installez l’OCR dans les préférences.	OCR in den Einstellungen installieren.	Instala OCR en Preferencias.
-Recognizing text…	正在识别...	正在辨識...	読み取り中...	인식 중...	Lecture du texte...	Text wird erkannt...	Leyendo el texto...
-OCR failed. Check the OCR files.	识别失败，请检查文字识别模块。	辨識失敗，請檢查文字辨識模組。	文字認識モジュールを確認してください。	텍스트 인식 모듈을 확인하세요.	Vérifiez le module OCR.	OCR-Modul prüfen.	Comprueba el módulo OCR.
 # only shared
 Commands	命令	命令	コマンド	명령	Commandes	Befehle	Comandos
 Capture options	截图选项	截圖選項	キャプチャオプション	캡처 옵션	Options de capture	Aufnahmeoptionen	Opciones de captura
@@ -66,8 +54,6 @@ Discard changes and leave the editor?	退出编辑并放弃本次修改？	退�
 Keep editing	继续编辑	繼續編輯	編集を続ける	편집 계속	Continuer la retouche	Weiter bearbeiten	Seguir editando
 System default	系统默认	系統預設	システム既定	시스템 기본값	Valeur par défaut du système	Systemstandard	Predeterminado del sistema
 Enter the full path of an existing folder.	请输入已有文件夹的完整路径。	請輸入現有資料夾的完整路徑。	既存フォルダーのフルパスを入力してください。	기존 폴더의 전체 경로를 입력하세요.	Saisissez le chemin complet d’un dossier existant.	Vollständigen Pfad eines vorhandenen Ordners eingeben.	Introduzca la ruta completa de una carpeta existente.
-# only ocr
-Markdown	Markdown	Markdown	Markdown	Markdown	Markdown	Markdown	Markdown
 # only update
 sniplite update	sniplite 有新版本	sniplite 有新版本	sniplite の新バージョン	sniplite 새 버전	Mise à jour de sniplite	sniplite-Update	Actualización de sniplite
 %s is out. Click to update.	%s 已发布，点这里更新。	%s 已發布，點這裡更新。	%s が公開されました。クリックで更新できます。	%s 출시. 클릭하여 업데이트하세요.	%s est disponible. Cliquez pour mettre à jour.	%s ist da. Zum Aktualisieren klicken.	%s disponible. Haz clic para actualizar.
@@ -79,10 +65,6 @@ Copy original text	复制文字	複製文字	テキストをコピー	텍스트 
 MCP request	MCP调用	MCP呼叫	MCP 呼び出し	MCP 호출	Requête MCP	MCP-Aufruf	Solicitud MCP
 # only shared
 
-# only ocr
-Check the OCR language pack	请检查系统是否已安装所选 OCR 语言包	請檢查系統是否已安裝所選 OCR 語言套件	OCR 言語パックを確認してください	OCR 언어 팩 확인	Vérifiez la langue OCR	OCR-Sprachpaket prüfen	Comprueba el idioma de OCR
-Check the OCR service and API key	请检查文字识别服务和 API 密钥	請檢查文字辨識服務和 API 金鑰	OCR サービスと API キーを確認してください	OCR 서비스 및 API 키 확인	Vérifiez le service OCR et la clé API	OCR-Dienst und API-Schlüssel prüfen	Comprueba el servicio y la clave API
-Check the Umi-OCR service	请检查 Umi-OCR 服务是否开启	請檢查 Umi-OCR 服務是否開啟	Umi-OCR を確認してください	Umi-OCR 서비스 확인	Vérifiez le service Umi-OCR	Umi-OCR-Dienst prüfen	Comprueba Umi-OCR
 # only shared
 Restore closed pin	恢复关闭的贴图	恢復關閉的貼圖	閉じたピンを復元	닫힌 이미지 복원	Restaurer une épingle	Bild wiederherstellen	Restaurar imagen cerrada
 Capture history	截图历史	截圖歷史	キャプチャ履歴	캡처 기록	Historique des captures	Aufnahmeverlauf	Historial de capturas

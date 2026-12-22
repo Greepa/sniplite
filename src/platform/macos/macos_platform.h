@@ -119,11 +119,6 @@ bool macos_overlay_open(macos_context_t *mac);
 void macos_overlay_close(macos_context_t *mac);
 bool macos_dialog_active(void);
 NSModalResponse macos_run_dialog(id dialog);
-#if SNIP_HAS_OCR
-void macos_ocr_set_dialog(BOOL presenting);
-#else
-static inline void macos_ocr_set_dialog(BOOL presenting) { (void)presenting; }
-#endif
 bool macos_confirm_exit(void *ctx, snip_exit_source_t source, bool editing);
 bool macos_hdr_output(void *ctx, const uint8_t *png, size_t length, int32_t mode,
                       const uint32_t *bgra, int32_t width, int32_t height);
@@ -157,20 +152,7 @@ void macos_text_rasterize(void *ctx,
                           int32_t height,
                           int32_t stride_bytes);
 
-/* Optional OCR-2 module and local worker (macos_ocr.m). */
-#if SNIP_HAS_OCR
-bool macos_ocr_key_store(unsigned field, NSString *value);
-int macos_ocr_refresh(void);
-bool macos_ocr_active(void);
-void macos_ocr_change(BOOL install);
-#else
-static inline int macos_ocr_refresh(void) { return 0; }
-static inline bool macos_ocr_active(void) { return false; }
-static inline void macos_ocr_change(BOOL install) { (void)install; }
-#endif
-bool macos_ocr_request(const uint32_t *px, int w, int h, int stride, void (^complete)(NSData *));
-
-/* Clipboard, ImageIO codec, Pin panels, OCR results, and AppKit prefs (macos_io.m). */
+/* Clipboard, ImageIO codec, Pin panels, and AppKit prefs (macos_io.m). */
 bool macos_clipboard_write_image(void *ctx, const uint32_t *px, int32_t w, int32_t h, int32_t stride);
 bool macos_clipboard_write_text(void *ctx, const char *text_utf8, size_t len);
 bool macos_image_save_file(void *ctx,
@@ -207,18 +189,9 @@ unsigned macos_history_count(bool pins);
 bool macos_history(void *ctx, int cmd, const uint32_t *pixels, int w, int h);
 bool macos_pin_action(macos_context_t *mac, int cmd);
 void macos_pause_notices(BOOL pause);
-bool macos_ocr_recognize_async(void *ctx,
-                               const uint32_t *px,
-                               int32_t w,
-                               int32_t h,
-                               int32_t stride,
-                               snip_ocr_callback_t callback,
-                               void *user_data);
 void macos_settings_show(void *ctx);
 size_t macos_config_path(void *ctx, char *out_path, size_t out_cap);
 BOOL macos_use_config_directory(NSString *dir);
-void macos_ocr_panel(void *ctx, int32_t display, snip_rect_t region, const char *text, size_t len);
-void macos_ocr_show_result(void *ctx, const char *text_utf8, size_t text_len);
 bool macos_long_capture_start(void *ctx, int32_t display_index, snip_rect_t region);
 bool macos_long_active(void);
 void macos_reserve_long_save(snip_hotkey_t key, uint32_t token);

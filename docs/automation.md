@@ -24,17 +24,6 @@ sniplite edit pin
 - `export` saves a copy and keeps the editor open. Existing files are preserved.
 - `pins edit` edits the latest pin. Use `pins restore` for a closed pin and `pins last` for the latest screenshot when history is enabled.
 
-## OCR
-
-```sh
-sniplite ocr image.png --json
-sniplite ocr --rect 40,60,900,600
-sniplite ocr --selection --json
-sniplite ocr --full --copy
-```
-
-Choose one source to return text. Omit it for the interactive picker. The MCP tool `sniplite_ocr` accepts `image`, `rect`, `selection: true` or `full: true`. Automatic recognition preserves the clipboard unless you pass `--copy` or `copy: true`. If you selected a network provider in Preferences, confirm sending the image with `--allow-network` or `allow_network: true` for that call. The same rule applies to OCR actions on pins and selections, including `pins ocr --allow-network` and `edit ocr-copy --allow-network`.
-
 Commands support `--json`. Exit codes are 0 success, 1 failed, 2 invalid arguments, 3 not running, 4 clipboard empty, 5 hotkey unavailable and 6 canceled.
 
 ## Local MCP
@@ -43,4 +32,4 @@ Full and installer editions include a stdio server. Register the absolute execut
 
 Use Preferences to copy the configuration or disable MCP calls. A connected client can see the screen and control the editor. Review its tool permissions. Calls sent to the running application show a notice with the client-supplied name when available. A name is not proof of identity.
 
-Use `sniplite_capture` for an inline PNG. Set `rect` to limit the area, or `out` for a file. Inline images use a temporary PNG removed after reading and have a 32 MiB limit. The clipboard changes only when requested. Use `sniplite_select`, `sniplite_draw` and `sniplite_export` for a preview before committing edits. For interactive OCR, scrolling and color picking the user completes the selection in the app.
+Use `sniplite_capture` for an inline PNG. Set `rect` to limit the area, or `out` for a file. Inline images use a temporary PNG removed after reading and have a 32 MiB limit. The clipboard changes only when requested. Use `sniplite_select`, `sniplite_draw` and `sniplite_export` for a preview before committing edits. For interactive scrolling and color picking the user completes the selection in the app.

@@ -8,41 +8,6 @@ const std = @import("std");
 const types = @import("../platform/platform.zig");
 const editor_tools = @import("../editor/tools.zig");
 
-// Validate once on load. Both platforms use the same numeric address and
-// never accept credentials, hostnames or URL paths in this setting.
-pub const UmiAddress = extern struct {
-    pub const default_text = "127.0.0.1:1224";
-
-    text: [54]u8 = default_text.* ++ @as([54 - default_text.len]u8, @splat(0)),
-    port: u16 = 1224,
-    host_len: u8 = "127.0.0.1".len,
-    remote: bool = false,
-
-    pub fn parse(value: []const u8) ?UmiAddress {
-        var address = UmiAddress{};
-        if (value.len >= address.text.len) return null;
-        const colon = std.mem.lastIndexOfScalar(u8, value, ':') orelse return null;
-        const digits = value[colon + 1 ..];
-        if (digits.len == 0 or digits.len > 5) return null;
-        for (digits) |c| if (!std.ascii.isDigit(c)) return null;
-        const ip = std.Io.net.IpAddress.parseLiteral(value) catch return null;
-        address.port = ip.getPort();
-        if (address.port == 0) return null;
-        address.remote = switch (ip) {
-            .ip4 => |v| v.bytes[0] != 127,
-            .ip6 => |v| !v.eql(.loopback(address.port)),
-        };
-        address.host_len = @intCast(colon);
-        @memcpy(address.text[0..value.len], value);
-        address.text[value.len] = 0;
-        return address;
-    }
-
-    pub fn slice(self: *const UmiAddress) []const u8 {
-        return std.mem.sliceTo(&self.text, 0);
-    }
-};
-
 pub const version = @import("../version.zig").number;
 pub const product = "sniplite " ++ version;
 pub const display_product = if (@import("features").update) product else product ++ " " ++ @import("features").edition;
@@ -138,14 +103,6 @@ pub const Config = struct {
     // Color Picker
     picker_hex_default: bool = true,
     picker_live: bool = false,
-
-    // OCR
-    ocr_engine: u8 = 0,
-    umi_ocr_address: UmiAddress = .{},
-    ocr_language: u8 = 0,
-    ocr_accurate: bool = true,
-    ocr_enabled: bool = @import("features").ocr,
-    ocr_preserve_table: bool = true,
 
     // Hotkeys & Exclusions
     hotkey_priority: bool = true,
@@ -273,13 +230,6 @@ pub const Config = struct {
             4 => {
                 self.picker_hex_default = def.picker_hex_default;
                 self.picker_live = def.picker_live;
-            },
-            5 => {
-                self.ocr_engine = def.ocr_engine;
-                self.ocr_language = def.ocr_language;
-                self.ocr_accurate = def.ocr_accurate;
-                self.ocr_enabled = def.ocr_enabled;
-                self.ocr_preserve_table = def.ocr_preserve_table;
             },
             6 => {
                 self.hotkey_priority = def.hotkey_priority;

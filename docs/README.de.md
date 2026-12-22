@@ -19,8 +19,6 @@
 <br>
 <img src="../pics/demo-select.png" alt="Vor der Aufnahme wird das Fenster oder Element unter der Maus erkannt; die Lupe zeigt Pixel und Farben" width="32.5%"> <img src="../pics/demo-pin.png" alt="Einen Screenshot oder Text über allen Fenstern anheften; das Mausrad zoomt" width="32.5%">
 <br>
-<img src="../pics/demo-ocr.png" alt="Den Text der Auswahl lesen; eine Tabelle behält ihre Spalten" width="66%">
-<br>
 <img src="../pics/demo-long.png" alt="Eine Seite scrollen: daraus wird ein einziger langer Screenshot" width="66%">
 
 </div>
@@ -32,7 +30,6 @@
 - **Anheften**: Screenshots und Text über allen Fenstern anpinnen, per Mausrad zoomen
 - **Markieren**: Pfeile, Formen, Text, Verpixeln, Spotlight, Lupe, Pipette
 - **Bearbeiten**: vorhandene Markierungen nachträglich ändern und Ebenen ordnen
-- **OCR**: Offline-Erkennung für Text und Tabellen (optional)
 - **Scrollaufnahme**: scrollt automatisch und fügt die Seite live zusammen
 - **Sauber**: kostenlos, Open Source, werbefrei, keine Telemetrie
 - **Mehrsprachig**: 8 Sprachen integriert, folgt standardmäßig Windows
@@ -44,11 +41,11 @@
 
 Installer oder portable Version unter [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) holen.
 
-| Windows-Paket | OCR | MCP | Updates |
-| --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | Bei Bedarf | Ja | Ja |
-| `sniplite_<Version>_portable_full.exe` | Tiny integriert | Ja | Nein |
-| `sniplite_<Version>_portable_standard.exe` | Nein | Nein | Nein |
+| Windows-Paket | MCP | Updates |
+| --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | Ja | Ja |
+| `sniplite_<Version>_portable_full.exe` | Ja | Nein |
+| `sniplite_<Version>_portable_standard.exe` | Nein | Nein |
 
 ## Kompatibilität
 
@@ -64,7 +61,6 @@ Installer oder portable Version unter [Releases](https://github.com/MrTangLuyao/
 | `F1` | Aufnahme starten |
 | `F3` | Zwischenablage anheften (Bild oder Text) |
 | `Shift+F3` | Alle Pins ein- / ausblenden |
-| `F4` | Aufnehmen & OCR (OCR-Modul nötig) |
 | `Enter` | Kopieren |
 | `Ctrl+S` | Speichern |
 | `Ctrl+T` / `Mittelklick` | Direkt anheften |
@@ -87,8 +83,7 @@ Läuft in Terminal und Skripten — installiert wie portabel. `sniplite help` ze
 | `sniplite capture --wait --once` | Auf Abschluss warten; danach beenden, falls neu gestartet |
 | `sniplite pin [Bild]` | Bild anheften (ohne Pfad: Zwischenablage) |
 | `sniplite pick` | Pipette öffnen |
-| `sniplite ocr [--copy]` | Bereich für OCR wählen (`--copy` kopiert sofort) |
-| `sniplite settings [Seite]` | Einstellungen öffnen (`ocr`, `hotkeys` …) |
+| `sniplite settings [Seite]` | Einstellungen öffnen (`hotkeys`, `update` …) |
 | `sniplite update [--install]` | Nach Updates suchen (`--install` installiert direkt) |
 | `sniplite status` / `quit` / `version` | Status / Beenden / Version |
 
@@ -119,7 +114,4 @@ Läuft in Terminal und Skripten — installiert wie portabel. `sniplite help` ze
 
 Open Source unter der [MIT](../LICENSE)-Lizenz.
 
-Die Hauptdatei nutzt nur Windows-Systembibliotheken. Das optionale Offline-OCR-Modul enthält:
-
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) und die [VC++-Laufzeit](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
-- PP-OCRv6-Modelle von [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0), ONNX-Konvertierung von [RapidOCR](https://github.com/RapidAI/RapidOCR)
+Die Hauptdatei nutzt nur Windows-Systembibliotheken.

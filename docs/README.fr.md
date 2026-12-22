@@ -19,8 +19,6 @@
 <br>
 <img src="../pics/demo-select.png" alt="Avant la capture, la fenêtre ou le contrôle sous la souris est repéré pour vous ; la loupe montre les pixels et les couleurs" width="32.5%"> <img src="../pics/demo-pin.png" alt="Épinglez une capture ou du texte à l'écran ; la molette zoome" width="32.5%">
 <br>
-<img src="../pics/demo-ocr.png" alt="Lire le texte de la sélection ; un tableau garde ses colonnes" width="66%">
-<br>
 <img src="../pics/demo-long.png" alt="Faites défiler une page : elle devient une seule longue capture" width="66%">
 
 </div>
@@ -32,7 +30,6 @@
 - **Épinglage** : épingle captures et textes au premier plan, zoom à la molette
 - **Annotation** : flèches, formes, texte, mosaïque, projecteur, loupe, pipette
 - **Édition** : modifiez vos annotations après coup et ajustez l'ordre des calques
-- **OCR** : reconnaissance hors ligne de texte et tableaux (en option)
 - **Capture longue** : défilement auto et assemblage en direct
 - **Propre** : gratuit, open source, sans pub ni télémétrie
 - **Multilingue** : 8 langues intégrées, suit Windows par défaut
@@ -44,11 +41,11 @@
 
 Récupérez l'installeur ou la version portable sur [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
 
-| Package Windows | OCR | MCP | Mises à jour |
-| --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | À la demande | Oui | Oui |
-| `sniplite_<version>_portable_full.exe` | Tiny intégré | Oui | Non |
-| `sniplite_<version>_portable_standard.exe` | Non | Non | Non |
+| Package Windows | MCP | Mises à jour |
+| --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | Oui | Oui |
+| `sniplite_<version>_portable_full.exe` | Oui | Non |
+| `sniplite_<version>_portable_standard.exe` | Non | Non |
 
 ## Compatibilité
 
@@ -64,7 +61,6 @@ Récupérez l'installeur ou la version portable sur [Releases](https://github.co
 | `F1` | Capturer |
 | `F3` | Épingler (image ou texte du presse-papiers) |
 | `Shift+F3` | Masquer / afficher toutes les épingles |
-| `F4` | Capturer et lancer l'OCR (module OCR requis) |
 | `Enter` | Copier |
 | `Ctrl+S` | Enregistrer |
 | `Ctrl+T` / `Clic central` | Épingler directement |
@@ -87,8 +83,7 @@ Fonctionne depuis un terminal ou un script, en version installée comme portable
 | `sniplite capture --wait --once` | Attend la fin ; quitte ensuite s'il ne tournait pas |
 | `sniplite pin [image]` | Épingle une image (ou le presse-papiers) |
 | `sniplite pick` | Ouvre la pipette |
-| `sniplite ocr [--copy]` | OCR sur zone (`--copy` copie aussitôt) |
-| `sniplite settings [page]` | Ouvre les Préférences (`ocr`, `hotkeys`…) |
+| `sniplite settings [page]` | Ouvre les Préférences (`hotkeys`, `update`…) |
 | `sniplite update [--install]` | Vérifie les mises à jour (`--install` installe) |
 | `sniplite status` / `quit` / `version` | État / quitter / version |
 
@@ -119,7 +114,4 @@ Installez [w64devkit](https://github.com/skeeto/w64devkit) (ou MinGW-w64) et [NS
 
 Open source sous licence [MIT](../LICENSE).
 
-Le binaire principal ne dépend que des bibliothèques système Windows. Le module OCR hors ligne optionnel inclut :
-
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) et le [runtime VC++](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
-- Modèles PP-OCRv6 de [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0), convertis en ONNX via [RapidOCR](https://github.com/RapidAI/RapidOCR)
+Le binaire principal ne dépend que des bibliothèques système Windows.

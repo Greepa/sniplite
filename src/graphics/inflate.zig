@@ -1,5 +1,5 @@
-// Raw DEFLATE for the embedded catalog and verified OCR archive. Both
-// inputs and their exact destination sizes are known before decoding.
+// Raw DEFLATE for the embedded label catalog. Input and its exact
+// destination size are known before decoding.
 const std = @import("std");
 
 const Bits = struct {

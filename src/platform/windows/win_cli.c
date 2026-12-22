@@ -15,7 +15,7 @@
 
 #define CLI_TAG 0x32434c53u
 enum { START = SNIP_CMD_START, STATUS = SNIP_CMD_STATUS, QUIT = SNIP_CMD_QUIT, SETTINGS = SNIP_CMD_SETTINGS,
-       CAPTURE = SNIP_CMD_CAPTURE, PIN = SNIP_CMD_PIN, PICK = SNIP_CMD_PICK, OCR = SNIP_CMD_OCR, COPY_OCR = SNIP_CMD_COPY_OCR };
+       CAPTURE = SNIP_CMD_CAPTURE, PIN = SNIP_CMD_PIN, PICK = SNIP_CMD_PICK };
 enum { FULL = SNIP_ARG_FULL, REGION = SNIP_ARG_REGION, CLIP = SNIP_ARG_CLIP, AS_PIN = SNIP_ARG_PIN,
        ONCE = SNIP_ARG_ONCE, WAIT = SNIP_ARG_WAIT, JSON = 64, FORCE_GDI = SNIP_ARG_GDI, FORCE_DXGI = SNIP_ARG_DXGI,
        FOLDER = 512, BACKEND = FORCE_GDI | FORCE_DXGI };
@@ -40,9 +40,9 @@ static bool serving;
 static HWND daemon;
 static int result = PENDING;
 enum { SHORT_REPLY = 2048 };
-static char reply[SNIP_HAS_OCR ? 65536 : SHORT_REPLY];
+static char reply[SHORT_REPLY];
 static const char names[][12] = {
-    "capture","copy","quick","pin","toggle_pins","picker","ocr","ocr_copy","long","window","size","restore"
+    "capture","copy","quick","pin","toggle_pins","picker","long","window","size","restore"
 };
 _Static_assert(ARRAYSIZE(names) >= SNIP_HOTKEY_COUNT, "hotkey names");
 
@@ -371,7 +371,7 @@ static bool captured(void *ctx, int32_t index, snip_rect_t box, const uint32_t *
     if (caller) {
         char buf[SHORT_REPLY];
         if (r->flags & JSON) {
-            static const char actions[][7] = { "cancel","copy","pin","save","text","ocr","error" };
+            static const char actions[][7] = { "cancel","copy","pin","save","text","view","error" };
             char detail[48], file[4*MAX_PATH] = "null";
             if (r->flags & (FULL|REGION)) _snprintf(detail,sizeof(detail),"\"grab_ms\":%.2f",grab);
             else _snprintf(detail,sizeof(detail),"\"action\":\"%s\"",scrolling ? "long" : actions[action]);
@@ -418,95 +418,8 @@ static bool export_image(void *ctx, int32_t index, snip_rect_t box, const uint32
     return win_save_named(ctx,px,box.right,box.bottom,box.right,png,length,false);
 }
 
-#if SNIP_HAS_OCR
-/* The OCR backend admits only one job. Never hold up the message loop while
- * waiting for recognition, and never route a result to the active clipboard
- * unless that destination was requested explicitly. */
-static struct {
-    HWND caller;
-    win_context_t *win;
-    bool json, copy, queued;
-#if SNIP_HAS_MCP
-    WCHAR agent[80];
-#endif
-} text_job;
-
-static void text_ready(const char *text, size_t len, bool ok, void *unused) {
-    (void)unused;
-    char *buf = malloc(sizeof(reply));
-    char *dst = buf;
-    if (ok && buf) {
-        if (text_job.json) {
-            strcpy(dst, "{\"ok\":true,\"text\":\"");
-            dst += strlen(dst);
-        }
-        for (size_t i = 0; i < len; ++i) {
-            if ((size_t)(dst - buf) > sizeof(reply)-12) { ok = false; break; }
-            unsigned char c = (unsigned char)text[i];
-            if (text_job.json && c < 32) {
-                _snprintf(dst,7,"\\u%04x",(unsigned)c);
-                dst += 6;
-            } else {
-                if (text_job.json && (c == '\\' || c == '"')) *dst++ = '\\';
-                *dst++ = c;
-            }
-        }
-        strcpy(dst, text_job.json ? "\"}\n" : "\n");
-    } else ok = false;
-    if (ok && text_job.copy) ok = win_clipboard_write_text(text_job.win,text,len);
-    send_reply(text_job.caller,ok ? OK : FAILED_REQUEST,ok ? buf : text_job.json ?
-        "{\"ok\":false,\"error\":\"OCR failed, empty or too long\"}\n" : "OCR failed, empty or too long\n");
-#if SNIP_HAS_MCP
-    if (*text_job.agent) win_mcp_notice(*text_job.agent == 1 ? L"" : text_job.agent);
-#endif
-    free(buf);
-    memset(&text_job,0,sizeof(text_job));
-}
-
-static bool recognize_pixels(void *ctx, int32_t display, snip_rect_t box, const uint32_t *px,
-                            const uint8_t *png, size_t length, uint32_t action, bool scrolling) {
-    (void)display; (void)png; (void)length; (void)action; (void)scrolling;
-    int w = box.right - box.left, h = box.bottom - box.top;
-    if (px && !text_job.queued) text_job.queued = win_ocr_recognize_async(ctx,px,w,h,w,text_ready,NULL);
-    return text_job.queued;
-}
-
-static int recognize(win_context_t *win, request_t *req, HWND caller) {
-    if (text_job.caller || win->ocr_job || !snip_core_settings().ocr_enabled) return FAILED_REQUEST;
-    if (req->flags & REGION && !valid_rect(req->rect)) return BAD_ARGUMENT;
-    if (*req->path && !local_image(req->path,false)) return BAD_ARGUMENT;
-    text_job.caller = caller;
-    text_job.win = win;
-    text_job.copy = req->verb == COPY_OCR;
-    text_job.json = req->flags & JSON;
-#if SNIP_HAS_MCP
-    memcpy(text_job.agent,req->agent,sizeof(req->agent));
-#endif
-    if (*req->path) {
-        extern bool win_read_image(const WCHAR *, snip_capture_sink_t, void *);
-        win_read_image(req->path,recognize_pixels,win);
-    } else if (req->flags & SNIP_ARG_SELECTION) {
-        snip_core_cli_export(recognize_pixels,win);
-    } else if (req->flags & (FULL|REGION)) {
-        snip_core_capture_to(req->flags & FULL,req->flags & REGION ? &req->rect : NULL,recognize_pixels,win);
-    }
-    if (text_job.queued) return PENDING;
-    memset(&text_job,0,sizeof(text_job));
-    return FAILED_REQUEST;
-}
-#endif
-
 static int dispatch(win_context_t *win, request_t *req, HWND caller) {
-    if (!SNIP_HAS_OCR && (req->verb == OCR || req->verb == COPY_OCR)) return BAD_ARGUMENT;
     if (req->flags & ~(FULL|REGION|CLIP|AS_PIN|ONCE|WAIT|JSON|BACKEND|FOLDER|SNIP_ARG_SELECTION|SNIP_ARG_NETWORK)) return BAD_ARGUMENT;
-#if SNIP_HAS_OCR
-    bool uses_ocr = req->verb == OCR || req->verb == COPY_OCR ||
-        (req->verb == SNIP_CMD_PINS && req->page == SNIP_CLI_PIN_OCR) ||
-        (req->verb == SNIP_CMD_EDIT && (req->page == SNIP_OCR || req->page == SNIP_OCR_COPY));
-    if (uses_ocr && snip_core_ocr_options().engine >= SNIP_OCR_UMI && !(req->flags & SNIP_ARG_NETWORK))
-        return send_reply(caller,FAILED_REQUEST,req->flags & JSON ?
-            "{\"ok\":false,\"error\":\"OCR requires network permission\"}\n" : "OCR requires --allow-network\n");
-#endif
     DWORD mode = req->flags & BACKEND;
     if (mode && (mode == BACKEND || req->verb != START)) return BAD_ARGUMENT;
     switch (req->verb) {
@@ -525,20 +438,12 @@ static int dispatch(win_context_t *win, request_t *req, HWND caller) {
         PostQuitMessage(0);
         return OK;
     case SETTINGS:
-        if (req->page > 10 || req->page == 3 ||
-            (!SNIP_HAS_OCR && (req->page == 5 || req->page == 10)) ||
+        if (req->page > 9 || req->page == 3 || req->page == 5 ||
             (!SNIP_HAS_UPDATE && req->page == 8)) return BAD_ARGUMENT;
-        snip_core_prefs_set_page(req->page == 10 ? 5 : req->page);
+        snip_core_prefs_set_page(req->page);
         snip_core_on_action(SNIP_ACTION_OPEN_SETTINGS);
-#if SNIP_HAS_OCR
-        if (req->page == 10) win_ocr_manage(win, true);
-#endif
         return OK;
     case SNIP_CMD_PINS:
-        if (req->page == 11) {
-            win_pin_toggle_all(win);
-            return OK;
-        }
         return req->page >= 1 && req->page <= 10 && win_pin_action(win,req->page) ? OK : FAILED_REQUEST;
     case SNIP_CMD_SELECT:
         if (!valid_rect(req->rect) || win_long_active()) return BAD_ARGUMENT;
@@ -565,18 +470,9 @@ static int dispatch(win_context_t *win, request_t *req, HWND caller) {
         _snprintf(text,sizeof(text),req->flags&JSON ? "{\"ok\":true,\"width\":%ld,\"height\":%ld}\n" : "%ld x %ld\n",size.cx,size.cy);
         return send_reply(caller,OK,text);
     }
-#if SNIP_HAS_OCR
-    case OCR: case COPY_OCR:
-        if (*req->path || req->flags & (FULL|REGION|SNIP_ARG_SELECTION)) return recognize(win,req,caller);
-        /* fall through */
-#endif
     case PICK:
         if (snip_core_is_capturing()) return FAILED_REQUEST;
-        snip_core_on_action(req->verb == PICK ? SNIP_ACTION_COLOR_PICK :
-                            req->verb == OCR ? SNIP_ACTION_OCR_SHOW : SNIP_ACTION_OCR_COPY);
-#if SNIP_HAS_OCR
-        if (req->verb != PICK) win_ocr_prepare(win);
-#endif
+        snip_core_on_action(SNIP_ACTION_COLOR_PICK);
         return snip_core_is_capturing() ? OK : FAILED_REQUEST;
     case CAPTURE: {
         if (pending.request.verb || win_long_active() || snip_core_is_capturing()) return FAILED_REQUEST;
@@ -631,8 +527,8 @@ LRESULT win_cli_receive(win_context_t *win, HWND caller, const COPYDATASTRUCT *d
 
 bool win_cli_finished(win_context_t *win) {
     return win->transient && !serving && !pending.request.verb && !win_notice_pending() &&
-           !win_ocr_visible() && !win->pin_count && !win->ocr_job && !win->ocr_downloading &&
-           !snip_core_is_capturing() && !win_long_active() && !IsWindowVisible(win->prefs_hwnd);
+           !win->pin_count && !snip_core_is_capturing() && !win_long_active() &&
+           !IsWindowVisible(win->prefs_hwnd);
 }
 
 #if SNIP_HAS_MCP

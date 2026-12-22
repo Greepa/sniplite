@@ -465,9 +465,6 @@ static void watch_foreground(void) {
 
 void macos_apply_preferences(void) {
     if (cli_once) return;
-#if SNIP_HAS_OCR
-    macos_ocr_refresh();
-#endif
 #if SNIP_HAS_UPDATE
     macos_update_schedule(&g_mac_ctx);
 #endif
@@ -674,13 +671,6 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     snip_core_on_action(SNIP_ACTION_LONG_CAPTURE);
 }
 
-#if SNIP_HAS_OCR
-- (void)onOCR:(id)sender {
-    (void)sender;
-    snip_core_on_action(SNIP_ACTION_OCR_SHOW);
-}
-#endif
-
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
     menu.autoenablesItems = NO;
@@ -689,10 +679,6 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     [menu addItemWithTitle:menu_label(macos_label("Pin Clipboard"), SNIP_HOTKEY_PIN) action:@selector(onPinClipboard:) keyEquivalent:@""];
     [menu addItemWithTitle:menu_label(macos_label("Color Picker"), SNIP_HOTKEY_PICKER) action:@selector(onColorPick:) keyEquivalent:@""].enabled = idle;
     [menu addItemWithTitle:menu_label(macos_label("Scrolling Capture"), SNIP_HOTKEY_LONG) action:@selector(onLong:) keyEquivalent:@""].enabled = idle;
-#if SNIP_HAS_OCR
-    if (snip_core_settings().ocr_enabled)
-        [menu addItemWithTitle:menu_label(macos_label("Recognize Text"), SNIP_HOTKEY_OCR) action:@selector(onOCR:) keyEquivalent:@""].enabled = idle;
-#endif
     BOOL openPins = [(__bridge NSArray *)g_mac_ctx.pin_windows count] > 0;
     unsigned closed = macos_history_count(true), history = macos_history_count(false);
     if (openPins || closed || history) {
@@ -724,7 +710,6 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     (void)notification;
     macos_refresh_appearance();
-    macos_ocr_refresh();
     NSString *pictures = [NSSearchPathForDirectoriesInDomains(NSPicturesDirectory, NSUserDomainMask, YES) firstObject];
     if (pictures) snip_core_set_pictures(pictures.UTF8String);
     /* The long-capture bar owns Return, Esc and Save even in a one-off session. */
@@ -831,18 +816,11 @@ int main(int argc, const char **argv) {
         plat.pin_create = macos_pin_create;
         plat.pin_toggle_all = macos_pin_toggle_all;
         plat.pin_move_editor = macos_pin_move_editor;
-#if SNIP_HAS_OCR
-        plat.ocr_recognize_async = macos_ocr_recognize_async;
-#endif
         plat.settings_show = macos_settings_show;
         plat.config_path = macos_config_path;
         plat.config_read = snip_config_read;
         plat.config_replace = snip_config_replace;
         plat.request_quit = macos_request_quit;
-#if SNIP_HAS_OCR
-        plat.ocr_show_result = macos_ocr_show_result;
-        plat.ocr_panel = macos_ocr_panel;
-#endif
         plat.long_capture_start = macos_long_capture_start;
         plat.quick_save = macos_quick_save;
         plat.pin_clipboard = pin_clipboard;

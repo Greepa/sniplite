@@ -7,7 +7,7 @@ const ToolKind = @import("../editor/tools.zig").ToolKind;
 const actions = @import("action.zig");
 
 pub const Arg = if (@import("builtin").os.tag == .windows) u16 else u8;
-const Verb = enum(u8) { start = 1, status, quit, settings, capture, pin, pick, ocr, copy_ocr, update, pins, edit, long, save_window, save_screen, select, draw, export_image };
+const Verb = enum(u8) { start = 1, status, quit, settings, capture, pin, pick, update, pins, edit, long, save_window, save_screen, select, draw, export_image };
 const full = 1;
 const region = 2;
 const clip = 4;
@@ -17,32 +17,32 @@ const wait = 32;
 const force_gdi = 128;
 const force_dxgi = 256;
 const selection = 2048;
-const network = 4096;
-const pin_actions = [_][]const u8{ "copy", "save", "edit", "ocr", "reset", "close", "restore", "last", "text", "thumbnail", "toggle" };
+const pin_actions = [_][]const u8{ "copy", "save", "edit", "reset", "close", "restore", "last", "text", "thumbnail", "toggle" };
 // Match snip_core.h's public button IDs. Keep unsupported entries inaccessible.
 const buttons = [_][]const u8{
     "rect", "ellipse", "line", "arrow", "pen",      "marker", "mosaic", "text", "number", "spot", "lens", "",
-    "undo", "redo",    "long", "ocr",   "ocr-copy", "pin",    "save", "cancel", "copy",
+    "undo", "redo",    "long", "pin",   "save", "cancel", "copy",
 };
 pub const help =
     "usage: sniplite command [options] [--json]\n" ++
     "  capture [--full | --rect x,y,w,h] [--out path] [--clip] [--pin] [--wait] [--once]\n" ++
-    "  pin [image] | pins copy|save|edit|reset|close|restore|last|text|thumbnail|toggle" ++ (if (features.ocr) "|ocr" else "") ++ "\n" ++
+    "  pin [image] | pins copy|save|edit|reset|close|restore|last|text|thumbnail|toggle\n" ++
     "  select x,y,w,h | draw tool x,y[,x2,y2] [--color RRGGBB] [--size n] [--text note] [--bend dx,dy] [--fill] | export file.png\n" ++
-    "  edit rect|ellipse|line|arrow|pen|marker|mosaic|text|number|spot|lens|undo|redo|pin|copy|save|cancel|long" ++
-    (if (features.ocr) "|ocr|ocr-copy" else "") ++ "\n" ++
-    "  long | pick | save-window | save-screen" ++ (if (features.ocr) " | ocr [image | --rect x,y,w,h | --selection | --full] [--copy] [--allow-network]" else "") ++ "\n" ++
+    "  edit rect|ellipse|line|arrow|pen|marker|mosaic|text|number|spot|lens|undo|redo|pin|copy|save|cancel|long\n" ++
+    "  long | pick | save-window | save-screen\n" ++
     "  start [--hotkey KEY] | status | quit | settings [page] | version" ++
     (if (features.update) " | update [--install]" else "") ++
     (if (features.mcp) " | mcp [config|tools]" else "") ++ "\n";
 
-const verbs = [_][]const u8{ "start", "status", "quit", "settings", "capture", "pin", "pick", "ocr" };
-const pages = [_][]const u8{ "general", "capture", "pin", "picker", "ocr", "hotkeys", "permissions", "update", "about", "ocr-install" };
+const verbs = [_][]const u8{ "start", "status", "quit", "settings", "capture", "pin", "pick" };
+const pages = [_]struct { []const u8, u8 }{
+    .{ "general", 0 },     .{ "capture", 1 },     .{ "pin", 2 },     .{ "picker", 4 },
+    .{ "hotkeys", 6 },     .{ "permissions", 7 }, .{ "update", 8 },  .{ "about", 9 },
+};
 const keys = [_][]const u8{
     "--hotkey",          "--copy-hotkey", "--quick-hotkey",  "--pin-hotkey",
-    "--toggle-hotkey",   "--pick-hotkey", "--ocr-hotkey",
-    "--ocr-copy-hotkey", "--long-hotkey", "--window-hotkey", "--size-hotkey",
-    "--restore-hotkey",
+    "--toggle-hotkey",   "--pick-hotkey", "--long-hotkey",
+    "--window-hotkey",   "--size-hotkey", "--restore-hotkey",
 };
 
 pub const Draw = extern struct {
@@ -155,7 +155,6 @@ pub fn parse(comptime windows: bool, args: anytype, req: *Request) bool {
     } else if (cmd[0] == '-') {
         i = 1;
     } else return false;
-    if (!features.ocr and req.verb == .ocr) return false;
     var page = false;
     while (i < args.len) : (i += 1) {
         const a = args[i];
@@ -168,7 +167,6 @@ pub fn parse(comptime windows: bool, args: anytype, req: *Request) bool {
                     req.flags |= force_dxgi;
                 } else {
                     const key = index(a, keys[0..actions.HOTKEY_COUNT]) orelse return false;
-                    if (!features.ocr and (key == 6 or key == 7)) return false;
                     i += 1;
                     if (i == args.len or args[i][0] == 0) return false;
                     req.keys[key] = @intCast(i);
@@ -176,35 +174,15 @@ pub fn parse(comptime windows: bool, args: anytype, req: *Request) bool {
             },
             .settings => {
                 if (page) return false;
-                req.page = if (eq(a, "advanced")) 0 else blk: {
-                    // Page 3 was the recording page; later pages keep their numbers.
-                    const n = index(a, &pages) orelse return false;
-                    break :blk if (n >= 3) n + 1 else n;
+                var number: ?u8 = null;
+                for (pages) |entry| if (eq(a, entry[0])) {
+                    number = entry[1];
+                    break;
                 };
+                req.page = if (eq(a, "advanced")) 0 else number orelse return false;
                 if (windows and req.page == 7) return false;
-                if ((!features.ocr and (req.page == 5 or req.page == 10)) or
-                    (!features.update and req.page == 8)) return false;
+                if (!features.update and req.page == 8) return false;
                 page = true;
-            },
-            .ocr, .copy_ocr => {
-                if (eq(a, "--copy")) {
-                    req.verb = .copy_ocr;
-                } else if (eq(a, "--allow-network")) {
-                    req.flags |= network;
-                } else if (req.path == 0 and req.flags & (region | full | selection) == 0) {
-                    if (eq(a, "--rect")) {
-                        i += 1;
-                        if (i == args.len) return false;
-                        req.rect = rect(args[i]) orelse return false;
-                        req.flags |= region;
-                    } else if (eq(a, "--full")) {
-                        req.flags |= full;
-                    } else if (eq(a, "--selection")) {
-                        req.flags |= selection;
-                    } else if (a[0] != '-' and a[0] != 0) {
-                        req.path = @intCast(i);
-                    } else return false;
-                } else return false;
             },
             .update => if (eq(a, "--install")) {
                 req.install = true;
@@ -249,16 +227,9 @@ pub fn parse(comptime windows: bool, args: anytype, req: *Request) bool {
                 } else return false;
             },
             .pins, .edit => {
-                if (features.ocr and req.page != 0 and eq(a, "--allow-network")) {
-                    const name = if (req.verb == .pins) pin_actions[req.page - 1] else buttons[req.page - 1];
-                    if (req.flags & network != 0 or (!std.mem.eql(u8, name, "ocr") and !std.mem.eql(u8, name, "ocr-copy"))) return false;
-                    req.flags |= network;
-                    continue;
-                }
                 if (req.page != 0 or a[0] == 0) return false;
                 const names: []const []const u8 = if (req.verb == .pins) &pin_actions else &buttons;
                 req.page = (index(a, names) orelse return false) + 1;
-                if (!features.ocr and (eq(a, "ocr") or eq(a, "ocr-copy"))) return false;
             },
             .capture, .pin => {
                 if (req.verb == .pin or eq(a, "--out")) {

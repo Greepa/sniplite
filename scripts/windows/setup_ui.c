@@ -17,7 +17,7 @@
 #include <stdbool.h>
 
 enum { ZH, TW, EN, JA, KO, FR, DE, ES, LANG_COUNT };
-enum { TITLE = 100, SUB, PATH_LABEL, AUTOSTART, OCR, BROWSE };
+enum { TITLE = 100, SUB, PATH_LABEL, AUTOSTART, BROWSE };
 enum { MAX_DIR = 199 };
 
 /* Localization shared with the 1.x installer, including its dialog fonts. */
@@ -42,11 +42,6 @@ X(S_BROWSE,
 X(S_AUTOSTART,
   "开机启动", "開機啟動", "Start with Windows", "Windows 起動時に実行", "Windows 시작 시 실행",
   "Lancer au démarrage", "Mit Windows starten", "Iniciar con Windows")
-X(S_OCR,
-  "同时安装文字识别模块（另下载 12 MB）", "同時安裝文字辨識模組（另下載 12 MB）", "Also install text recognition (12 MB download)",
-  "文字認識モジュールも導入 (12 MB ダウンロード)", "텍스트 인식 모듈도 설치 (12 MB 다운로드)",
-  "Installer aussi la reconnaissance de texte (12 Mo)", "Texterkennung mitinstallieren (12 MB Download)",
-  "Instalar también el reconocimiento de texto (12 MB)")
 X(S_INSTALL, "安装", "安裝", "Install", "インストール", "설치", "Installer", "Installieren", "Instalar")
 X(S_CANCEL, "取消", "取消", "Cancel", "キャンセル", "취소", "Annuler", "Abbrechen", "Cancelar")
 X(S_DONE_OWN,
@@ -239,10 +234,9 @@ static INT_PTR CALLBACK dialog_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         show_folder(h, s);
         control(h, AUTOSTART, T(S_AUTOSTART), WS_TABSTOP | BS_AUTOCHECKBOX, 12, 74, 214, 12);
         CheckDlgButton(h, AUTOSTART, *VAR(4) == '1' ? BST_CHECKED : BST_UNCHECKED);
-        control(h, OCR, T(S_OCR), WS_TABSTOP | BS_AUTOCHECKBOX, 12, 89, 214, 12);
-        if (!s->fixed) control(h, BROWSE, T(S_BROWSE), WS_TABSTOP, 12, 106, 84, 15);
-        control(h, IDOK, T(S_INSTALL), WS_TABSTOP | BS_DEFPUSHBUTTON, 118, 106, 54, 15);
-        control(h, IDCANCEL, T(S_CANCEL), WS_TABSTOP, 176, 106, 54, 15);
+        if (!s->fixed) control(h, BROWSE, T(S_BROWSE), WS_TABSTOP, 12, 89, 84, 15);
+        control(h, IDOK, T(S_INSTALL), WS_TABSTOP | BS_DEFPUSHBUTTON, 118, 89, 54, 15);
+        control(h, IDCANCEL, T(S_CANCEL), WS_TABSTOP, 176, 89, 54, 15);
         SendMessageW(h, DM_SETDEFID, IDOK, 0);
         SetFocus(GetDlgItem(h, AUTOSTART));
         SetForegroundWindow(h);
@@ -268,7 +262,6 @@ static INT_PTR CALLBACK dialog_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     HCURSOR previous = SetCursor(LoadCursorW(NULL, IDC_WAIT));
     lstrcpyW(VAR(1), s->dir);
     lstrcpyW(VAR(4), IsDlgButtonChecked(h, AUTOSTART) == BST_CHECKED ? L"1" : L"0");
-    lstrcpyW(VAR(5), IsDlgButtonChecked(h, OCR) == BST_CHECKED ? L"1" : L"0");
     /* ExecuteCodeSegment uses a zero-based address, GetFunctionAddress one-based. */
     s->done = s->api->execute(s->callback - 1, NULL) == 0 && *VAR(0) == '1';
     SetCursor(previous);
@@ -278,7 +271,6 @@ static INT_PTR CALLBACK dialog_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         WCHAR ini[MAX_PATH];
         SetDlgItemTextW(h, PATH_LABEL, settings_path(s->dir, ini) ? T(S_DONE_OWN) : T(S_DONE));
         ShowWindow(GetDlgItem(h, AUTOSTART), SW_HIDE);
-        ShowWindow(GetDlgItem(h, OCR), SW_HIDE);
         ShowWindow(GetDlgItem(h, BROWSE), SW_HIDE);
         ShowWindow(GetDlgItem(h, IDCANCEL), SW_HIDE);
         SetDlgItemTextW(h, IDOK, T(S_FINISH));

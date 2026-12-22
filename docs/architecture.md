@@ -8,9 +8,7 @@ The C ABI in [snip_core.h](../include/snip_core.h) is the host-facing entry poin
 - `toolbar.zig` and `prefs_ui.zig` produce the rectangles used for drawing and hit testing. Menu entries share a control with the closed field. A second press on the active field dismisses it. Preferences own the ripple animation.
 - `annotation.zig` owns the edit history. The preview uses the bounds of active marks. An empty selection needs no annotation backing store. A lens or spotlight can require the entire selection. Exports render from the source and the document, excluding control handles.
 - `pin.zig`, `rotation.zig`, `stitcher.zig` and `gif_enc.zig` handle image transforms, rotation, scrolling capture and GIF output. `cpu.zig` selects native or scalar pixel kernels.
-- Native code controls global shortcuts, windows, permissions, system dialogs, clipboard formats and OCR. Windows uses DXGI, GDI and Windows Graphics Capture with a dirty-region compositor. macOS uses ScreenCaptureKit and Core Animation layers. Rendering and capture costs differ between the hosts.
-
-The selection OCR panel uses the same revision check expected of other integrations. It keeps one read in flight. Moving the selection while recognition runs invalidates that result and requests the latest region when the worker finishes. Esc dismisses the attached panel. A detached result from a scrolling capture has its own lifetime.
+- Native code controls global shortcuts, windows, permissions, system dialogs and clipboard formats. Windows uses DXGI, GDI and Windows Graphics Capture with a dirty-region compositor. macOS uses ScreenCaptureKit and Core Animation layers. Rendering and capture costs differ between the hosts.
 
 ## Color
 
@@ -20,7 +18,7 @@ Clipboard consumers may select the SDR image even when an HDR PNG is present. An
 
 ## Local integrations
 
-The in-process API provides a seam for future OCR, translation, model and MCP adapters. This build starts no model service, listener or network transport. An adapter must supply its own explicit user activation, permission checks, data policy, cancellation and worker lifetime.
+The in-process API provides a seam for future translation, model and MCP adapters. This build starts no model service, listener or network transport. An adapter must supply its own explicit user activation, permission checks, data policy, cancellation and worker lifetime.
 
 1. Subscribe on the UI thread with `snip_core_subscribe(1, mask)`. The default mask is zero. There is one subscription per core. Replacing it clears the queue. A host with multiple consumers should fan out events outside the core.
 2. Poll with `snip_core_poll`. The 64-entry ring holds metadata. Consecutive moves and scrolling frame notices coalesce. New events replace the oldest on overflow. A sequence gap means the consumer should re-read current state. This stream is unsuitable for replaying every input. It carries no pixels or committed text. Key codes, screen coordinates and modifiers can still be sensitive.
@@ -44,7 +42,7 @@ Publish a stable tag matching the app version with a leading `v`. Mark it as lat
 
 | File | Consumer |
 | --- | --- |
-| `sniplite_win_setup_amd64.exe` | Installed Windows copies. The 1.x updater requests this exact name. Versions 1.7.0 and 1.7.1 require a one-time manual upgrade in the original folder. The installer preserves settings and optional OCR files. |
+| `sniplite_win_setup_amd64.exe` | Installed Windows copies. The 1.x updater requests this exact name. Versions 1.7.0 and 1.7.1 require a one-time manual upgrade in the original folder. The installer preserves settings. |
 | `sniplite-macOS-arm64.dmg` | Apple Silicon. The updater checks bundle identity, version and signature before swapping the bundles on the same volume. |
 | `sniplite-macOS-x86_64.dmg` | Intel Macs. The same checks apply to the Intel app. |
 
@@ -55,20 +53,20 @@ Before a stable release, run these Windows checks with unsigned builds.
 1. Upgrade 1.7.0 and 1.7.1 manually, including a custom folder without a Start menu shortcut. Those clients reject unsigned installers before setup starts.
 2. Exercise the original updater in 1.7.2 and 1.7.6. Test the launch step separately from running setup directly.
 3. From an upgraded 2.x installation, install a simulated successor through Preferences and the CLI. A matching GitHub asset digest must allow an unsigned installer. A mismatched digest must leave the installed files intact.
-4. Confirm executable hashes, launch and uninstall entries, configuration and offline OCR. Verify both portable editions independently. Keep simulated successors out of distribution.
+4. Confirm executable hashes, launch and uninstall entries and configuration. Verify both portable editions independently. Keep simulated successors out of distribution.
 
 ## Building
 
-Use Zig 0.17.1. Run `zig build` for the size-optimized executable in `zig-out/bin`, or `zig build -Doptimize=debug` for debugging. The language compiler runs on the build host. Ordinary builds need no OCR downloads or installer tools.
+Use Zig 0.17.1. Run `zig build` for the size-optimized executable in `zig-out/bin`, or `zig build -Doptimize=debug` for debugging. The language compiler runs on the build host. Ordinary builds need no installer tools.
 
 Use `src/version.zig` for the version shared by the application, version resources, installer and portable filenames. Set `-Dedition=installer`, `portable_full` or `portable_standard` to select a single edition. The default executable uses the installer feature set. Run `zig build test` to exercise the shared code and legacy INI migration.
 
-| Edition | OCR | MCP | Updates |
-| --- | --- | --- | --- |
-| installer | On demand | Yes | Yes |
-| portable_full | Default PP-OCR bundled | Yes | No |
-| portable_standard | No | No | No |
+| Edition | MCP | Updates |
+| --- | --- | --- |
+| installer | Yes | Yes |
+| portable_full | Yes | No |
+| portable_standard | No | No |
 
 - Windows builds use x86-64 baseline and the GNU ABI. `zig build package` creates the installer and two versioned portable executables in `zig-out/packages`. Only the installer needs NSIS 3. Use `-Dmakensis=path` for a custom compiler location. To produce only the smallest executable, run `zig build package -Dedition=portable_standard`.
-- On macOS, run `zig build package` with Xcode command line tools and an active Finder session to build the signed app and DMG. Select a portable edition to produce a ZIP instead. Bundled macOS PP-OCR resources target Apple Silicon.
-- Full packaging verifies the pinned OCR archive in `zig-out/ocr-2` using SHA-256. A missing archive is fetched with curl. Other editions need no OCR download at build time. The build warns when the executable exceeds its size target.
+- On macOS, run `zig build package` with Xcode command line tools and an active Finder session to build the signed app and DMG. Select a portable edition to produce a ZIP instead.
+- Full packaging warns when the executable exceeds its size target.

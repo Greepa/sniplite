@@ -13,7 +13,7 @@
 extern "C" {
 #endif
 
-#define SNIP_HOTKEY_COUNT 12
+#define SNIP_HOTKEY_COUNT 10
 unsigned snip_core_history_mode(void);
 bool snip_core_mcp_enabled(void);
 
@@ -21,12 +21,9 @@ bool snip_core_mcp_enabled(void);
  * Keep wire layouts and native path validation in the platform adapters. */
 enum {
     SNIP_CMD_START = 1, SNIP_CMD_STATUS, SNIP_CMD_QUIT, SNIP_CMD_SETTINGS,
-    SNIP_CMD_CAPTURE, SNIP_CMD_PIN, SNIP_CMD_PICK, SNIP_CMD_OCR, SNIP_CMD_COPY_OCR, SNIP_CMD_UPDATE,
+    SNIP_CMD_CAPTURE, SNIP_CMD_PIN, SNIP_CMD_PICK, SNIP_CMD_UPDATE,
     SNIP_CMD_PINS, SNIP_CMD_EDIT, SNIP_CMD_LONG, SNIP_CMD_SAVE_WINDOW, SNIP_CMD_SAVE_SCREEN,
     SNIP_CMD_SELECT, SNIP_CMD_DRAW, SNIP_CMD_EXPORT
-};
-enum {
-    SNIP_CLI_PIN_OCR = 4
 };
 enum {
     SNIP_ARG_FULL = 1, SNIP_ARG_REGION = 2, SNIP_ARG_CLIP = 4, SNIP_ARG_PIN = 8,
@@ -64,11 +61,7 @@ bool snip_core_init(const snip_platform_t *platform);
 /* Release all shared core buffers and state before process exit. */
 void snip_core_shutdown(void);
 
-/* The selection owns the live text panel. Detached results use the native host. */
-void snip_core_ocr_dismiss(void);
-void snip_core_ocr_copied(void);
 bool snip_core_selection_center(snip_point_t *out);
-bool snip_core_ocr_pending(void);
 
 /* Optional in-process integrations, ABI v1. All calls run on the UI thread.
  * Pass mask=0 to clear the queue. Sequence gaps mean coalesced or dropped input.
@@ -94,7 +87,7 @@ typedef struct {
 enum {
     SNIP_RECT=1, SNIP_ELLIPSE, SNIP_LINE, SNIP_ARROW, SNIP_PEN, SNIP_MARKER,
     SNIP_MOSAIC, SNIP_TEXT, SNIP_NUMBER, SNIP_SPOT, SNIP_LENS, SNIP_STAR,
-    SNIP_UNDO, SNIP_REDO, SNIP_LONG, SNIP_OCR, SNIP_OCR_COPY,
+    SNIP_UNDO, SNIP_REDO, SNIP_LONG,
     SNIP_PIN, SNIP_SAVE, SNIP_CLOSE, SNIP_COPY
 };
 bool snip_core_subscribe(uint32_t version, uint32_t mask);
@@ -169,14 +162,6 @@ bool snip_core_capture_to(bool full, const snip_rect_t *rect, snip_capture_sink_
 /* Return the current declarative preferences schema pointer. */
 const snip_pref_schema_t *snip_core_get_pref_schema(void);
 
-/* Format OCR text boxes into tab-separated table rows when columns are detected. */
-size_t snip_core_format_ocr_table(const snip_rect_t *rects,
-                                  const char *const *texts,
-                                  const size_t *lens,
-                                  size_t line_count,
-                                  char *out_buf,
-                                  size_t out_cap);
-
 /* Query the human-readable active SIMD backend name (e.g. "AVX2", "NEON"). */
 const char *snip_core_simd_name(void);
 const char *snip_core_version(void);
@@ -208,7 +193,6 @@ bool snip_core_pin_edit(snip_rect_t frame);
 uint32_t snip_core_pin_key(uint32_t key, uint32_t modifiers);
 void snip_core_pin_label(uint32_t command, char label[32]);
 void snip_core_pin_default(bool top);
-bool snip_core_pin_ocr(const uint32_t *pixels, int32_t width, int32_t height);
 
 /* Shared live settings for native OS integration. */
 #define SNIP_HOTKEY_CAPTURE 0
@@ -216,12 +200,10 @@ bool snip_core_pin_ocr(const uint32_t *pixels, int32_t width, int32_t height);
 #define SNIP_HOTKEY_PIN 3
 #define SNIP_HOTKEY_TOGGLE 4
 #define SNIP_HOTKEY_PICKER 5
-#define SNIP_HOTKEY_OCR 6
-#define SNIP_HOTKEY_OCR_COPY 7
-#define SNIP_HOTKEY_LONG 8
-#define SNIP_HOTKEY_WINDOW 9
-#define SNIP_HOTKEY_SIZE 10
-#define SNIP_HOTKEY_RESTORE 11
+#define SNIP_HOTKEY_LONG 6
+#define SNIP_HOTKEY_WINDOW 7
+#define SNIP_HOTKEY_SIZE 8
+#define SNIP_HOTKEY_RESTORE 9
 typedef struct {
     uint32_t key;
     uint32_t modifiers;
@@ -229,9 +211,9 @@ typedef struct {
 typedef struct {
     bool show_tray, autostart, open_capture, yield_fullscreen;
     bool pin_top, pin_text;
-    bool app_prefix, app_title, ocr_table, capture_gdi;
+    bool app_prefix, app_title, capture_gdi;
     int32_t detect_mode;
-    bool hdr_output, ocr_enabled, save_jpeg;
+    bool hdr_output, save_jpeg;
     bool pin_border, pin_shadow, hotkey_priority;
 } snip_settings_t;
 
@@ -254,7 +236,7 @@ bool snip_core_set_block_apps(const char *text);
 bool snip_core_disable_exit_ask(snip_exit_source_t source);
 snip_rect_t snip_core_prefs_field_rect(void);
 /* The visible native text field uses the host action for its setting. */
-enum { SNIP_FIELD_SAVE = 9, SNIP_FIELD_APPS = 16, SNIP_FIELD_SPACE = 30, SNIP_FIELD_VISION = 31 };
+enum { SNIP_FIELD_SAVE = 9, SNIP_FIELD_APPS = 16 };
 uint32_t snip_core_prefs_field(void);
 const char *snip_core_prefs_field_text(void);
 const char *snip_core_last_dir(void);
@@ -300,8 +282,8 @@ typedef struct {
     bool partial;
 } snip_long_bar_t;
 enum {
-    SNIP_LONG_COPY = 1, SNIP_LONG_SAVE, SNIP_LONG_PIN, SNIP_LONG_OCR,
-    SNIP_LONG_TEXT, SNIP_LONG_EDIT, SNIP_LONG_CANCEL, SNIP_LONG_AUTO,
+    SNIP_LONG_COPY = 1, SNIP_LONG_SAVE, SNIP_LONG_PIN,
+    SNIP_LONG_EDIT = 6, SNIP_LONG_CANCEL, SNIP_LONG_AUTO,
 };
 int32_t snip_core_stitch_bar(snip_long_bar_t *bar, int32_t x, int32_t y, uint32_t *pixels);
 
@@ -319,17 +301,9 @@ bool snip_core_stitch_can_leave(snip_exit_source_t source);
 void snip_core_stitch_cancel(void);
 
 /* Shared custom-drawn Preferences UI (exact original sniplite style + 320ms ink ripple). */
-/* Optional OCR-2 resource: absent, installed, downloading, failed. */
-enum { SNIP_OCR_TINY, SNIP_OCR_SMALL, SNIP_OCR_KOREAN, SNIP_OCR_SYSTEM, SNIP_OCR_UMI, SNIP_OCR_SPACE, SNIP_OCR_VISION };
-typedef struct { char text[54]; uint16_t port; uint8_t host_len; bool remote; } snip_umi_address_t;
-typedef struct { uint8_t engine, language; bool accurate; uint8_t reserved; snip_umi_address_t umi_ocr_address; } snip_ocr_options_t;
-snip_ocr_options_t snip_core_ocr_options(void);
-void snip_core_ocr_state(int state);
-size_t snip_ocr_payload(uint8_t engine, uint8_t lang, bool accurate, const uint8_t *png, size_t size, uint8_t *out, size_t capacity);
-size_t snip_ocr_reply(uint8_t engine, const uint8_t *json, size_t size, char *out, size_t capacity);
 /* Report asset bytes on the UI thread. Zero total means unknown length.
  * Returns true only when the visible page needs to be repainted. */
-enum { SNIP_DOWNLOAD_OCR, SNIP_DOWNLOAD_BASE, SNIP_DOWNLOAD_UPDATE };
+enum { SNIP_DOWNLOAD_UPDATE = 2 };
 bool snip_core_download_progress(unsigned kind, uint32_t received, uint32_t total);
 void snip_core_prefs_set_page(uint32_t page_index);
 void snip_core_display_changed(void);
@@ -343,9 +317,6 @@ uint32_t snip_core_prefs_mouse(snip_pointer_kind_t kind, int32_t x, int32_t y, f
 bool snip_core_prefs_key(uint32_t key, uint32_t modifiers);
 /* Return the pixel rect reserved for the native macOS permissions pane. */
 snip_rect_t snip_core_prefs_permission_rect(void);
-
-/* Convert tab-separated OCR output into a Markdown pipe table. */
-size_t snip_core_ocr_to_markdown(const char *tsv_utf8, size_t tsv_len, char *out_buf, size_t out_cap);
 
 /* Render scaled right-hand live preview thumbnail strip of the active long screenshot. */
 bool snip_core_stitch_preview(uint32_t *out_bgra, int32_t thumb_w, int32_t thumb_h);

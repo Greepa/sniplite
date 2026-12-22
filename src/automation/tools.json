@@ -71,13 +71,8 @@
               "last",
               "text",
               "thumbnail",
-              "toggle",
-              "ocr"
+              "toggle"
             ]
-          },
-          "allow_network": {
-            "type": "boolean",
-            "description": "Authorize the configured network provider for this OCR action only."
           }
         },
         "required": [
@@ -112,51 +107,13 @@
               "copy",
               "save",
               "cancel",
-              "long",
-              "ocr",
-              "ocr-copy"
+              "long"
             ]
-          },
-          "allow_network": {
-            "type": "boolean",
-            "description": "Authorize the configured network provider for this OCR action only."
           }
         },
         "required": [
           "action"
         ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "sniplite_ocr",
-      "description": "Return recognized text from one local image, screen rect, full display, or open selection. Omit the source to open the interactive picker. Use network providers only with explicit permission.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "image": {
-            "type": "string",
-            "description": "Local image path"
-          },
-          "rect": {
-            "type": "string",
-            "description": "x,y,width,height in desktop pixels"
-          },
-          "full": {
-            "type": "boolean"
-          },
-          "selection": {
-            "type": "boolean"
-          },
-          "copy": {
-            "type": "boolean"
-          },
-          "allow_network": {
-            "type": "boolean",
-            "description": "Explicitly authorize the configured remote service for this image."
-          }
-        },
-        "required": [],
         "additionalProperties": false
       }
     },
@@ -193,7 +150,6 @@
               "capture",
               "pin",
               "picker",
-              "ocr",
               "hotkeys",
               "about"
             ]

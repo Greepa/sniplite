@@ -19,12 +19,6 @@ typedef void (*snip_snap_callback_t)(int32_t display_index,
                                      int32_t rect_count,
                                      void *user_data);
 
-/* Async callback delivering recognized OCR UTF-8 text. */
-typedef void (*snip_ocr_callback_t)(const char *text_utf8,
-                                    size_t text_len,
-                                    bool ok,
-                                    void *user_data);
-
 typedef enum {
     SNIP_EXIT_ESC,
     SNIP_EXIT_RIGHT,
@@ -118,7 +112,7 @@ typedef struct {
                                   int32_t height,
                                   int32_t stride_pixels);
 
-    /* Write UTF-8 text (such as a picked hex color or OCR result) to clipboard. */
+    /* Write UTF-8 text (such as a picked hex color) to the clipboard. */
     bool (*clipboard_write_text)(void *context,
                                  const char *text_utf8,
                                  size_t text_len);
@@ -153,15 +147,6 @@ typedef struct {
     /* Toggle visibility of all active pin windows. */
     void (*pin_toggle_all)(void *context);
 
-    /* Run local OCR on a cropped BGRA region in an isolated worker/helper. */
-    bool (*ocr_recognize_async)(void *context,
-                                const uint32_t *pixels_bgra,
-                                int32_t width,
-                                int32_t height,
-                                int32_t stride_pixels,
-                                snip_ocr_callback_t callback,
-                                void *user_data);
-
     /* Native views can request a snapshot with snip_core_get_pref_schema. */
     void (*settings_show)(void *context);
 
@@ -173,11 +158,6 @@ typedef struct {
 
     /* Request clean termination of the platform event loop. */
     void (*request_quit)(void *context);
-
-    /* Display recognized OCR text in a native selectable floating result panel. */
-    void (*ocr_show_result)(void *context, const char *text_utf8, size_t text_len);
-    /* Borrow text during the call. Null dismisses the selection's panel. */
-    void (*ocr_panel)(void *context, int32_t display, snip_rect_t region, const char *text, size_t len);
 
     /* Begin an interactive scrolling long-screenshot capture over the given rect. */
     bool (*long_capture_start)(void *context, int32_t display_index, snip_rect_t region);

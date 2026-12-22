@@ -19,11 +19,11 @@
 #define SNIP_CLI_SOCKET "sniplite.sock"
 #endif
 
-enum { CLI_START = 1, CLI_STATUS, CLI_QUIT, CLI_SETTINGS, CLI_PIN, CLI_PICK, CLI_OCR, CLI_UPDATE, CLI_CAPTURE,
+enum { CLI_START = 1, CLI_STATUS, CLI_QUIT, CLI_SETTINGS, CLI_PIN, CLI_PICK, CLI_UPDATE, CLI_CAPTURE,
        CLI_PINS, CLI_EDIT, CLI_LONG, CLI_SAVE_WINDOW, CLI_SAVE_SCREEN, CLI_SELECT, CLI_DRAW, CLI_EXPORT };
 enum { CLI_FULL = 1, CLI_REGION = 2, CLI_CLIP = 4, CLI_AS_PIN = 8, CLI_WAIT = 16,
-       CLI_ONCE = 32, CLI_COPY = 64, CLI_INSTALL = 128 };
-enum { CLI_SELECTION = CLI_AS_PIN, CLI_NETWORK = CLI_CLIP };
+       CLI_ONCE = 32, CLI_INSTALL = 128 };
+enum { CLI_SELECTION = CLI_AS_PIN };
 enum { CLI_FAILED = 1, CLI_USAGE = 2, CLI_ABSENT = 3, CLI_EMPTY = 4, CLI_HOTKEY = 5, CLI_CANCEL = 6 };
 typedef struct {
     uint32_t version;
@@ -57,7 +57,7 @@ static int cli_format(const char *path) {
 static bool cli_parse(int argc, const char **av, cli_request_t *r) {
     // The local socket protocol predates the shared command numbers.
     static const unsigned char wire[] = {0, CLI_START, CLI_STATUS, CLI_QUIT, CLI_SETTINGS,
-                                         CLI_CAPTURE, CLI_PIN, CLI_PICK, CLI_OCR, CLI_OCR, CLI_UPDATE,
+                                         CLI_CAPTURE, CLI_PIN, CLI_PICK, CLI_UPDATE,
                                          CLI_PINS, CLI_EDIT, CLI_LONG, CLI_SAVE_WINDOW, CLI_SAVE_SCREEN, CLI_SELECT, CLI_DRAW, CLI_EXPORT};
     snip_command_t input;
     if (!snip_core_parse_command(argc, av, &input) || input.verb >= sizeof(wire)) return false;
@@ -66,8 +66,6 @@ static bool cli_parse(int argc, const char **av, cli_request_t *r) {
     if (input.flags & SNIP_ARG_WAIT) r->flags |= CLI_WAIT;
     if (input.flags & SNIP_ARG_ONCE) r->flags |= CLI_ONCE;
     if (input.flags & SNIP_ARG_SELECTION) r->flags |= CLI_SELECTION;
-    if (input.flags & SNIP_ARG_NETWORK) r->flags |= CLI_NETWORK;
-    if (input.verb == SNIP_CMD_COPY_OCR) r->flags |= CLI_COPY;
     if (input.install) r->flags |= CLI_INSTALL;
     r->rect = input.rect;
     r->page = input.page;
@@ -107,16 +105,12 @@ static int cli_report(const cli_request_t *r, int code, const char *json) {
     else if (code) fprintf(stderr, "%s\n", code == CLI_USAGE ? "Invalid arguments. Run sniplite --help." :
                            code == CLI_CANCEL ? "Cancelled." : "Command failed.");
     else if (r->verb == CLI_STATUS || r->verb == CLI_START) puts("running");
-    else if (r->verb == CLI_OCR && json && *json) {
-        NSData *bytes = [NSData dataWithBytes:json length:strlen(json)];
-        NSDictionary *body = [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil];
-        if ([body[@"text"] isKindOfClass:NSString.class]) puts([body[@"text"] UTF8String]);
-    } else if (json && *json) puts(json);
+    else if (json && *json) puts(json);
     return code;
 }
 
 static void cli_idle(void) {
-    /* Window cleanup and a following pin or OCR panel can be part of the
+    /* Window cleanup and a following pin can be part of the
      * same event. Decide only after that event returns. */
     static bool scheduled;
     if (!cli_once || scheduled) return;
@@ -127,7 +121,7 @@ static void cli_idle(void) {
             macos_long_active() || macos_dialog_active() ||
             [(__bridge NSArray *)cli_host->pin_windows count]) return;
         for (NSWindow *win in NSApp.windows) if (win.visible) return;
-        if (macos_ocr_active() || macos_update_active()) {
+        if (macos_update_active()) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), dispatch_get_main_queue(), ^{ cli_idle(); });
             return;
         }
@@ -145,7 +139,7 @@ static void cli_reply(int fd, uint8_t code, NSDictionary *result) {
         if (send(fd, &code, 1, 0) == 1 && bytes.length) {
             ssize_t sent = send(fd, bytes.bytes, bytes.length, 0);
             if (sent < (ssize_t)bytes.length && (sent >= 0 || errno == EINTR || errno == EAGAIN)) {
-                /* Long OCR replies can exceed the local socket buffer. Keep the UI responsive. */
+                /* Large replies can exceed the local socket buffer. Keep the UI responsive. */
                 dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
                     struct timeval timeout = {2, 0};
                     fcntl(fd, F_SETFL, 0);
@@ -174,7 +168,7 @@ static NSString *cli_version(void) {
 
 static NSDictionary *cli_status(void) {
     static const char *names[] = {"capture", "copy", "quick", "pin", "toggle_pins", "picker",
-                                  "ocr", "ocr_copy", "long", "window", "size", "restore"};
+                                  "long", "window", "size", "restore"};
     NSMutableDictionary *keys = [NSMutableDictionary dictionary];
     bool released = g_hotkeys_disabled || g_yielding || snip_core_is_capturing() || cli_once ||
                     snip_core_prefs_recording_key();
@@ -275,7 +269,7 @@ static bool cli_captured(void *ctx, int32_t index, snip_rect_t box, const uint32
         box.top += mac->slots[index].origin.y;
     }
     if (cli_waiter >= 0) {
-        static const char *names[] = {"cancel", "copy", "pin", "save", "text", "ocr", "error"};
+        static const char *names[] = {"cancel", "copy", "pin", "save", "text", "view", "error"};
         uint8_t code = ok ? 0 : !direct && !action ? CLI_CANCEL : CLI_FAILED;
         cli_reply(cli_waiter, code, @{@"ok":@(ok), @"action":scrolling ? @"long" : @(names[action <= SNIP_CAPTURE_FAILURE ? action : 0]),
                   @"x":@(box.left), @"y":@(box.top), @"width":@(w), @"height":@(h),
@@ -297,44 +291,10 @@ static bool cli_export_image(void *ctx, int32_t index, snip_rect_t box, const ui
     return cli_save_image(ctx,px,box.right,box.bottom,png,length) != nil;
 }
 
-#if SNIP_HAS_OCR
-typedef struct { int fd; bool copy, queued; } cli_ocr_request_t;
-
-static bool cli_recognize_pixels(void *ctx, int32_t display, snip_rect_t box, const uint32_t *px,
-                                 const uint8_t *png, size_t length, uint32_t action, bool scrolling) {
-    (void)display; (void)png; (void)length; (void)action; (void)scrolling;
-    cli_ocr_request_t *req = ctx;
-    if (!px || req->queued || macos_ocr_refresh() != 1) return false;
-    int fd = req->fd, w = box.right - box.left, h = box.bottom - box.top;
-    bool copy = req->copy;
-    req->queued = macos_ocr_request(px,w,h,w,^(NSData *text) {
-        NSString *recognized = text.length ? [[NSString alloc] initWithData:text encoding:NSUTF8StringEncoding] : nil;
-        bool ok = recognized.length && (!copy || macos_clipboard_write_text(NULL,text.bytes,text.length));
-        cli_reply(fd,ok ? 0 : CLI_FAILED,ok ? @{@"ok":@YES,@"text":recognized} : nil);
-        cli_idle();
-    });
-    return req->queued;
-}
-
-static void cli_recognize(int fd, const cli_request_t *r) {
-    if (!snip_core_settings().ocr_enabled) return cli_reply(fd,CLI_FAILED,nil);
-    cli_ocr_request_t req = {.fd=fd, .copy=(r->flags & CLI_COPY) != 0};
-    if (*r->path) {
-        extern bool macos_read_image(NSString *, snip_capture_sink_t, void *);
-        macos_read_image(@(r->path),cli_recognize_pixels,&req);
-    } else if (r->flags & CLI_SELECTION) {
-        snip_core_cli_export(cli_recognize_pixels,&req);
-    } else if (r->flags & (CLI_FULL | CLI_REGION)) {
-        snip_core_capture_to(r->flags & CLI_FULL,r->flags & CLI_REGION ? &r->rect : NULL,cli_recognize_pixels,&req);
-    }
-    if (!req.queued) cli_reply(fd,CLI_FAILED,nil);
-}
-#endif
-
 static void cli_dispatch(int fd, const cli_request_t *r) {
     macos_context_t *mac = cli_host;
     bool active = cli_pending.verb || mac->capture_pending || snip_core_is_capturing() || macos_long_active() || macos_dialog_active();
-    if (r->agent[sizeof(r->agent)-1] || (!SNIP_HAS_MCP && *r->agent) || (!SNIP_HAS_OCR && r->verb == CLI_OCR) ||
+    if (r->agent[sizeof(r->agent)-1] || (!SNIP_HAS_MCP && *r->agent) ||
         r->version != 2 || r->path[sizeof(r->path)-1] ||
         (*r->path && (*r->path != '/' || ![NSString stringWithUTF8String:r->path]))) {
         cli_reply(fd, CLI_USAGE, nil);
@@ -346,13 +306,6 @@ static void cli_dispatch(int fd, const cli_request_t *r) {
         NSString *agent = *r->agent == 1 ? @"" : [NSString stringWithUTF8String:r->agent];
         dispatch_async(dispatch_get_main_queue(), ^{ macos_mcp_notice(agent ?: @""); });
     }
-#endif
-#if SNIP_HAS_OCR
-    bool uses_ocr = r->verb == CLI_OCR ||
-        (r->verb == CLI_PINS && r->page == SNIP_CLI_PIN_OCR) ||
-        (r->verb == CLI_EDIT && (r->page == SNIP_OCR || r->page == SNIP_OCR_COPY));
-    if (uses_ocr && snip_core_ocr_options().engine >= SNIP_OCR_UMI && !(r->flags & CLI_NETWORK))
-        return cli_reply(fd,CLI_FAILED,@{@"ok":@NO,@"error":@"OCR requires network permission"});
 #endif
     switch (r->verb) {
     case CLI_STATUS:
@@ -378,18 +331,12 @@ static void cli_dispatch(int fd, const cli_request_t *r) {
         snip_core_on_action(SNIP_ACTION_QUIT);
         return;
     case CLI_SETTINGS:
-        if (active || r->page > 10 || r->page == 3 ||
-            (!SNIP_HAS_OCR && (r->page == 5 || r->page == 10)) ||
+        if (active || r->page > 9 || r->page == 3 || r->page == 5 ||
             (!SNIP_HAS_UPDATE && r->page == 8)) break;
-        macos_settings_show_page(mac, r->page == 10 ? 5 : r->page);
-        if (r->page == 10 && macos_ocr_refresh() != 1) macos_ocr_change(YES);
+        macos_settings_show_page(mac, r->page);
         cli_reply(fd, [(__bridge NSWindow *)mac->prefs_window isVisible] ? 0 : CLI_FAILED, nil);
         return;
     case CLI_PINS:
-        if (r->page == 11) {
-            macos_pin_toggle_all(mac);
-            return cli_reply(fd,0,nil);
-        }
         return cli_reply(fd,r->page && r->page <= 10 && macos_pin_action(mac,r->page) ? 0 : CLI_FAILED,nil);
     case CLI_SELECT:
         return cli_reply(fd,!active && snip_core_cli_select(r->rect) ? 0 : CLI_FAILED,nil);
@@ -415,16 +362,9 @@ static void cli_dispatch(int fd, const cli_request_t *r) {
                   @{@"ok":@(ok), @"width":@(size.width), @"height":@(size.height)});
         return;
     }
-#if SNIP_HAS_OCR
-    case CLI_OCR:
-        if (*r->path || r->flags & (CLI_FULL | CLI_REGION | CLI_SELECTION)) return cli_recognize(fd,r);
-        /* fall through */
-#endif
     case CLI_PICK:
         if (active) break;
-        if (r->verb == CLI_OCR && !snip_core_settings().ocr_enabled) break;
-        snip_core_on_action(r->verb == CLI_PICK ? SNIP_ACTION_COLOR_PICK :
-                            r->flags & CLI_COPY ? SNIP_ACTION_OCR_COPY : SNIP_ACTION_OCR_SHOW);
+        snip_core_on_action(SNIP_ACTION_COLOR_PICK);
         cli_reply(fd, snip_core_is_capturing() ? 0 : CLI_FAILED, nil);
         return;
 #if SNIP_HAS_UPDATE
@@ -554,11 +494,11 @@ static int cli_client(const cli_request_t *r) {
         }
         usleep(20000);
     }
-    uint8_t reply[SNIP_HAS_OCR ? 65537 : 8192];
+    uint8_t reply[8192];
     ssize_t n = 0;
     if (fd >= 0) {
         if (!(r->flags & CLI_WAIT)) {
-            struct timeval timeout = {r->verb == CLI_UPDATE || r->verb == CLI_OCR ? 180 : 30, 0};
+            struct timeval timeout = {r->verb == CLI_UPDATE ? 180 : 30, 0};
             setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
         }
         if (cli_peer(fd) && send(fd, r, sizeof(*r), 0) == sizeof(*r))

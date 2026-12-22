@@ -208,7 +208,7 @@ static NSPoint leave_point;
 }
 
 /* AppKit can reset the cursor on entry. A key can change the tool while
- * the pointer is still. Never overwrite a floating OCR panel's cursor. */
+ * the pointer is still. */
 - (void)refreshCursor {
     NSWindow *window = self.window;
     if (!window.visible || [NSWindow windowNumberAtPoint:NSEvent.mouseLocation belowWindowWithWindowNumber:0] != window.windowNumber) return;
@@ -402,7 +402,7 @@ static NSPoint leave_point;
 }
 
 /* The caret and uncommitted text stay on a temporary layer. Neither can
- * enter an exported image, the undo history, or an OCR snapshot. */
+ * enter an exported image or the undo history. */
 - (void)syncTextInput {
     snip_rect_t c;
     if (!snip_core_text_caret(_displayIndex, &c)) {
@@ -554,7 +554,6 @@ static NSWindow *set_dialog_levels(BOOL presenting) {
         window.level = presenting ? NSNormalWindowLevel : NSStatusWindowLevel;
         if (!presenting && window.visible && (!focus || NSPointInRect(mouse, window.frame))) focus = window;
     }
-    macos_ocr_set_dialog(presenting);
     return focus;
 }
 

@@ -19,8 +19,6 @@
 <br>
 <img src="pics/demo-select.png" alt="Before a capture, the window or control under the mouse is found for you; the magnifier shows pixels and colors" width="32.5%"> <img src="pics/demo-pin.png" alt="Pin a screenshot or text on top of the screen; the wheel zooms" width="32.5%">
 <br>
-<img src="pics/demo-ocr.png" alt="Read the text of what you select; a table keeps its columns" width="66%">
-<br>
 <img src="pics/demo-long.png" alt="Scroll a page and it is stitched into one long screenshot" width="66%">
 
 </div>
@@ -32,7 +30,6 @@
 - **Pin**: Pin screenshots or text on top of any window, zoom with the scroll wheel
 - **Annotate**: Arrows, shapes, text, mosaic, spotlight, magnifier, color picker
 - **Edit**: Re-edit existing annotations and reorder layers
-- **OCR**: Offline text and table recognition (optional)
 - **Long screenshot**: Auto-scrolls and stitches pages on the fly
 - **Clean**: Free, open source, no ads, no telemetry
 - **Multilingual**: 8 built-in languages, follows Windows by default
@@ -44,11 +41,11 @@
 
 Grab the installer or portable build from [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
 
-| Windows package | OCR | MCP | Updates |
-| --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | On demand | Yes | Yes |
-| `sniplite_<version>_portable_full.exe` | Tiny bundled | Yes | No |
-| `sniplite_<version>_portable_standard.exe` | No | No | No |
+| Windows package | MCP | Updates |
+| --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | Yes | Yes |
+| `sniplite_<version>_portable_full.exe` | Yes | No |
+| `sniplite_<version>_portable_standard.exe` | No | No |
 
 ## Compatibility
 
@@ -64,7 +61,6 @@ Grab the installer or portable build from [Releases](https://github.com/MrTangLu
 | `F1` | Capture |
 | `F3` | Pin clipboard image or text |
 | `Shift+F3` | Hide / show all pins |
-| `F4` | Capture & OCR (requires OCR module) |
 | `Enter` | Copy capture |
 | `Ctrl+S` | Save capture |
 | `Ctrl+T` / `Middle click` | Pin directly |
@@ -91,8 +87,7 @@ Works from terminals or scripts in both installed and portable builds. Run `snip
 | `sniplite capture --wait --once` | Wait until done; quit afterwards if not already running |
 | `sniplite pin [image]` | Pin an image (or clipboard if omitted) |
 | `sniplite pick` | Open color picker |
-| `sniplite ocr [--copy]` | Select area for OCR (`--copy` copies right away) |
-| `sniplite settings [page]` | Open Settings (`ocr`, `hotkeys`, etc.) |
+| `sniplite settings [page]` | Open Settings (`hotkeys`, etc.) |
 | `sniplite update [--install]` | Check for updates (`--install` updates automatically) |
 | `sniplite status` / `quit` / `version` | Status / quit / version |
 
@@ -123,7 +118,4 @@ Run `zig build package` with Zig 0.17.1 and [NSIS 3 Unicode](https://nsis.source
 
 Open source under the [MIT](LICENSE) License.
 
-The core binary only uses Windows system libraries. The optional offline OCR module includes:
-
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and the [VC++ runtime](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 models (Apache 2.0), ONNX conversion from [RapidOCR](https://github.com/RapidAI/RapidOCR)
+The core binary only uses Windows system libraries.

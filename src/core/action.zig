@@ -10,19 +10,17 @@ pub const Action = enum(c_int) {
     toggle_pins = 3,
     color_pick = 4,
     long_capture = 5,
-    ocr_show = 6,
-    ocr_copy = 7,
-    open_settings = 8,
-    quit = 9,
-    copy_selection = 10,
-    save_screen = 11,
-    save_window = 12,
-    close_pins = 13,
-    size_capture = 14,
-    restore_pin = 15,
+    open_settings = 6,
+    quit = 7,
+    copy_selection = 8,
+    save_screen = 9,
+    save_window = 10,
+    close_pins = 11,
+    size_capture = 12,
+    restore_pin = 13,
 };
 
-pub const HOTKEY_COUNT = 12;
+pub const HOTKEY_COUNT = 10;
 pub const TemporaryKeys = [HOTKEY_COUNT][32]u8;
 
 pub const HotkeySlot = enum(usize) {
@@ -32,37 +30,26 @@ pub const HotkeySlot = enum(usize) {
     pin = 3,
     toggle_pins = 4,
     color_pick = 5,
-    ocr = 6,
-    ocr_copy = 7,
-    long_shot = 8,
-    save_window = 9,
-    size_capture = 10,
-    restore_pin = 11,
+    long_shot = 6,
+    save_window = 7,
+    size_capture = 8,
+    restore_pin = 9,
 };
 
 // Keep slot numbers stable when sharing one INI across editions.
 const features = @import("features");
 
 pub fn global_available(index: usize) bool {
-    if (index >= HOTKEY_COUNT) return false;
-    return switch (@as(HotkeySlot, @fromBackingInt(index))) {
-        .ocr, .ocr_copy => features.ocr,
-        else => true,
-    };
+    return index < HOTKEY_COUNT;
 }
 
 pub fn editor_available(index: usize) bool {
-    if (index >= EDITOR_COUNT) return false;
-    return switch (@as(EditorAction, @fromBackingInt(@intCast(index + 1)))) {
-        .ocr, .ocr_copy => features.ocr,
-        else => true,
-    };
+    return index < EDITOR_COUNT;
 }
 
 pub fn page_available(index: usize) bool {
     return switch (index) {
-        3 => false,
-        5, 10 => features.ocr,
+        3, 5 => false,
         8 => features.update,
         else => index <= 9,
     };
@@ -75,8 +62,6 @@ pub const DEFAULT_HOTKEYS: [HOTKEY_COUNT][]const u8 = .{
     "F3",
     "Shift+F3",
     "None",
-    "F4",
-    "Shift+F4",
     "None",
     "None",
     "None",
@@ -189,8 +174,6 @@ pub const EditorAction = enum(u8) {
     copy,
     save,
     pin,
-    ocr,
-    ocr_copy,
     long,
     size,
     undo,
@@ -211,8 +194,8 @@ pub const EditorAction = enum(u8) {
 };
 
 pub const EDITOR_NAMES = [_][]const u8{
-    "copy", "save",    "pin",  "ocr",   "ocr_copy", "scroll", "size",   "undo",      "redo",    "monitor",
-    "rect", "ellipse", "line", "arrow", "pen",      "marker", "mosaic", "text", "number", "spotlight", "magnify", "color",
+    "copy", "save",    "pin",  "scroll", "size", "undo", "redo", "monitor",
+    "rect", "ellipse", "line", "arrow",  "pen",  "marker", "mosaic", "text", "number", "spotlight", "magnify", "color",
 };
 pub const EDITOR_COUNT = EDITOR_NAMES.len;
 
@@ -225,7 +208,7 @@ fn ctrl_shift(key: u32) Hotkey {
 }
 
 pub const DEFAULT_EDITOR_KEYS = [EDITOR_COUNT]Hotkey{
-    ctrl('C'), ctrl('S'), ctrl('T'), ctrl('O'), ctrl_shift('C'), ctrl('L'),
+    ctrl('C'), ctrl('S'), ctrl('T'), ctrl('L'),
     ctrl('R'), ctrl('Z'), ctrl('Y'), ctrl('A'),
     ctrl('1'), ctrl('2'), ctrl('3'), ctrl('4'), ctrl('5'),       ctrl('6'),
     ctrl('7'), ctrl('8'), ctrl('9'), .{},       .{},             .{ .key = 'C' },
@@ -297,8 +280,6 @@ pub fn command(slot: HotkeySlot) Action {
         .pin => .pin_clipboard,
         .toggle_pins => .toggle_pins,
         .color_pick => .color_pick,
-        .ocr => .ocr_show,
-        .ocr_copy => .ocr_copy,
         .long_shot => .long_capture,
         .save_window => .save_window,
         .size_capture => .size_capture,

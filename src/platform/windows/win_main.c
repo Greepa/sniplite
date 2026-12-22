@@ -503,14 +503,6 @@ void win_tray_restore(void) {
 void win_pin_set_top(win_context_t *win, bool top);
 bool win_pin_hotkey(win_context_t *win, snip_hotkey_t key);
 void win_apply_preferences(void) {
-#if SNIP_HAS_OCR
-    static int current_engine = -1;
-    int next_engine = snip_core_ocr_options().engine;
-    if (next_engine != current_engine) {
-        current_engine = next_engine;
-        win_ocr_refresh(&g_win_ctx);
-    }
-#endif
     snip_settings_t prefs = snip_core_settings();
     win_cli_capture_mode(!prefs.capture_gdi);
     if (g_autostart >= 0 && prefs.autostart != g_autostart) {
@@ -661,7 +653,7 @@ static void tray_menu(HWND hwnd, WPARAM position) {
         case TM_PICKER: snip_core_on_action(SNIP_ACTION_COLOR_PICK); break;
         case TM_TOGGLE: snip_core_on_action(SNIP_ACTION_TOGGLE_PINS); break;
         case TM_RESTORE_PIN: snip_core_on_action(SNIP_ACTION_RESTORE_PIN); break;
-        case TM_HISTORY: win_pin_action(&g_win_ctx, 8); break;
+        case TM_HISTORY: win_pin_action(&g_win_ctx, 7); break;
         case TM_CLOSE_PINS:
             snip_core_on_action(SNIP_ACTION_CLOSE_PINS);
             break;
@@ -687,7 +679,7 @@ static void tray_capture(HWND hwnd) {
 
 /* Hidden daemon window receiving global hotkeys and tray commands. */
 static LRESULT CALLBACK daemon_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
-#if SNIP_HAS_OCR || SNIP_HAS_UPDATE
+#if SNIP_HAS_UPDATE
     if (msg >= WM_DOWNLOAD_PROGRESS && msg <= WM_DOWNLOAD_PROGRESS + SNIP_DOWNLOAD_UPDATE) {
         if (snip_core_download_progress(msg - WM_DOWNLOAD_PROGRESS, (DWORD)wparam, (DWORD)lparam))
             win_prefs_tick(g_win_ctx.prefs_hwnd, true);
@@ -742,22 +734,11 @@ static LRESULT CALLBACK daemon_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPAR
     }
     if (msg == WM_COPYDATA) return win_cli_receive(&g_win_ctx, (HWND)wparam, (const COPYDATASTRUCT *)lparam);
     if (msg == WM_CLOSE) {
-        if (!g_win_ctx.pin_count && !win_ocr_visible() && !g_win_ctx.ocr_job && !g_win_ctx.ocr_downloading &&
-            !IsWindowVisible(g_win_ctx.prefs_hwnd) && !snip_core_is_capturing() && !win_long_active())
+        if (!g_win_ctx.pin_count && !IsWindowVisible(g_win_ctx.prefs_hwnd) &&
+            !snip_core_is_capturing() && !win_long_active())
             PostQuitMessage(0);
         return 0;
     }
-#if SNIP_HAS_OCR
-    if (msg == WM_OCR_INSTALLED) {
-        win_ocr_refresh(&g_win_ctx);
-        sync_hotkeys(g_yielding || snip_core_is_capturing());
-        return 0;
-    }
-    if (msg == WM_OCR_READY) {
-        win_ocr_complete(&g_win_ctx);
-        return 0;
-    }
-#endif
     if (msg == WM_TIMER && wparam == TIMER_MENU_CAPTURE) {
         tray_capture(hwnd);
         return 0;
@@ -783,9 +764,6 @@ static LRESULT CALLBACK daemon_wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPAR
         uint32_t slot = (uint32_t)wparam - 1;
         if (!g_registered[slot].key || key_code(g_registered[slot]) != (DWORD)lparam || win_pin_hotkey(&g_win_ctx, g_registered[slot])) return 0;
         snip_core_on_hotkey(slot);
-#if SNIP_HAS_OCR
-        if (slot == SNIP_HOTKEY_OCR || slot == SNIP_HOTKEY_OCR_COPY) win_ocr_prepare(&g_win_ctx);
-#endif
         return 0;
     }
     if (msg == WM_TRAY_ICON) {
@@ -812,9 +790,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmdline, int show) 
     (void)prev;
     (void)show;
 
-#if SNIP_HAS_OCR
-    if (cmdline && !strncmp(cmdline, "--ocr-worker=", 13)) return win_ocr_child(cmdline + 13);
-#endif
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     bool once = false, login;
     if (cmdline && *cmdline) {
@@ -886,11 +861,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmdline, int show) 
     plat.config_read = snip_config_read;
     plat.config_replace = snip_config_replace;
     plat.request_quit = win_request_quit;
-#if SNIP_HAS_OCR
-    plat.ocr_recognize_async = win_ocr_recognize_async;
-    plat.ocr_show_result = win_ocr_show_result;
-    plat.ocr_panel = win_ocr_panel;
-#endif
     plat.long_capture_start = win_long_capture_start;
     plat.quick_save = quick_save;
     plat.pin_clipboard = pin_clipboard;
@@ -907,9 +877,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmdline, int show) 
         return 1;
     }
 
-#if SNIP_HAS_OCR
-    win_ocr_refresh(&g_win_ctx);
-#endif
     win_refresh_appearance();
     if (!*snip_core_output_dir()) load_default_folder();
     g_tray.cbSize = sizeof(g_tray);
@@ -929,9 +896,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmdline, int show) 
 
     MSG msg;
     while (!win_cli_finished(&g_win_ctx) && GetMessageW(&msg, NULL, 0, 0) > 0) {
-#if SNIP_HAS_OCR
-        if (win_ocr_key(&msg)) continue;
-#endif
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
@@ -941,9 +905,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev, LPSTR cmdline, int show) 
     if (g_size_hook) UnhookWinEvent(g_size_hook);
     g_priority = false;
     sync_hotkeys(true);
-#if SNIP_HAS_OCR
-    if (!g_win_ctx.ocr_job) win_ocr_stop();
-#endif
     win_long_cancel();
     snip_core_shutdown();
     win_text_reset();

@@ -1,7 +1,7 @@
 /*
  * macos_io.m
  *
- * Clipboard, ImageIO codec, interactive Pin panels, OCR results,
+ * Clipboard, ImageIO codec, interactive Pin panels,
  * and the single unified AppKit Preferences window (including Permissions).
  */
 
@@ -30,9 +30,6 @@ static NSPoint notice_anchor(void);
 static NSColor *notice_gray(int value);
 static void notice_at(NSPoint at, NSString *message, NSString *detail, notice_style style);
 
-/* Only report a text copy requested by the OCR callback. */
-static unsigned text_copies, copy_attempts;
-
 static bool copy_string(NSPasteboard *pb, NSString *text) {
     if (!text.length) return false;
     [pb clearContents];
@@ -41,10 +38,8 @@ static bool copy_string(NSPasteboard *pb, NSString *text) {
 
 static bool copy_text(NSPasteboard *pb, const char *text_utf8, size_t len) {
     if (text_utf8 == NULL || len == 0) return false;
-    copy_attempts++;
     NSString *str = [[NSString alloc] initWithBytes:text_utf8 length:len encoding:NSUTF8StringEncoding];
     if (!copy_string(pb, str)) return false;
-    text_copies++;
     if (snip_core_picker_mode() == 1) macos_picker_copied();
     return true;
 }
@@ -238,7 +233,7 @@ bool macos_hdr_output(void *ctx, const uint8_t *png, size_t length, int32_t mode
 }
 
 /* Native pin gestures use screen coordinates. A resize never changes the
- * source image used by copy, save, OCR or the editor. */
+ * source image used by copy, save or the editor. */
 @interface SnipPinPanel : NSPanel {
     NSRect _zoomFrame;
     NSPoint _zoomAnchor, _zoomRatio;
@@ -319,21 +314,6 @@ static uint32_t *pin_pixels(CGImageRef image, int w, int h, snip_rect_t box) {
     CGContextRelease(dc);
     return pixels;
 }
-
-#if SNIP_HAS_OCR
-bool macos_read_image(NSString *path, snip_capture_sink_t sink, void *ctx) {
-    NSImage *source = [[NSImage alloc] initWithContentsOfFile:path];
-    CGImageRef image = [source CGImageForProposedRect:NULL context:nil hints:nil];
-    if (!image) return false;
-    size_t w = CGImageGetWidth(image), h = CGImageGetHeight(image);
-    if (!h || !w || w > 128u * 1024 * 1024 / h) return false;
-    snip_rect_t box = {0,0,(int)w,(int)h};
-    uint32_t *px = pin_pixels(image,(int)w,(int)h,box);
-    bool ok = px && sink(ctx,-1,box,px,NULL,0,SNIP_CAPTURE_COPY,false);
-    free(px);
-    return ok;
-}
-#endif
 
 /* An editor display is built locally, without capturing the desktop. */
 bool macos_pin_capture_begin(void *ctx, snip_display_list_t *list) {
@@ -688,22 +668,6 @@ static bool open_recent(macos_context_t *mac, unsigned index);
     return item.action != @selector(onMenuEdit:) || (!snip_core_is_capturing() && !macos_long_active());
 }
 
-#if SNIP_HAS_OCR
-- (BOOL)recognizePin {
-    int w = (int)CGImageGetWidth(self.pinImage), h = (int)CGImageGetHeight(self.pinImage);
-    uint32_t *src = pin_pixels(self.pinImage, w, h, (snip_rect_t){0, 0, w, h});
-    if (!src) return NO;
-    BOOL ok = snip_core_pin_ocr(src, w, h);
-    free(src);
-    return ok;
-}
-
-- (void)onMenuOCR:(id)sender {
-    (void)sender;
-    if (![self recognizePin]) NSBeep();
-}
-#endif
-
 - (void)onMenuTopAll:(id)sender {
     (void)sender;
     snip_core_pin_default(!snip_core_settings().pin_top);
@@ -725,10 +689,6 @@ static bool open_recent(macos_context_t *mac, unsigned index);
     if (self.originalText) [menu addItemWithTitle:macos_label("Copy original text") action:@selector(onMenuCopyText:) keyEquivalent:@""];
     [menu addItemWithTitle:saveTitle action:@selector(onMenuSave:) keyEquivalent:@""];
     [menu addItemWithTitle:macos_label("Edit") action:@selector(onMenuEdit:) keyEquivalent:@" "];
-#if SNIP_HAS_OCR
-    if (snip_core_settings().ocr_enabled)
-        [menu addItemWithTitle:macos_label("Recognize and copy") action:@selector(onMenuOCR:) keyEquivalent:@""];
-#endif
     [menu addItem:[NSMenuItem separatorItem]];
     NSMenuItem *transform = [menu addItemWithTitle:macos_label("Rotate and flip") action:NULL keyEquivalent:@""];
     NSMenu *transforms = [[NSMenu alloc] init];
@@ -1006,7 +966,11 @@ bool macos_history(void *ctx, int cmd, const uint32_t *pixels, int w, int h) {
 }
 
 bool macos_pin_action(macos_context_t *mac, int cmd) {
-    if (cmd == 7 || cmd == 8) return macos_history(mac, cmd == 7 ? REC_RESTORE : REC_LATEST, NULL, 0, 0);
+    if (cmd == 6 || cmd == 7) return macos_history(mac, cmd == 6 ? REC_RESTORE : REC_LATEST, NULL, 0, 0);
+    if (cmd == 10) {
+        macos_pin_toggle_all(mac);
+        return true;
+    }
     SnipPinPanel *pin = latest_panel(mac);
     if (!pin || pin == editingPin) return false;
     switch (cmd) {
@@ -1015,15 +979,10 @@ bool macos_pin_action(macos_context_t *mac, int cmd) {
         case 3:
             if (snip_core_is_capturing() || macos_long_active()) return false;
             return [pin beginPinEdit];
-#if SNIP_HAS_OCR
-        case 4:
-            if (!snip_core_settings().ocr_enabled) return false;
-            return [pin recognizePin];
-#endif
-        case 5: [pin onMenuReset:nil]; break;
-        case 6: [pin closePin]; break;
-        case 9: if (!pin.originalText) return false; return [pin copyPinText];
-        case 10: [pin toggleThumbnail]; break;
+        case 4: [pin onMenuReset:nil]; break;
+        case 5: [pin closePin]; break;
+        case 8: if (!pin.originalText) return false; return [pin copyPinText];
+        case 9: [pin toggleThumbnail]; break;
         default: return false;
     }
     return true;
@@ -1302,8 +1261,7 @@ void macos_mcp_notice(NSString *caller) {
 }
 #endif
 
-/* Clear a visible toast and invalidate pending recognition notices before
- * asking for pixels. */
+/* Clear a visible toast and invalidate pending notices before asking for pixels. */
 void macos_pause_notices(BOOL pause) {
     if (pause) {
         notices_paused++;
@@ -1318,301 +1276,6 @@ void macos_pause_notices(BOOL pause) {
         notices_paused--;
     }
 }
-
-#if SNIP_HAS_OCR
-static unsigned panel_notice;
-
-static NSString *ocr_hint(int state) {
-    switch (state) {
-        case 1: return nil;
-        case 2: return macos_label("Downloading OCR…");
-        default: return macos_label("Install OCR in Preferences under Text Recognition.");
-    }
-}
-
-/* Copy the frame before returning to the overlay. Always deliver a callback
- * for an accepted request, even when its selection has since moved. */
-bool macos_ocr_recognize_async(void *ctx,
-                               const uint32_t *px,
-                               int32_t w,
-                               int32_t h,
-                               int32_t stride,
-                               snip_ocr_callback_t callback,
-                               void *user_data) {
-    if (!callback) return false;
-    BOOL follows = snip_core_ocr_pending();
-    NSString *hint = ocr_hint(macos_ocr_refresh());
-    if (hint) {
-        /* The live selection displays the same hint inside its result panel. */
-        if (ctx && !follows) macos_notice(hint);
-        return false;
-    }
-    NSPoint at = notice_anchor();
-    unsigned job = ++notice_id;
-    if (follows) panel_notice = job;
-    close_notice();
-    unsigned engine = snip_core_ocr_options().engine;
-    bool queued = macos_ocr_request(px, w, h, stride, ^(NSData *text) {
-        unsigned copies = text_copies, attempts = copy_attempts;
-        callback(text.length ? text.bytes : "", text.length, text.length != 0, user_data);
-        if (!ctx || job != notice_id) return;
-        NSString *message = nil;
-        if (!text) message = macos_label(engine == SNIP_OCR_UMI ? "Check the Umi-OCR service" :
-                                           engine >= SNIP_OCR_SPACE ? "Check the OCR service and API key" :
-                                           "Text recognition failed.");
-        else if (!follows && !text.length) message = macos_label("No text recognized");
-        else if (attempts != copy_attempts) {
-            BOOL ok = copies != text_copies;
-            NSString *preview = ok ? [[NSString alloc] initWithData:text encoding:NSUTF8StringEncoding] : nil;
-            notice_at(at, macos_label(ok ? "Copied" : "Copy failed"), preview, notice_copy(ok));
-            return;
-        }
-        notice_at(at, message, nil, (notice_style){false, 2200});
-    });
-    if (ctx && queued) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 180 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-            if (job == notice_id && !notices_paused) render_notice(at, macos_label("Recognizing text…"), nil, NO);
-        });
-    } else if (ctx) macos_notice(macos_label("Text recognition failed."));
-    return queued;
-}
-
-/* A selection panel and a standalone scroll result have independent lifetimes. */
-@interface SnipOcrPanel : NSPanel {
-    NSInteger _mode;
-}
-@property (nonatomic) BOOL followsSelection;
-@property (nonatomic) NSPoint copyAnchor;
-@property (nonatomic, strong) NSTextView *textView;
-@property (nonatomic, copy) NSString *otherText;
-@end
-
-static SnipOcrPanel *g_ocr_panel, *g_ocr_result;
-
-/* OCR can finish while a dialog is up. Always adjust the current windows. */
-void macos_ocr_set_dialog(BOOL presenting) {
-    NSWindowLevel level = presenting ? NSNormalWindowLevel : NSStatusWindowLevel + 1;
-    g_ocr_panel.level = level;
-    g_notice.level = level;
-}
-
-@implementation SnipOcrPanel
-- (void)close {
-    if (self.followsSelection) {
-        self.followsSelection = NO;
-        snip_core_ocr_dismiss();
-    }
-    [super close];
-    if (self == g_ocr_panel) g_ocr_panel = nil;
-    else if (self == g_ocr_result) g_ocr_result = nil;
-}
-
-- (BOOL)canBecomeKeyWindow { return YES; }
-
-- (BOOL)performKeyEquivalent:(NSEvent *)event {
-    if (self.textView.hasMarkedText) return [super performKeyEquivalent:event];
-    NSEventModifierFlags mods = event.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagOption |
-                                                       NSEventModifierFlagShift | NSEventModifierFlagControl);
-    if (event.keyCode == kVK_Escape || (mods == NSEventModifierFlagCommand && event.keyCode == kVK_ANSI_W)) {
-        [self close];
-        return YES;
-    }
-    if (mods == NSEventModifierFlagCommand) {
-        switch (event.keyCode) {
-            case kVK_Return:
-            case kVK_ANSI_KeypadEnter: [self onCopyAll:nil]; return YES;
-            case kVK_ANSI_A: [self.textView selectAll:nil]; return YES;
-            case kVK_ANSI_C: [self.textView copy:nil]; return YES;
-            case kVK_ANSI_X: [self.textView cut:nil]; return YES;
-            case kVK_ANSI_V: [self.textView pasteAsPlainText:nil]; return YES;
-            case kVK_ANSI_Z: [self.textView.undoManager undo]; return YES;
-        }
-    }
-    if (mods == (NSEventModifierFlagCommand | NSEventModifierFlagShift) && event.keyCode == kVK_ANSI_Z) {
-        [self.textView.undoManager redo];
-        return YES;
-    }
-    return [super performKeyEquivalent:event];
-}
-
-- (void)keyDown:(NSEvent *)event {
-    if (event.keyCode == kVK_Escape) [self close];
-    else [super keyDown:event];
-}
-
-/* Keep any edits when switching back to a representation. */
-- (void)onMode:(NSSegmentedControl *)sender {
-    if (_mode == sender.selectedSegment) return;
-    _mode = sender.selectedSegment;
-    NSString *old = [self.textView.string copy];
-    self.textView.string = self.otherText;
-    self.otherText = old;
-    [self.textView.undoManager removeAllActions];
-    [self.textView scrollRangeToVisible:NSMakeRange(0, 0)];
-}
-
-- (void)onCopyAll:(id)sender {
-    (void)sender;
-    NSString *s = self.textView.string;
-    if (!self.textView.editable || !s.length) return;
-    NSPoint at = self.copyAnchor;
-    BOOL ok = copy_string(NSPasteboard.generalPasteboard, s);
-    if (ok) {
-        if (self.followsSelection) snip_core_ocr_copied();
-        else [self close];
-    }
-    notice_at(at, macos_label(ok ? "Copied" : "Copy failed"), ok ? s : nil, notice_copy(ok));
-}
-@end
-
-/* Keep the selection as first responder until the user clicks the panel. */
-void macos_ocr_panel(void *ctx, int32_t display, snip_rect_t region, const char *text_utf8, size_t text_len) {
-    if (!text_utf8) {
-        /* Closing a selection must not cancel a new quick-copy request. */
-        if (panel_notice && panel_notice == notice_id) macos_notice(nil);
-        panel_notice = 0;
-        g_ocr_panel.followsSelection = NO;
-        [g_ocr_panel close];
-        return;
-    }
-    macos_context_t *mac = ctx;
-    if (display >= 0 && (!mac || display >= mac->display_count)) return;
-    NSString *str = text_len ? [[NSString alloc] initWithBytes:text_utf8 length:text_len encoding:NSUTF8StringEncoding] :
-        ocr_hint(macos_ocr_refresh()) ?: macos_label("No text recognized");
-    if (str == nil) return;
-
-    BOOL tabular = text_len && memchr(text_utf8, '\t', text_len);
-    size_t capacity = text_len * 5 + 128;
-    char *md_buf = tabular ? malloc(capacity) : NULL;
-    NSString *md_str = str;
-    if (md_buf != NULL) {
-        size_t md_len = snip_core_ocr_to_markdown(text_utf8, text_len, md_buf, capacity);
-        if (md_len > 0) {
-            NSString *conv = [[NSString alloc] initWithBytes:md_buf length:md_len encoding:NSUTF8StringEncoding];
-            if (conv != nil) md_str = conv;
-        }
-        free(md_buf);
-    }
-
-    if (display < 0) [g_ocr_result close];
-    else {
-        g_ocr_panel.followsSelection = NO;
-        [g_ocr_panel close];
-    }
-
-    SnipOcrPanel *panel = [[SnipOcrPanel alloc]
-        initWithContentRect:NSMakeRect(0, 0, 520, 340)
-                  styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable
-                    backing:NSBackingStoreBuffered
-                      defer:NO];
-    panel.title = macos_label("Text Recognition");
-    panel.releasedWhenClosed = NO;
-    panel.followsSelection = display >= 0;
-    if (display < 0) panel.copyAnchor = notice_anchor();
-    panel.level = NSFloatingWindowLevel;
-    panel.contentMinSize = NSMakeSize(356, 150);
-    panel.hidesOnDeactivate = NO;
-    BOOL is_dark = snip_core_is_dark_theme();
-    panel.appearance = [NSAppearance appearanceNamed:(is_dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua)];
-
-    NSView *root = panel.contentView;
-    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(14, 52, 492, 274)];
-    scroll.hasVerticalScroller = YES;
-    scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    scroll.borderType = NSBezelBorder;
-
-    NSTextView *tv = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 490, 272)];
-    tv.editable = text_len > 0;
-    tv.allowsUndo = YES;
-    tv.textContainerInset = NSMakeSize(6, 8);
-    tv.verticallyResizable = YES;
-    tv.maxSize = NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX);
-    tv.textContainer.containerSize = NSMakeSize(NSWidth(tv.bounds), CGFLOAT_MAX);
-    tv.textContainer.widthTracksTextView = YES;
-    tv.selectable = YES;
-    tv.richText = NO;
-    tv.font = [NSFont systemFontOfSize:13];
-    /* AppKit default tabs are narrower than many recognized cells. Measure
-     * each column in the displayed font, keeping the original TSV intact. */
-    if (tabular) {
-        CGFloat storage[64] = {0}, *widths = storage;
-        NSDictionary *attrs = @{NSFontAttributeName: tv.font};
-        [str enumerateLinesUsingBlock:^(NSString *line, BOOL *stop) {
-            (void)stop;
-            NSArray<NSString *> *cells = [line componentsSeparatedByString:@"\t"];
-            for (NSUInteger i = 0; i + 1 < cells.count && i < 64; ++i)
-                widths[i] = MAX(widths[i], ceil([cells[i] sizeWithAttributes:attrs].width) + 16);
-        }];
-        NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
-        style.tabStops = @[];
-        CGFloat x = 0;
-        for (int i = 0; i < 64 && widths[i]; ++i) {
-            x += widths[i];
-            [style addTabStop:[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentLeft location:x options:@{}]];
-        }
-        tv.defaultParagraphStyle = style;
-    }
-    tv.string = str;
-    tv.autoresizingMask = NSViewWidthSizable;
-    scroll.documentView = tv;
-    [root addSubview:scroll];
-    panel.textView = tv;
-
-    if (tabular && md_str != str) {
-        panel.otherText = md_str;
-        NSSegmentedControl *modes = [NSSegmentedControl segmentedControlWithLabels:@[macos_label("Table"), @"Markdown"]
-            trackingMode:NSSegmentSwitchTrackingSelectOne target:panel action:@selector(onMode:)];
-        modes.selectedSegment = 0;
-        modes.frame = NSMakeRect(14, 12, 194, 30);
-        [root addSubview:modes];
-    }
-
-    NSButton *copy_btn = [NSButton buttonWithTitle:macos_label("Copy") target:panel action:@selector(onCopyAll:)];
-    copy_btn.bezelStyle = NSBezelStyleRounded;
-    copy_btn.frame = NSMakeRect(396, 12, 110, 30);
-    copy_btn.autoresizingMask = NSViewMinXMargin;
-    [root addSubview:copy_btn];
-
-    copy_btn.enabled = text_len > 0;
-    if (display < 0) {
-        g_ocr_result = panel;
-        [panel center];
-        [panel makeKeyAndOrderFront:nil];
-        [NSApp activateIgnoringOtherApps:YES];
-        return;
-    }
-
-    g_ocr_panel = panel;
-    macos_display_slot_t *slot = &mac->slots[display];
-    NSRect frame = slot->screen.frame, work = slot->screen.visibleFrame;
-    CGFloat scale = MAX(slot->scale_factor, 1);
-    NSRect box = NSMakeRect(NSMinX(frame) + region.left / scale, NSMaxY(frame) - region.bottom / scale,
-                            (region.right - region.left) / scale, (region.bottom - region.top) / scale);
-    panel.copyAnchor = NSMakePoint(NSMidX(box), NSMidY(box));
-    CGFloat room = MAX(NSMinX(box) - NSMinX(work), NSMaxX(work) - NSMaxX(box)) - 12;
-    if (room >= panel.contentMinSize.width && room < NSWidth(panel.frame))
-        [panel setContentSize:NSMakeSize(room, NSHeight(root.bounds))];
-    NSRect bounds = panel.frame;
-    CGFloat x = NSMaxX(box) + 12, y = NSMaxY(box) - NSHeight(bounds);
-    if (x + NSWidth(bounds) > NSMaxX(work)) {
-        x = NSMinX(box) - NSWidth(bounds) - 12;
-        if (x < NSMinX(work)) {
-            x = NSMinX(box);
-            y = NSMinY(box) - NSHeight(bounds) - 96;
-            if (y < NSMinY(work)) y = NSMaxY(box) + 48;
-        }
-    }
-    x = MAX(NSMinX(work), MIN(x, NSMaxX(work) - NSWidth(bounds)));
-    y = MAX(NSMinY(work), MIN(y, NSMaxY(work) - NSHeight(bounds)));
-    [panel setFrameOrigin:NSMakePoint(x, y)];
-    panel.level = macos_dialog_active() ? NSNormalWindowLevel : NSStatusWindowLevel + 1;
-    [panel orderFront:nil];
-}
-
-void macos_ocr_show_result(void *ctx, const char *text, size_t len) {
-    macos_ocr_panel(ctx, -1, (snip_rect_t){0}, text, len);
-}
-#endif
 
 /* Feed only changed ScreenCaptureKit frames. The optional auto scroll timer
  * drives wheel events, never screen reads. */
@@ -2188,14 +1851,6 @@ static double prefs_now_ms(void) {
 - (void)applyField {
     if (!self.field || self.field.tag != snip_core_prefs_field()) return;
     NSString *text = self.field.stringValue;
-#if SNIP_HAS_OCR
-    if (self.field.tag == SNIP_FIELD_SPACE || self.field.tag == SNIP_FIELD_VISION) {
-        BOOL ok = macos_ocr_key_store((unsigned)self.field.tag, text);
-        self.field.stringValue = @"";
-        [self fieldNotice:macos_label(ok ? "Saved" : "Save failed") duration:1600];
-        return;
-    }
-#endif
     if (self.field.tag != SNIP_FIELD_APPS) {
         text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (text.length >= 2 && (([text hasPrefix:@"\""] && [text hasSuffix:@"\""]) ||
@@ -2345,15 +2000,8 @@ static double prefs_now_ms(void) {
         self.field = nil;
         return;
     }
-    BOOL password = SNIP_HAS_OCR && (setting == SNIP_FIELD_SPACE || setting == SNIP_FIELD_VISION);
-    if (self.field && self.field.tag != setting && (password || [self.field isKindOfClass:NSSecureTextField.class])) {
-        if (self.field.currentEditor) [self.window makeFirstResponder:self];
-        self.field.stringValue = @"";
-        [self.field removeFromSuperview];
-        self.field = nil;
-    }
     if (!self.field) {
-        self.field = password ? [NSSecureTextField new] : [NSTextField new];
+        self.field = [NSTextField new];
         self.field.bordered = NO;
         self.field.drawsBackground = NO;
         self.field.usesSingleLineMode = YES;
@@ -2431,15 +2079,6 @@ static double prefs_now_ms(void) {
         case 13:
             [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/MrTangLuyao/sniplite/releases/latest"]];
             break;
-#if SNIP_HAS_OCR
-        case 32:
-            if (self.field && self.field.tag == snip_core_prefs_field()) {
-                BOOL ok = macos_ocr_key_store((unsigned)self.field.tag, nil);
-                self.field.stringValue = @"";
-                [self fieldNotice:macos_label(ok ? "Saved" : "Save failed") duration:1600];
-            }
-            break;
-#endif
 #if SNIP_HAS_MCP
         case 28: {
             BOOL ok = macos_mcp_copy_config();
@@ -2452,10 +2091,6 @@ static double prefs_now_ms(void) {
             break;
         case 17:
             [self resetField];
-            break;
-        case 14:
-        case 15:
-            macos_ocr_change(act == 14);
             break;
         default:
             break;
@@ -2602,9 +2237,8 @@ void macos_prefs_function_key(uint32_t key, uint32_t modifiers) {
     }
 }
 
-#if SNIP_HAS_OCR || SNIP_HAS_UPDATE
-/* Sample the existing file task only while it runs. A retry replaces the
- * old clock, and updating the meter never rescans the OCR directory. */
+#if SNIP_HAS_UPDATE
+/* Sample the existing file task only while it runs. A retry replaces the old clock. */
 void macos_download(NSURLSessionDownloadTask *task, unsigned kind, uint32_t size) {
     dispatch_async(dispatch_get_main_queue(), ^{
         static NSTimer *clocks[2];
@@ -2632,16 +2266,12 @@ void macos_download(NSURLSessionDownloadTask *task, unsigned kind, uint32_t size
 #endif
 
 void macos_preferences_refresh(void) {
-    bool had_ocr = snip_core_settings().ocr_enabled;
-    macos_ocr_refresh();
-    if (had_ocr != snip_core_settings().ocr_enabled) macos_apply_preferences();
     if (g_prefs_win.visible) [g_prefs_view renderFrame];
 }
 
 /* Create or focus the single unified custom-drawn Preferences window. */
 static void present_unified_preferences(macos_context_t *mac, int32_t focus_page) {
     if (macos_dialog_active() || mac->display_count) return;
-    macos_ocr_refresh();
     macos_refresh_appearance();
     if (focus_page >= 0) {
         snip_core_prefs_set_page((uint32_t)focus_page);

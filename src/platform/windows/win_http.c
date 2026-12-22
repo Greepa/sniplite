@@ -57,32 +57,3 @@ bool win_http_get(HINTERNET session, const wchar_t *host, const wchar_t *path,
     WinHttpCloseHandle(c);
     return ok;
 }
-
-bool win_ocr_model_download(HWND owner, unsigned model, BYTE *data, DWORD max, DWORD *size) {
-    if (model != SNIP_OCR_SMALL && model != SNIP_OCR_KOREAN) return false;
-    win_transfer_t progress = {owner, SNIP_DOWNLOAD_OCR, max};
-    bool small = model == SNIP_OCR_SMALL;
-    HINTERNET session = WinHttpOpen(L"sniplite", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
-    if (!session) return false;
-    WinHttpSetTimeouts(session, 10000, 10000, 10000, 60000);
-    const wchar_t *asset = small ?
-        SNIP_REPO L"-ocr/releases/download/ocr-2/PP-OCRv6_rec_small.onnx" :
-        SNIP_REPO L"-ocr/releases/download/ocr-2/korean_PP-OCRv5_rec_mobile.onnx";
-    bool ok = win_http_get(session, L"github.com", asset, data, max, size, NULL, progress) ||
-              win_http_get(session, L"www.modelscope.cn", small ?
-                  L"/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx" :
-                  L"/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx", data, max, size, NULL, progress);
-    WinHttpCloseHandle(session);
-    return ok;
-}
-
-bool win_ocr_download(HWND owner, bool base, BYTE *data, DWORD max, DWORD *size) {
-    win_transfer_t progress = {owner, base ? SNIP_DOWNLOAD_BASE : SNIP_DOWNLOAD_OCR, 0};
-    HINTERNET session = WinHttpOpen(L"sniplite", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
-    if (!session) return false;
-    WinHttpSetTimeouts(session, 10000, 10000, 10000, 30000);
-    bool ok = win_http_get(session, L"github.com", SNIP_REPO L"-ocr/releases/download/ocr-2/sniplite_ocr.zip", data, max, size, NULL, progress) ||
-              win_http_get(session, L"github.com", SNIP_REPO L"/releases/download/ocr-2/sniplite_ocr.zip", data, max, size, NULL, progress);
-    WinHttpCloseHandle(session);
-    return ok;
-}

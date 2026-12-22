@@ -13,8 +13,6 @@ Color Picker	取色器	取色器	スポイト	색상 추출	Pipette	Farbpipette	
 Copied	已复制	已複製	コピーしました	복사됨	Copié	Kopiert	Copiado
 Copy	复制	複製	コピー	복사	Copier	Kopieren	Copiar
 Copy failed	复制失败	複製失敗	コピーできません	복사 실패	Échec de la copie	Kopieren fehlgeschlagen	No se pudo copiar
-# only ocr
-Could not change the OCR files.	无法更改文字识别文件，请检查目录权限。	無法變更文字辨識檔案，請檢查目錄權限。	文字認識ファイルを変更できません。	텍스트 인식 파일을 변경할 수 없습니다.	Impossible de modifier les fichiers OCR.	Die OCR-Dateien konnten nicht geändert werden.	No se pudieron modificar los archivos de OCR.
 # only shared
 Could not change the configuration folder. The original file was kept.	无法切换配置目录，原配置已保留。	無法切換設定目錄，原設定已保留。	設定フォルダーを変更できませんでした。元の設定は保持されます。	설정 폴더를 변경할 수 없습니다. 원래 설정을 유지합니다.	Impossible de changer de dossier de configuration. Le fichier d’origine a été conservé.	Konfigurationsordner konnte nicht geändert werden. Die ursprüngliche Datei bleibt erhalten.	No se pudo cambiar la carpeta de configuración. Se conservó el archivo original.
 Could not copy the HDR image.	无法复制 HDR 图片。	無法複製 HDR 圖片。	HDR 画像をコピーできませんでした。	HDR 이미지를 복사할 수 없습니다.	Impossible de copier l’image HDR.	Das HDR-Bild konnte nicht kopiert werden.	No se pudo copiar la imagen HDR.
@@ -24,8 +22,6 @@ Could not save the HDR image.	无法保存 HDR 图片。	無法儲存 HDR 圖片
 Denied	已拒绝	已拒絕	拒否済み	거부됨	Refusé	Verweigert	Denegado
 Device Control and Data Access	设备控制与数据访问	裝置控制與資料取用	デバイス制御とデータアクセス	기기 제어 및 데이터 접근	Contrôle des appareils et accès aux données	Gerätesteuerung und Datenzugriff	Control de dispositivos y acceso a datos
 Disable Hotkeys	禁用快捷键	停用快速鍵	ホットキーを無効化	단축키 비활성화	Désactiver les raccourcis	Tastenkürzel deaktivieren	Desactivar atajos
-# only ocr
-Downloading OCR…	正在下载文字识别模块…	正在下載文字辨識模組…	文字認識をダウンロード中…	텍스트 인식 다운로드 중…	Téléchargement de l’OCR…	OCR wird heruntergeladen…	Descargando OCR…
 # only shared
 Drag to the list	按住拖入权限列表	按住拖入權限列表	リストにドラッグ	목록으로 드래그	Glisser dans la liste	In die Liste ziehen	Arrastra a la lista
 Drop in the app list.	在应用列表上松开鼠标。	在 App 列表上放開滑鼠。	アプリ一覧にドロップします。	앱 목록에 놓으세요.	Déposez dans la liste des apps.	In der App-Liste ablegen.	Suelta en la lista de apps.
@@ -36,9 +32,6 @@ Flip horizontally	水平翻转	水平翻轉	左右反転	좌우 반전	Retourner
 Flip vertically	垂直翻转	垂直翻轉	上下反転	상하 반전	Retourner verticalement	Vertikal spiegeln	Voltear verticalmente
 Hide All Pins	隐藏所有贴图	隱藏所有貼圖	すべてのピンを隠す	고정 이미지 모두 숨기기	Masquer les épingles	Alle Pins ausblenden	Ocultar las fijadas
 Inactive	未生效	未生效	未有効	비활성	Inactif	Inaktiv	Inactivo
-# only ocr
-Install OCR in Preferences under Text Recognition.	请在首选项的文字识别页面安装识别模块。	請在偏好設定的文字辨識頁面安裝辨識模組。	設定の文字認識から認識モジュールをインストールしてください。	설정의 텍스트 인식에서 인식 모듈을 설치하세요.	Installez l’OCR dans les préférences de reconnaissance de texte.	OCR in den Einstellungen unter Texterkennung installieren.	Instala el OCR en Preferencias, en Reconocimiento de texto.
-Install first	请先安装	請先安裝	要インストール	설치 필요	À installer	Erst installieren	Instalar antes
 # only shared
 Keep capturing	继续截图	繼續截圖	撮影を続ける	캡처 계속	Continuer la capture	Aufnahme fortsetzen	Seguir capturando
 Keep pins on top by default	贴图默认置顶	貼圖預設置頂	ピンを既定で手前に表示	기본적으로 고정 이미지를 위에	Épingles au premier plan par défaut	Pins standardmäßig im Vordergrund	Imágenes fijas encima por defecto
@@ -52,8 +45,6 @@ Microphone	麦克风	麥克風	マイク	마이크	Microphone	Mikrofon	Micrófon
 Microphone access is restricted by system policy.	系统策略限制了麦克风访问。	系統政策限制了麥克風存取。	システムのポリシーによりマイクの使用が制限されています。	시스템 정책에 따라 마이크 사용이 제한됩니다.	La politique du système limite l’accès au microphone.	Die Systemrichtlinie schränkt den Mikrofonzugriff ein.	La política del sistema restringe el acceso al micrófono.
 Move sniplite to Applications and open it there before granting access.	将 sniplite 拖到“应用程序”，退出当前副本，再从“应用程序”打开并授权。	請將 sniplite 拖到“應用程式”，結束目前的 App，再從“應用程式”開啟並授權。	sniplite をアプリケーションに移動し、そこから起動して許可してください。	sniplite를 응용 프로그램으로 옮기고 거기에서 실행한 후 권한을 허용하세요.	Placez sniplite dans Applications et ouvrez-le depuis ce dossier avant d’accorder l’accès.	Verschieben Sie sniplite in Programme und öffnen Sie es dort, um den Zugriff zu erlauben.	Mueve sniplite a Aplicaciones y ábrelo desde allí antes de conceder acceso.
 No HDR frame was available. This image will be exported in SDR.	未获取到 HDR 画面，本次将输出 SDR 图片。	未取得 HDR 畫面，本次將輸出 SDR 圖片。	HDR フレームが取得できないため、SDR 画像として出力します。	HDR 프레임을 가져올 수 없어 SDR 이미지로 저장합니다.	Aucune image HDR disponible. L’image sera exportée en SDR.	Kein HDR-Bild verfügbar. Das Bild wird in SDR exportiert.	No hay fotogramas HDR disponibles. La imagen se exportará en SDR.
-# only ocr
-No text recognized	没有识别到文字	沒有辨識到文字	文字が見つかりません	텍스트를 찾지 못했습니다	Aucun texte trouvé	Kein Text gefunden	No se encontró texto
 # only shared
 OK	确定	確定	OK	확인	OK	OK	Aceptar
 Open Settings	打开设置	開啟設定	設定を開く	설정 열기	Ouvrir les réglages	Einstellungen öffnen	Abrir ajustes
@@ -65,10 +56,6 @@ Pin Clipboard	剪贴板贴图	剪貼簿貼圖	クリップボードをピン留�
 Pins	贴图	貼圖	ピン留め画像	고정 이미지	Images épinglées	Angeheftete Bilder	Imágenes fijadas
 Preferences…	首选项...	偏好設定...	設定...	설정...	Préférences...	Einstellungen...	Ajustes...
 Quit sniplite	退出 sniplite	結束 sniplite	snipliteを終了	sniplite 종료	Quitter sniplite	sniplite beenden	Salir de sniplite
-# only ocr
-Recognize Text	识别文字	辨識文字	文字を読み取る	텍스트 인식	Reconnaître le texte	Text erkennen	Reconocer texto
-Recognize and copy	复制文字	複製文字	テキストをコピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
-Recognizing text…	正在识别...	正在辨識...	読み取り中...	인식 중...	Lecture du texte...	Text wird erkannt...	Leyendo el texto...
 # only shared
 Required for screenshots, color picking and scrolling capture.	截图、取色和滚动截图需要此权限。	必要。用於截圖、取色及捲動截圖。	必須。スクリーンショット、色の取得、スクロールキャプチャに使用します。	필수. 캡처, 색상 추출, 스크롤 캡처에 사용합니다.	Requis pour les captures, la pipette et le défilement.	Für Screenshots, Pipette und Scrollaufnahmen erforderlich.	Necesario para capturas, cuentagotas y capturas largas.
 Restart first. If access still fails, remove the old entry in System Settings and add this copy.	先重启 sniplite。若仍未生效，在系统设置中移除旧条目，再把上方路径的应用拖入权限列表。	請先重新啟動 sniplite。若仍無法使用，請在系統設定移除舊項目，再將上方的 App 拖入列表。	sniplite を再起動してください。改善しない場合は、システム設定で古い項目を削除し、上のアプリを追加してください。	먼저 sniplite를 재시작하세요. 그래도 안 되면 시스템 설정에서 이전 항목을 지우고 위 앱을 추가하세요.	Relancez sniplite. Si le problème persiste, supprimez l’ancienne entrée dans Réglages Système et ajoutez cette copie.	Starten Sie sniplite neu. Falls nötig, entfernen Sie den alten Eintrag in den Systemeinstellungen und fügen Sie diese Kopie hinzu.	Reinicia sniplite. Si el problema persiste, elimina la entrada anterior de Ajustes del Sistema y añade esta copia.
@@ -92,13 +79,8 @@ Show in Finder	在访达中显示	在 Finder 顯示	Finderで表示	Finder에서
 Switch already on?	开关已打开，仍无法使用？	開關已開啟，仍無法使用？	許可しても使えない場合	이미 켜져 있나요?	Déjà activé ?	Bereits aktiviert?	¿Ya está activado?
 System & App Protection Override	系统与应用保护覆盖	系統與 App 保護覆寫	システムとアプリの保護を上書き	시스템 및 앱 보호 재정의	Dérogation à la protection du système et des apps	System- und App-Schutz übergehen	Omitir protección del sistema y apps
 System default	系统默认	系統預設	システム既定	시스템 기본값	Valeur par défaut du système	Systemstandard	Predeterminado del sistema
-# only ocr
-Table	表格	表格	表	표	Tableau	Tabelle	Tabla
-Text Recognition	文字识别	文字辨識	OCR	OCR	OCR	OCR	OCR
 # only shared
 Text copied	文字已复制	文字已複製	テキストをコピーしました	텍스트 복사됨	Texte copié	Text kopiert	Texto copiado
-# only ocr
-Text recognition failed.	文字识别失败。	文字辨識失敗。	文字認識に失敗しました。	텍스트 인식에 실패했습니다.	Échec de la reconnaissance de texte.	Texterkennung fehlgeschlagen.	Error al reconocer texto.
 # only shared
 Text too long to pin	文字过长，无法贴图	文字過長，無法貼圖	テキストが長すぎるためピン留めできません	텍스트가 너무 길어 고정할 수 없습니다	Texte trop long pour être épinglé	Text zu lang zum Anheften	El texto es demasiado largo para fijarlo
 # only update
@@ -123,10 +105,6 @@ Copy original text	复制文字	複製文字	テキストをコピー	텍스트 
 MCP request	MCP调用	MCP呼叫	MCP 呼び出し	MCP 호출	Requête MCP	MCP-Aufruf	Solicitud MCP
 # only shared
 
-# only ocr
-Check the OCR language pack	请检查系统是否已安装所选 OCR 语言包	請檢查系統是否已安裝所選 OCR 語言套件	OCR 言語パックを確認してください	OCR 언어 팩 확인	Vérifiez la langue OCR	OCR-Sprachpaket prüfen	Comprueba el idioma de OCR
-Check the OCR service and API key	请检查文字识别服务和 API 密钥	請檢查文字辨識服務和 API 金鑰	OCR サービスと API キーを確認してください	OCR 서비스 및 API 키 확인	Vérifiez le service OCR et la clé API	OCR-Dienst und API-Schlüssel prüfen	Comprueba el servicio y la clave API
-Check the Umi-OCR service	请检查 Umi-OCR 服务是否开启	請檢查 Umi-OCR 服務是否開啟	Umi-OCR を確認してください	Umi-OCR 서비스 확인	Vérifiez le service Umi-OCR	Umi-OCR-Dienst prüfen	Comprueba Umi-OCR
 # only shared
 Restore closed pin	恢复关闭的贴图	恢復關閉的貼圖	閉じたピンを復元	닫힌 이미지 복원	Restaurer une épingle	Bild wiederherstellen	Restaurar imagen cerrada
 Capture history	截图历史	截圖歷史	キャプチャ履歴	캡처 기록	Historique des captures	Aufnahmeverlauf	Historial de capturas

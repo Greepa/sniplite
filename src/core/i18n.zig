@@ -32,8 +32,6 @@ pub const Locale = struct {
             .copy => self.tr(.copy),
             .save => self.tr(.save),
             .pin => self.tr(.page_pin),
-            .ocr => self.tr(.recognize_text),
-            .ocr_copy => self.tr(.recognize_and_copy),
             .long => self.tr(.long_screenshot_other),
             .size => self.tr(.selection_position_and_size),
             .undo => self.tr(.undo),
@@ -65,7 +63,7 @@ var ready = std.atomic.Value(u8).init(0);
 
 extern "c" fn uncompress(dst: [*]u8, len: *usize, src: [*]const u8, n: usize) c_int;
 
-// Windows shares the raw DEFLATE decoder with the optional OCR bundle.
+// Windows shares the raw DEFLATE decoder with the label catalog.
 fn unpack() bool {
     const bytes = catalog.packed_text;
     if (@import("builtin").os.tag == .macos) {

@@ -17,13 +17,11 @@ fn macroName(comptime name: []const u8) []const u8 {
 }
 
 const Features = struct {
-    ocr: bool,
     mcp: bool,
     update: bool,
 
     fn forEdition(edition: Edition) Features {
         return .{
-            .ocr = edition == .installer or edition == .portable_full,
             .mcp = edition == .installer or edition == .portable_full,
             .update = edition == .installer,
         };
@@ -172,11 +170,9 @@ fn add_edition(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
         inline for (comptime std.meta.fieldNames(Features)) |name| {
             link.addArg(b.fmt("-DSNIP_HAS_{s}={d}", .{ comptime macroName(name), @intFromBool(@field(features, name)) }));
         }
-        if (features.ocr) link.addArgs(&.{ "-framework", "Vision" });
         for ([_][]const u8{ "main", "config", "permissions", "capture", "compositor", "text", "image", "io", "bar" }) |name|
             link.addFileArg(b.path(b.fmt("src/platform/macos/macos_{s}.m", .{name})));
         if (features.update) link.addFileArg(b.path("src/platform/macos/macos_update.m"));
-        if (features.ocr) link.addFileArg(b.path("src/platform/macos/macos_ocr.m"));
         link.addArtifactArg2(core_lib, .{});
         for ([_][]const u8{
             "Cocoa",                  "Security",         "QuartzCore",   "CoreGraphics",      "CoreVideo",
@@ -206,17 +202,16 @@ fn add_edition(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
         const plain = windows_app(b, app_target, optimize, core_lib, features, file, edition);
         plain.root_module.addIncludePath(ids.dirname());
         if (primary) b.installArtifact(plain);
-        if (!features.ocr) {
-            package.dependOn(&b.addInstallFile(plain.getEmittedBin(), b.fmt("packages/{s}", .{file})).step);
-        } else {
+        if (edition == .installer) {
             const dist = windows_step(b, packager, "package");
             dist.addArg(budget);
-            dist.addArg(file);
             dist.addFileArg(plain.getEmittedBin());
             dist.addArg(version.number);
             dist.addArg(b.fmt("{d}.{d}.{d}.0", .{ version.major, version.minor, version.patch }));
             if (nsis) |path| dist.addArg(path);
             package.dependOn(&dist.step);
+        } else {
+            package.dependOn(&b.addInstallFile(plain.getEmittedBin(), b.fmt("packages/{s}", .{file})).step);
         }
     } else {
         package.dependOn(&b.addFail("Packaging requires Windows or macOS").step);
@@ -304,13 +299,10 @@ fn windows_app(
         },
         .flags = flags,
     });
-    if (features.update) app_mod.addCSourceFile(.{ .file = b.path("src/platform/windows/win_update.c"), .flags = flags });
-    if (features.ocr) app_mod.addCSourceFiles(.{
+    if (features.update) app_mod.addCSourceFiles(.{
         .files = &.{
             "src/platform/windows/win_http.c",
-            "src/platform/windows/win_ocr.c",
-            "src/platform/windows/win_offline.c",
-            "src/platform/windows/ocr/module.c",
+            "src/platform/windows/win_update.c",
         },
         .flags = flags,
     });
@@ -324,7 +316,7 @@ fn windows_app(
         .include_paths = &.{ b.path("res"), header.dirname() },
     });
     app_mod.linkSystemLibrary("kernel32", .{});
-    if (features.ocr) {
+    if (features.update) {
         app_mod.linkSystemLibrary("winhttp", .{});
         app_mod.linkSystemLibrary("bcrypt", .{});
     }

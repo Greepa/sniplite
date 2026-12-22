@@ -122,14 +122,11 @@ pub fn dispatch(state: *CoreState, action: actions.Action) void {
 }
 
 fn run(state: *CoreState, action: actions.Action, from_hotkey: bool) void {
-    if (!@import("features").ocr and (action == .ocr_show or action == .ocr_copy)) return;
     state.session.stream.push(.{ .kind = .action, .detail = @intCast(@backingInt(action)) });
     switch (action) {
         .capture => _ = state.session.begin(.edit),
         .quick_capture => state.session.quick_capture(),
         .color_pick => _ = state.session.begin(.picker),
-        .ocr_show => _ = state.session.begin(.ocr_show),
-        .ocr_copy => _ = state.session.begin(.ocr_copy),
         .long_capture => _ = state.session.begin(.long),
         .copy_selection => _ = state.session.begin(.copy),
         .toggle_pins => state.session.toggle_pins(),

@@ -14,7 +14,6 @@ pub const PREF_ID_ALSO_SAVE: u32 = 102;
 pub const PREF_ID_PIN_TOP: u32 = 103;
 pub const PREF_ID_YIELD_FULLSCREEN: u32 = 104;
 pub const PREF_ID_LOW_MEMORY: u32 = 105;
-pub const PREF_ID_OCR_ENABLED: u32 = 106;
 pub const PREF_ID_UNIFORM_ARROW: u32 = 107;
 pub const PREF_ID_LANGUAGE: u32 = 109;
 pub const PREF_ID_THEME: u32 = 110;
@@ -30,7 +29,6 @@ pub const PAGE_GENERAL: u32 = 0;
 pub const PAGE_CAPTURE: u32 = 1;
 pub const PAGE_PIN: u32 = 2;
 pub const PAGE_PICKER: u32 = 4;
-pub const PAGE_OCR: u32 = 5;
 pub const PAGE_HOTKEYS: u32 = 6;
 pub const PAGE_PERMISSIONS: u32 = 7;
 pub const PAGE_UPDATE: u32 = 8;
@@ -39,7 +37,7 @@ pub const PAGE_ABOUT: u32 = 9;
 // Mutable snapshot buffer backing the C ABI PrefSchema pointer.
 pub const SchemaBuilder = struct {
     page_titles: [10][*:0]const u8 = undefined,
-    items: [21]types.PrefItem = undefined,
+    items: [19]types.PrefItem = undefined,
 
     // Populate the unified declarative schema from live runtime config.
     pub fn build(self: *SchemaBuilder, cfg: *const config.Config) types.PrefSchema {
@@ -50,7 +48,7 @@ pub const SchemaBuilder = struct {
             i18n.text(lang, .page_pin),
             "",
             i18n.text(lang, .page_picker),
-            i18n.text(lang, .page_ocr),
+            "",
             i18n.text(lang, .page_hotkeys),
             i18n.text(lang, .page_permissions),
             i18n.text(lang, .page_update),
@@ -161,15 +159,6 @@ pub const SchemaBuilder = struct {
                 .label_utf8 = i18n.text(lang, .pref_picker_hex),
                 .bool_value = cfg.picker_hex_default,
             },
-            // Page 5: OCR
-            .{
-                .item_id = PREF_ID_OCR_ENABLED,
-                .page_index = PAGE_OCR,
-                .kind = .toggle,
-                .platform_mask = types.PLAT_ALL,
-                .label_utf8 = i18n.text(lang, .pref_ocr_enabled),
-                .bool_value = cfg.ocr_enabled,
-            },
             // Page 6: Hotkeys
             .{
                 .item_id = PREF_ID_HOTKEY_PRIORITY,
@@ -203,14 +192,6 @@ pub const SchemaBuilder = struct {
                 .label_utf8 = i18n.text(lang, .pref_hotkey_pin),
                 .text_value = @ptrCast(&cfg.hotkeys[3]),
             },
-            .{
-                .item_id = 203,
-                .page_index = PAGE_HOTKEYS,
-                .kind = .hotkey,
-                .platform_mask = types.PLAT_ALL,
-                .label_utf8 = i18n.text(lang, .pref_hotkey_ocr),
-                .text_value = @ptrCast(&cfg.hotkeys[6]),
-            },
             // Page 8: Update
             .{
                 .item_id = 701,
@@ -239,7 +220,7 @@ pub const SchemaBuilder = struct {
 
         var count: usize = 0;
         for (self.items) |item| {
-            if (!config.page_available(item.page_index) or (!@import("features").ocr and item.item_id == 203)) continue;
+            if (!config.page_available(item.page_index)) continue;
             self.items[count] = item;
             count += 1;
         }
@@ -269,7 +250,6 @@ pub fn apply_change(cfg: *config.Config, item_id: u32, bool_value: bool, int_val
         PREF_ID_HOTKEY_PRIORITY => cfg.hotkey_priority = bool_value,
         PREF_ID_YIELD_FULLSCREEN => cfg.yield_hotkey_fullscreen = bool_value,
         PREF_ID_LOW_MEMORY => cfg.capture_gdi = bool_value,
-        PREF_ID_OCR_ENABLED => cfg.ocr_enabled = @import("features").ocr and bool_value,
         PREF_ID_UNIFORM_ARROW => cfg.uniform_arrow = bool_value,
         PREF_ID_PICKER_HEX => cfg.picker_hex_default = bool_value,
         PREF_ID_LANGUAGE => {

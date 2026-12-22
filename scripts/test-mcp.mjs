@@ -28,7 +28,7 @@ try {
     const list = await request(1, 'tools/list');
     const tools = new Set(list.result.tools.map(t => t.name));
     assert.equal(tools.size, list.result.tools.length);
-    for (const key of ['status','capture','edit','pins','ocr','select','draw','export']) assert(tools.has('sniplite_' + key));
+    for (const key of ['status','capture','edit','pins','select','draw','export']) assert(tools.has('sniplite_' + key));
     const invalid = await request(2, 'tools/call', {name:'sniplite_capture',arguments:{extra:'bad'}});
     assert.equal(invalid.error.code, -32602);
     const malformed = await request('bad-rect', 'tools/call', {name:'sniplite_select',arguments:{rect:'-h'}});

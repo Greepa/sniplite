@@ -312,13 +312,6 @@ pub const SnapCallback = *const fn (
     user_data: ?*anyopaque,
 ) callconv(.c) void;
 
-pub const OcrCallback = *const fn (
-    text_utf8: [*]const u8,
-    text_len: usize,
-    ok: bool,
-    user_data: ?*anyopaque,
-) callconv(.c) void;
-
 pub const ExitSource = enum(c_int) { esc, right, close };
 
 // Virtual table matching snip_platform_t in snip_platform.h.
@@ -422,23 +415,11 @@ pub const Platform = extern struct {
     ) callconv(.c) bool = null,
     pin_toggle_all: ?*const fn (ctx: ?*anyopaque) callconv(.c) void = null,
 
-    ocr_recognize_async: ?*const fn (
-        ctx: ?*anyopaque,
-        pixels_bgra: [*]const u32,
-        width: i32,
-        height: i32,
-        stride_pixels: i32,
-        callback: OcrCallback,
-        user_data: ?*anyopaque,
-    ) callconv(.c) bool = null,
-
     settings_show: ?*const fn (ctx: ?*anyopaque) callconv(.c) void = null,
     config_path: ?*const fn (ctx: ?*anyopaque, out_path: [*]u8, out_cap: usize) callconv(.c) usize = null,
     config_read: ?*const fn (path: [*:0]const u8, size: *usize) callconv(.c) ?[*]u8 = null,
     config_replace: ?*const fn (path: [*:0]const u8, utf8: [*]const u8, size: usize) callconv(.c) bool = null,
     request_quit: ?*const fn (ctx: ?*anyopaque) callconv(.c) void = null,
-    ocr_show_result: ?*const fn (ctx: ?*anyopaque, text_utf8: [*]const u8, text_len: usize) callconv(.c) void = null,
-    ocr_panel: ?*const fn (ctx: ?*anyopaque, display: i32, region: Rect, text: ?[*]const u8, len: usize) callconv(.c) void = null,
     long_capture_start: ?*const fn (ctx: ?*anyopaque, display_index: i32, region: Rect) callconv(.c) bool = null,
     choose_color: ?*const fn (ctx: ?*anyopaque, rgb: *u32) callconv(.c) bool = null,
     list_fonts: ?*const fn (add: *const fn (?*anyopaque, [*:0]const u8) callconv(.c) void, user: ?*anyopaque) callconv(.c) void = null,

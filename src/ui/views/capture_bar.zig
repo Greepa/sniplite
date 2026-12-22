@@ -46,8 +46,6 @@ pub const ToolbarButtonId = enum(u8) {
     action_undo,
     action_redo,
     action_long,
-    action_ocr,
-    action_ocr_copy,
     action_pin,
     action_save,
     action_close,
@@ -62,11 +60,10 @@ pub const Actions = struct {
     capture_region: bool,
     platform: *const types.Platform,
 
-    pub fn visible(id: ToolbarButtonId, pin: bool, ocr: bool) bool {
+    pub fn visible(id: ToolbarButtonId, pin: bool) bool {
         return switch (id) {
             .none => false,
             .action_long => !pin,
-            .action_ocr, .action_ocr_copy => ocr and @import("features").ocr,
             else => true,
         };
     }
@@ -106,7 +103,7 @@ pub const PropActionId = enum(u8) {
 // The command dispatcher and the localized hints share the same bindings.
 pub const button_keys = [@backingInt(ToolbarButtonId.action_ok) + 1]config.EditorAction{
     .none, .rect, .ellipse, .line, .arrow,    .pen,    .marker, .mosaic, .text, .number, .spot, .lens, .none,
-    .undo, .redo, .long,    .ocr,  .ocr_copy, .pin,    .save,   .none, .copy,
+    .undo, .redo, .long,    .pin,    .save,   .none, .copy,
 };
 
 // A stationary control keeps its timer even when the pointer moves within it.
@@ -231,7 +228,6 @@ fn stroke_index(tool: ToolKind, pattern: annotation.LineStyle, uniform: bool) u8
 pub const PropBarState = struct {
     tool: ToolKind = .none,
     groups: Groups = .{},
-    show_ocr: bool = true,
     pin_edit: bool = false,
     size_index: u8 = 1,
     custom_size: i32 = 0,
@@ -473,8 +469,6 @@ fn button_icon(btn: ToolbarButtonId) icons.IconKind {
         .action_undo => .undo,
         .action_redo => .redo,
         .action_long => .long_shot,
-        .action_ocr => .ocr,
-        .action_ocr_copy => .ocr_copy,
         .action_pin => .pin,
         .action_save => .save,
         .action_close => .close,
@@ -590,8 +584,7 @@ pub const ToolbarLayout = struct {
     pub fn compute(sel: Rect, bounds: Rect, scale: f32, show_props: bool, state: PropBarState, position: ?types.Point) ToolbarLayout {
         var b = ToolbarLayout{ .stroke = state.groups.stroke };
         const gap = px(6, scale);
-        const count: i32 = 14 + @as(i32, @intFromBool(Actions.visible(.action_long, state.pin_edit, state.show_ocr))) +
-            2 * @as(i32, @intFromBool(Actions.visible(.action_ocr, state.pin_edit, state.show_ocr)));
+        const count: i32 = 14 + @as(i32, @intFromBool(Actions.visible(.action_long, state.pin_edit)));
         const split = count * px(30, scale) + 2 * (px(9, scale) + px(4, scale)) > bounds.width();
         var bs = @min(px(30, scale), 255);
         var tw: i32 = 0;
@@ -639,12 +632,12 @@ pub const ToolbarLayout = struct {
             .tool_mosaic,                    .tool_text,                                    .tool_number,
             .tool_spot,                      .tool_lens,                                    .action_undo,
             .action_redo,                    .action_long,
-            .action_ocr,                     .action_ocr_copy,                              .action_pin,
+            .action_pin,
             .action_save,                    .action_close,                                 .action_ok,
         };
         var n: usize = 0;
         for (order, 0..) |id, i| {
-            if (!Actions.visible(id, state.pin_edit, state.show_ocr)) continue;
+            if (!Actions.visible(id, state.pin_edit)) continue;
             if (i == 8 and split) {
                 row.x = x + b.pad;
                 row.y += bs;
@@ -673,13 +666,13 @@ pub const ToolbarLayout = struct {
     pub fn more(self: *const ToolbarLayout, bounds: Rect, sel: Rect, state: PropBarState, actions: Actions, cfg: *const config.Config, host: *const types.Platform) Popup {
         const ids = [_]ToolbarButtonId{
             .tool_ellipse, .tool_line,  .tool_marker,     .tool_number, .tool_spot,  .tool_lens,
-            .action_redo,  .action_ocr, .action_ocr_copy, .action_long,
+            .action_redo,  .action_long,
         };
         var menu = Popup{ .hover = 0 };
         var width = self.button * 6;
         const row = @divTrunc(self.button * 4, 5);
         for (ids) |id| {
-            if (!Actions.visible(id, state.pin_edit, state.show_ocr) or !actions.enabled(id)) continue;
+            if (!Actions.visible(id, state.pin_edit) or !actions.enabled(id)) continue;
             menu.commands[menu.count] = id;
             menu.count += 1;
             width = @max(width, command_row(id, cfg, host, null, .{ .bottom = row }, 0));
@@ -1240,14 +1233,12 @@ pub const LongBar = extern struct {
     paint_revision: u8 = 0,
     partial: bool = false,
 
-    const Control = enum(i32) { copy = 1, save, pin, ocr, text, edit, cancel, auto };
+    const Control = enum(i32) { copy = 1, save, pin, edit = 6, cancel, auto };
     // Keep the confirm button at the right edge, matching the selection bar.
     const controls = [_]struct { Control, icons.IconKind, @import("../../core/i18n.zig").StringId }{
         .{ .save, .save, .save },
         .{ .pin, .pin, .page_pin },
         .{ .edit, .pen, .edit_image },
-        .{ .ocr, .ocr, .recognize_text },
-        .{ .text, .ocr_copy, .copy_text },
         .{ .cancel, .close, .ui_cancel },
         .{ .copy, .ok, .copy },
     };
@@ -1265,13 +1256,13 @@ pub const LongBar = extern struct {
         return std.fmt.bufPrint(buf, "{d} × {d}", .{ width, b.rows }) catch "";
     }
 
-    pub fn layout(b: *LongBar, x: i32, y: i32, pixels: ?[*]u32, platform: *const types.Platform, dark: bool, lang: u32, ocr: bool, width: i32, height: i32) i32 {
+    pub fn layout(b: *LongBar, x: i32, y: i32, pixels: ?[*]u32, platform: *const types.Platform, dark: bool, lang: u32, width: i32, height: i32) i32 {
         const scale = b.scale;
         const side = px(30, scale);
         const pad = px(4, scale);
         const left = pad + px(240, scale);
         if (b.width == 0) {
-            b.width = left + side * (if (@import("features").ocr and ocr) @as(i32, controls.len) else @as(i32, controls.len - 2)) + pad;
+            b.width = left + side * @as(i32, controls.len) + pad;
             b.height = side + pad * 2;
         }
         const status = box(pad, pad, left - pad, side);
@@ -1283,7 +1274,6 @@ pub const LongBar = extern struct {
         var next = left;
         for (controls) |button| {
             const glyph = button[1];
-            if ((glyph == .ocr or glyph == .ocr_copy) and (!@import("features").ocr or left + side * @as(i32, controls.len) + pad > b.width)) continue;
             const id = @backingInt(button[0]);
             const r = box(next, pad, side, side);
             next += side;

@@ -25,8 +25,6 @@ pub const IconKind = enum(u8) {
     undo,
     redo,
     long_shot,
-    ocr,
-    ocr_copy,
     pin,
     save,
     close,
@@ -147,22 +145,6 @@ const PROG_LONG = [_]IconOp{
     .{ .kind = .polyline, .pts = &.{ 6.5, 13.5, 10.0, 17.0, 13.5, 13.5 } },
 };
 
-const PROG_OCR = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 3.0, 7.5, 3.0, 3.0, 7.5, 3.0 } },
-    .{ .kind = .polyline, .pts = &.{ 12.5, 3.0, 17.0, 3.0, 17.0, 7.5 } },
-    .{ .kind = .polyline, .pts = &.{ 17.0, 12.5, 17.0, 17.0, 12.5, 17.0 } },
-    .{ .kind = .polyline, .pts = &.{ 7.5, 17.0, 3.0, 17.0, 3.0, 12.5 } },
-    .{ .kind = .polyline, .pts = &.{ 7.0, 7.5, 13.0, 7.5 } },
-    .{ .kind = .polyline, .pts = &.{ 10.0, 7.5, 10.0, 13.5 } },
-};
-
-const PROG_OCR_COPY = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 2.0, 3.0, 9.0, 3.0 } },
-    .{ .kind = .polyline, .pts = &.{ 5.5, 3.0, 5.5, 11.5 } },
-    .{ .kind = .polyline, .pts = &.{ 9.0, 8.5, 17.5, 8.5, 17.5, 17.5, 9.0, 17.5, 9.0, 8.5 } },
-    .{ .kind = .polygon, .pts = &.{ 11.25, 6.5, 15.25, 6.5, 15.25, 10.0, 11.25, 10.0 } },
-};
-
 const PROG_PIN = [_]IconOp{
     .{ .kind = .polygon, .pts = &.{ 7.0, 2.5, 13.0, 2.5, 13.0, 4.6, 7.0, 4.6 } },
     .{ .kind = .polygon, .pts = &.{ 8.2, 4.6, 11.8, 4.6, 12.8, 10.6, 7.2, 10.6 } },
@@ -250,8 +232,6 @@ fn program_for(kind: IconKind) []const IconOp {
         .undo => &PROG_UNDO,
         .redo => &PROG_REDO,
         .long_shot => &PROG_LONG,
-        .ocr => &PROG_OCR,
-        .ocr_copy => &PROG_OCR_COPY,
         .pin => &PROG_PIN,
         .save => &PROG_SAVE,
         .close => &PROG_CLOSE,

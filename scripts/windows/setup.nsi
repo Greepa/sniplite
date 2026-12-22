@@ -75,7 +75,6 @@ Var Unregistered
 Var Instance
 Var Restart
 Var AutoStart
-Var GetOCR
 Var Interactive
 
 !macro Check file
@@ -233,8 +232,6 @@ Function InstallFiles
     StrCmp $Restart 1 launch
     IfSilent done
 launch:
-    ; An opt-in download opens preferences after the Finish button.
-    StrCmp $GetOCR 1 done
     ClearErrors
     Exec '"$INSTDIR\${MAIN}" start'
     IfErrors 0 +2
@@ -266,7 +263,6 @@ Function InstallChoice
     StrCpy $8 0
     StrCpy $INSTDIR $1
     StrCpy $AutoStart $4
-    StrCpy $GetOCR $5
     ; A retry can select another folder when setup found no registration.
     Push $Previous
     Push $Original

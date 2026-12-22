@@ -19,8 +19,6 @@
 <br>
 <img src="../pics/zh/demo-select.png" alt="截圖前自動辨識滑鼠下的視窗和控制項，放大鏡能看清像素和顏色" width="32.5%"> <img src="../pics/zh/demo-pin.png" alt="把截圖或文字釘在螢幕最上層，滾輪縮放" width="32.5%">
 <br>
-<img src="../pics/zh/demo-ocr.png" alt="辨識選取範圍裡的文字，表格保持分欄" width="66%">
-<br>
 <img src="../pics/zh/demo-long.png" alt="捲動頁面，自動拼成一張長截圖" width="66%">
 
 </div>
@@ -32,7 +30,6 @@
 - **貼圖**：支援將截圖與文字釘在螢幕最上層，滾輪直接縮放
 - **標註**：箭頭、圖形、文字、馬賽克、聚光燈、放大鏡、取色
 - **編輯**：支援修改已加上的標註與調整圖層順序
-- **識字**：支援離線 OCR，文字與表格直接辨識（選用）
 - **長圖**：自動捲動頁面，邊捲邊拼接
 - **純淨**：開源免費，無廣告，不收集任何資料
 - **多語言**：內建 8 種語言，預設跟隨系統
@@ -44,11 +41,11 @@
 
 前往 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) 下載安裝版或可攜版。
 
-| Windows 版本 | OCR | MCP | 自動更新 |
-| --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | 按需下載 | 有 | 有 |
-| `sniplite_<版本>_portable_full.exe` | 內建 Tiny | 有 | 無 |
-| `sniplite_<版本>_portable_standard.exe` | 無 | 無 | 無 |
+| Windows 版本 | MCP | 自動更新 |
+| --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | 有 | 有 |
+| `sniplite_<版本>_portable_full.exe` | 有 | 無 |
+| `sniplite_<版本>_portable_standard.exe` | 無 | 無 |
 
 ## 相容性
 
@@ -64,7 +61,6 @@
 | `F1` | 開始截圖 |
 | `F3` | 貼圖（剪貼簿圖片或文字） |
 | `Shift+F3` | 隱藏 / 顯示所有貼圖 |
-| `F4` | 截圖並辨識文字（需 OCR 模組） |
 | `Enter` | 複製截圖 |
 | `Ctrl+S` | 儲存截圖 |
 | `Ctrl+T` / `滑鼠中鍵` | 直接貼圖 |
@@ -87,8 +83,7 @@
 | `sniplite capture --wait --once` | 等待截完返回；未執行時截完即結束 |
 | `sniplite pin [圖片]` | 貼圖（省略路徑則貼剪貼簿） |
 | `sniplite pick` | 開啟取色器 |
-| `sniplite ocr [--copy]` | 框選識字（`--copy` 直接複製） |
-| `sniplite settings [頁面]` | 開啟偏好設定（可指定 `ocr`、`hotkeys` 等頁） |
+| `sniplite settings [頁面]` | 開啟偏好設定（可指定 `hotkeys`、`update` 等頁） |
 | `sniplite update [--install]` | 檢查更新（`--install` 自動安裝） |
 | `sniplite status` / `quit` / `version` | 查看狀態 / 結束 / 版本號 |
 
@@ -119,7 +114,4 @@
 
 本專案基於 [MIT](../LICENSE) 授權條款開源。
 
-本體僅相依於 Windows 系統函式庫。選用的離線 OCR 模組包含以下第三方元件：
-
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT）及 [VC++ 執行階段](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 模型（Apache 2.0），ONNX 轉換自 [RapidOCR](https://github.com/RapidAI/RapidOCR)
+本體僅相依於 Windows 系統函式庫。

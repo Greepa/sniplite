@@ -24,7 +24,6 @@ pub const prefs_schema = @import("ui/preferences.zig");
 pub const prefs_glyphs = @import("ui/controls/glyphs.zig");
 pub const prefs_ui = @import("ui/views/preferences.zig");
 const update = @import("core/update.zig");
-pub const ocr_table = @import("capture/ocr_table.zig");
 pub const rotation = @import("capture/rotation.zig");
 pub const hdr_png = @import("graphics/hdr.zig");
 
@@ -37,11 +36,9 @@ const NativeSettings = extern struct {
     pin_text: bool,
     app_prefix: bool,
     app_title: bool,
-    ocr_table: bool,
     capture_gdi: bool,
     detect_mode: i32,
     hdr_output: bool,
-    ocr_enabled: bool,
     save_jpeg: bool,
     pin_border: bool,
     pin_shadow: bool,
@@ -404,11 +401,11 @@ pub export fn snip_core_pin_edit(frame: types.Rect) callconv(.c) bool {
 
 // Resolve per-user preferences without exposing internal Config storage to C.
 pub export fn snip_core_settings() callconv(.c) NativeSettings {
-    const state = &(core_state orelse return comptime native_settings(&.{}, false));
-    return native_settings(&state.cfg, state.session.has_ocr());
+    const state = &(core_state orelse return comptime native_settings(&.{}));
+    return native_settings(&state.cfg);
 }
 
-fn native_settings(cfg: *const config.Config, has_ocr: bool) NativeSettings {
+fn native_settings(cfg: *const config.Config) NativeSettings {
     return .{
         .show_tray = cfg.show_tray_icon,
         .autostart = cfg.autostart,
@@ -421,12 +418,10 @@ fn native_settings(cfg: *const config.Config, has_ocr: bool) NativeSettings {
         .hotkey_priority = cfg.hotkey_priority,
         .app_prefix = cfg.app_name_prefix,
         .app_title = cfg.app_title_mode != 0,
-        .ocr_table = cfg.ocr_preserve_table,
         .capture_gdi = cfg.capture_gdi,
         .detect_mode = @backingInt(cfg.detect_mode),
         .hdr_output = cfg.hdr_output,
         .save_jpeg = cfg.default_format == .jpeg,
-        .ocr_enabled = @import("features").ocr and cfg.ocr_enabled and has_ocr,
     };
 }
 
@@ -615,7 +610,6 @@ pub export fn snip_core_save_shortcut() callconv(.c) config.Hotkey {
 pub export fn snip_core_hotkey(slot: u32) callconv(.c) config.Hotkey {
     const state = &(core_state orelse return .{});
     if (!config.global_available(slot) or state.prefs.recording_hk_slot >= 0 or state.session.is_active()) return .{};
-    if (!state.session.has_ocr() and (slot == @backingInt(config.HotkeySlot.ocr) or slot == @backingInt(config.HotkeySlot.ocr_copy))) return .{};
     return config.Hotkey.parse(state.session.hotkey(slot)) orelse .{};
 }
 
@@ -756,8 +750,7 @@ pub export fn snip_core_stitch_bar(bar: *toolbar.LongBar, x: i32, y: i32, pixels
     bar.full = st.full;
     bar.paint_revision = st.paint_revision;
     bar.partial = st.partial;
-    const ocr = state.session.has_ocr();
-    return bar.layout(x, y, pixels, &state.platform, state.cfg.is_dark(), snip_core_language(), ocr, @intCast(st.width), @intCast(st.height));
+    return bar.layout(x, y, pixels, &state.platform, state.cfg.is_dark(), snip_core_language(), @intCast(st.width), @intCast(st.height));
 }
 
 // Keep room for the controls and scale just the preview. The original rows
@@ -855,10 +848,6 @@ fn export_stitch(state: *app.CoreState, st: *const stitcher.Stitcher, output_mod
                 return true;
             }
         },
-        3, 4 => {
-            if (!state.session.has_ocr()) return false;
-            return state.session.recognize_output(px.ptr, w, h, output_mode == 4, true);
-        },
         else => {},
     }
     return false;
@@ -880,17 +869,12 @@ pub export fn snip_core_stitch_cancel() callconv(.c) void {
     }
 }
 
-// A model may need the base OCR runtime first. Keep the two stages
-// distinct and never use the capacity of a network buffer as the total.
+// Report update download progress to the visible page.
 pub export fn snip_core_download_progress(kind: u32, received: u32, total: u32) callconv(.c) bool {
     const s = &(core_state orelse return false);
     const prefs = &s.prefs;
-    if (kind == 2) {
-        if (prefs.update.status != .downloading) return false;
-        return prefs.update_progress.set(received, total, false) and prefs.active_page == 8;
-    }
-    if (kind > 1 or prefs.ocr_state != 2) return false;
-    return prefs.ocr_progress.set(received, total, kind == 1) and prefs.active_page == 5;
+    if (kind != 2 or prefs.update.status != .downloading) return false;
+    return prefs.update_progress.set(received, total, false) and prefs.active_page == 8;
 }
 
 // Switch active page in the shared custom-drawn Preferences UI.
@@ -1042,10 +1026,6 @@ pub export fn snip_core_stitch_preview(out_bgra: ?[*]u32, thumb_w: i32, thumb_h:
 
 comptime {
     if (@import("features").update) _ = update_exports;
-    if (@import("features").ocr) {
-        _ = ocr_exports;
-        _ = @import("capture/ocr_http.zig");
-    }
     _ = events;
     _ = types;
     _ = cpu;
@@ -1056,7 +1036,6 @@ comptime {
     _ = stitcher;
     _ = config;
     _ = prefs_ui;
-    _ = ocr_table;
     _ = rotation;
     _ = hdr_png;
 }
@@ -1145,90 +1124,3 @@ const update_exports = struct {
     }
 };
 
-const ocr_exports = struct {
-    pub export fn snip_core_ocr_options() callconv(.c) extern struct { engine: u8, language: u8, accurate: bool, reserved: u8 = 0, umi_ocr_address: config.UmiAddress = .{} } {
-        const state = &(core_state orelse return .{ .engine = 0, .language = 0, .accurate = true });
-        return .{ .engine = state.cfg.ocr_engine, .language = state.cfg.ocr_language, .accurate = state.cfg.ocr_accurate, .umi_ocr_address = state.cfg.umi_ocr_address };
-    }
-
-    // Format OCR bounding-box lines into column-preserving tab-separated text.
-    pub export fn snip_core_format_ocr_table(
-        rects: [*]const types.Rect,
-        texts: [*]const [*]const u8,
-        lens: [*]const usize,
-        line_count: usize,
-        out_buf: [*]u8,
-        out_cap: usize,
-    ) callconv(.c) usize {
-        if (line_count == 0 or out_cap == 0) return 0;
-        const alloc = std.heap.c_allocator;
-        const lines = alloc.alloc(ocr_table.OcrLine, line_count) catch return 0;
-        defer alloc.free(lines);
-
-        for (0..line_count) |i| {
-            lines[i] = .{ .rect = rects[i], .text = texts[i][0..lens[i]] };
-        }
-        const formatted = ocr_table.format_ocr_output(alloc, lines) catch return 0;
-        defer alloc.free(formatted);
-
-        const n = @min(formatted.len, out_cap - 1);
-        @memcpy(out_buf[0..n], formatted[0..n]);
-        out_buf[n] = 0;
-        return n;
-    }
-
-    fn pin_ocr_result(text: [*]const u8, len: usize, ok: bool, _: ?*anyopaque) callconv(.c) void {
-        const state = &(core_state orelse return);
-        if (!ok or len == 0) return;
-        const copy = state.platform.clipboard_write_text orelse return;
-        _ = copy(state.platform.context, text, len);
-    }
-
-    pub export fn snip_core_pin_ocr(pixels: [*]const u32, w: i32, h: i32) callconv(.c) bool {
-        const state = &(core_state orelse return false);
-        const recognize = state.platform.ocr_recognize_async orelse return false;
-        return state.session.has_ocr() and recognize(state.platform.context, pixels, w, h, w, pin_ocr_result, null);
-    }
-
-    pub export fn snip_core_ocr_state(status: c_int) callconv(.c) void {
-        const state = &(core_state orelse return);
-        if (status != 2) state.prefs.ocr_progress = .{};
-        state.prefs.ocr_state = status;
-        state.session.set_ocr_installed(status == 1 or status == 4);
-    }
-
-    pub export fn snip_core_ocr_dismiss() callconv(.c) void {
-        const state = &(core_state orelse return);
-        state.session.dismiss_ocr(false);
-    }
-
-    pub export fn snip_core_ocr_copied() callconv(.c) void {
-        const state = &(core_state orelse return);
-        state.session.ocr_copied();
-    }
-
-    pub export fn snip_core_ocr_pending() callconv(.c) bool {
-        const state = &(core_state orelse return false);
-        return state.session.ocr.busy;
-    }
-
-    // Convert tab-separated OCR output into a Markdown pipe table.
-    pub export fn snip_core_ocr_to_markdown(
-        tsv_utf8: ?[*]const u8,
-        tsv_len: usize,
-        out_buf: ?[*]u8,
-        out_cap: usize,
-    ) callconv(.c) usize {
-        const src = tsv_utf8 orelse return 0;
-        const dst = out_buf orelse return 0;
-        if (tsv_len == 0 or out_cap < 2) return 0;
-
-        const md = ocr_table.format_markdown_from_tsv(std.heap.c_allocator, src[0..tsv_len]) catch return 0;
-        defer std.heap.c_allocator.free(md);
-        if (md.len >= out_cap) return 0;
-        const n = md.len;
-        @memcpy(dst[0..n], md);
-        dst[n] = 0;
-        return n;
-    }
-};

@@ -19,8 +19,6 @@
 <br>
 <img src="../pics/demo-select.png" alt="Antes de capturar, se detecta la ventana o el control bajo el cursor; la lupa muestra píxeles y colores" width="32.5%"> <img src="../pics/demo-pin.png" alt="Fija en pantalla una captura o un texto; la rueda hace zoom" width="32.5%">
 <br>
-<img src="../pics/demo-ocr.png" alt="Lee el texto de la selección; una tabla conserva sus columnas" width="66%">
-<br>
 <img src="../pics/demo-long.png" alt="Desplaza una página y se convierte en una sola captura larga" width="66%">
 
 </div>
@@ -32,7 +30,6 @@
 - **Fijar**: fija capturas o texto siempre encima, con zoom en la rueda
 - **Anotar**: flechas, formas, texto, mosaico, foco, lupa y cuentagotas
 - **Editar**: vuelve a editar anotaciones y cambia el orden de capas
-- **OCR**: reconocimiento offline de texto y tablas (opcional)
 - **Captura larga**: desplazamiento automático y unión sobre la marcha
 - **Limpio**: gratis, código abierto, sin anuncios ni telemetría
 - **Multilingüe**: 8 idiomas incluidos; sigue a Windows por defecto
@@ -44,11 +41,11 @@
 
 Descarga el instalador o la versión portable en [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
 
-| Paquete de Windows | OCR | MCP | Actualizaciones |
-| --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | Bajo demanda | Sí | Sí |
-| `sniplite_<versión>_portable_full.exe` | Tiny incluido | Sí | No |
-| `sniplite_<versión>_portable_standard.exe` | No | No | No |
+| Paquete de Windows | MCP | Actualizaciones |
+| --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | Sí | Sí |
+| `sniplite_<versión>_portable_full.exe` | Sí | No |
+| `sniplite_<versión>_portable_standard.exe` | No | No |
 
 ## Compatibilidad
 
@@ -64,7 +61,6 @@ Descarga el instalador o la versión portable en [Releases](https://github.com/M
 | `F1` | Capturar |
 | `F3` | Fijar (imagen o texto del portapapeles) |
 | `Shift+F3` | Ocultar / mostrar todo lo fijado |
-| `F4` | Capturar y OCR (requiere módulo OCR) |
 | `Enter` | Copiar |
 | `Ctrl+S` | Guardar |
 | `Ctrl+T` / `Clic central` | Fijar directamente |
@@ -87,8 +83,7 @@ Funciona en terminal o scripts tanto en la versión instalada como en la portabl
 | `sniplite capture --wait --once` | Espera a terminar; sale después si no estaba abierto |
 | `sniplite pin [imagen]` | Fija una imagen (o el portapapeles) |
 | `sniplite pick` | Abre el cuentagotas |
-| `sniplite ocr [--copy]` | OCR en zona (`--copy` copia al instante) |
-| `sniplite settings [página]` | Abre Ajustes (`ocr`, `hotkeys`, etc.) |
+| `sniplite settings [página]` | Abre Ajustes (`hotkeys`, `update`, etc.) |
 | `sniplite update [--install]` | Busca actualizaciones (`--install` instala) |
 | `sniplite status` / `quit` / `version` | Estado / salir / versión |
 
@@ -119,7 +114,4 @@ Instala [w64devkit](https://github.com/skeeto/w64devkit) (o MinGW-w64) y [NSIS 3
 
 Código abierto bajo licencia [MIT](../LICENSE).
 
-El ejecutable principal solo usa bibliotecas del sistema de Windows. El módulo OCR offline opcional incluye:
-
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) y el [runtime de VC++](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
-- Modelos PP-OCRv6 de [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache 2.0), convertidos a ONNX por [RapidOCR](https://github.com/RapidAI/RapidOCR)
+El ejecutable principal solo usa bibliotecas del sistema de Windows.

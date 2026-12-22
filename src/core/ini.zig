@@ -14,7 +14,6 @@ const eq = std.ascii.eqlIgnoreCase;
 const bom = "\xef\xbb\xbf";
 
 const languages = [_]Text{ "auto", "en", "zh-CN", "zh-TW", "ja", "ko", "fr", "de", "es" };
-const ocr_engines = [_]Text{ "tiny", "small", "korean", "system", "umi", "space", "vision" };
 const themes = [_]Text{ "auto", "light", "dark" };
 const detects = [_]Text{ "controls", "windows", "elements" };
 const patterns = [_]Text{ "solid", "dashed", "dotted" };
@@ -27,9 +26,8 @@ const filenames = [_]Text{
     "yyyyMMddHHmmss",
 };
 const hotkeys = [config.HOTKEY_COUNT]Text{
-    "hotkey",        "copy_hotkey",   "quick_hotkey",   "pin_hotkey",      "toggle_hotkey",
-    "pick_hotkey",   "ocr_hotkey",    "ocr_copy_hotkey", "long_hotkey",
-    "window_hotkey", "size_hotkey",   "restore_hotkey",
+    "hotkey",      "copy_hotkey",   "quick_hotkey", "pin_hotkey",     "toggle_hotkey",
+    "pick_hotkey", "long_hotkey",   "window_hotkey", "size_hotkey",   "restore_hotkey",
 };
 
 const Key = enum(u8) {
@@ -65,12 +63,6 @@ const Key = enum(u8) {
     block_apps,
     color_hex,
     picker_live,
-    ocr_engine,
-    umi_ocr_address,
-    ocr_language,
-    ocr_accurate,
-    ocr_enabled,
-    ocr_preserve_table,
     hotkey_priority,
     block_fullscreen,
     tool_shape,
@@ -92,8 +84,7 @@ const flags = [_]struct { Key, Text }{
     .{ .hdr_output, "hdr_output" },                   .{ .pin_top, "pin_always_on_top" },                .{ .pin_text, "pin_text_enabled" },
     .{ .pin_border, "pin_border" },                   .{ .pin_shadow, "pin_shadow" },                    .{ .color_hex, "picker_hex_default" },
     .{ .picker_live, "picker_live" },
-    .{ .ocr_accurate, "ocr_accurate" },               .{ .ocr_enabled, "ocr_enabled" },                  .{ .hotkey_priority, "hotkey_priority" },
-    .{ .ocr_preserve_table, "ocr_preserve_table" },   .{ .mcp_enabled, "mcp_enabled" },                  .{ .keep_history, "keep_history" },
+    .{ .hotkey_priority, "hotkey_priority" },          .{ .mcp_enabled, "mcp_enabled" },                  .{ .keep_history, "keep_history" },
     .{ .save_history, "save_history" },               .{ .block_fullscreen, "yield_hotkey_fullscreen" }, .{ .quick_save_selection, "quick_save_selection" },
 };
 const hk = std.meta.fieldNames(Key).len;
@@ -202,7 +193,6 @@ fn available(id: usize) bool {
     if (id >= hk) return config.global_available(id - hk);
     const key: Key = @fromBackingInt(@intCast(id));
     return switch (key) {
-        .ocr_engine, .umi_ocr_address, .ocr_accurate, .ocr_language, .ocr_enabled, .ocr_preserve_table => features.ocr,
         .mcp_enabled => features.mcp,
         .auto_update => features.update,
         else => true,
@@ -238,10 +228,6 @@ fn apply(cfg: *Config, id: u8, value: Text, preview: bool) void {
         _ = cfg.set_dir(value);
         return;
     }
-    if (@import("features").ocr and key == .umi_ocr_address) {
-        cfg.umi_ocr_address = config.UmiAddress.parse(value) orelse .{};
-        return;
-    }
     if (value.len == 0 or value.len >= 64) return;
     inline for (flags) |flag| if (key == flag[0]) {
         @field(cfg, flag[1]) = boolean(value, preview);
@@ -261,8 +247,6 @@ fn apply(cfg: *Config, id: u8, value: Text, preview: bool) void {
                 cfg.exit_ask = @fromBackingInt((@backingInt(cfg.exit_ask) & ~mask) | if (boolean(value, false)) mask else 0);
             }
         },
-        .ocr_engine => cfg.ocr_engine = choice(value, &ocr_engines, preview) orelse return,
-        .ocr_language => cfg.ocr_language = choice(value, &languages, preview) orelse return,
         .detect => cfg.detect_mode = @fromBackingInt(choice(value, &detects, preview) orelse return),
         .capture => cfg.capture_gdi = if (preview) boolean(value, true) else eq(value, "gdi"),
         .image_format => cfg.default_format = if (eq(value, "jpg") or eq(value, "jpeg") or eq(value, "1")) .jpeg else .png,
@@ -338,9 +322,6 @@ fn render(cfg: *const Config, id: usize, buf: *[32]u8) ?Text {
         .app_title => digit(cfg.app_title_mode != 0),
         .exit_ask => digit(@backingInt(cfg.exit_ask) & 1 != 0),
         .exit_ask_right => digit(@backingInt(cfg.exit_ask) & 2 != 0),
-        .ocr_engine => ocr_engines[cfg.ocr_engine],
-        .umi_ocr_address => if (!@import("features").ocr or eq(cfg.umi_ocr_address.slice(), config.UmiAddress.default_text)) null else cfg.umi_ocr_address.slice(),
-        .ocr_language => languages[cfg.ocr_language],
         .detect => detects[@intCast(@backingInt(cfg.detect_mode))],
         .capture => if (cfg.capture_gdi) "gdi" else "dxgi",
         .image_format => if (cfg.default_format == .jpeg) "jpg" else "png",

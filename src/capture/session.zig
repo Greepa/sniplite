@@ -31,7 +31,7 @@ const DIM_PREMUL_BGRA: u32 = 0x70000000;
 
 // An entry point chooses one purpose before the host presents frame one.
 // Committing a selection consumes it. Interrupting a drag keeps it.
-pub const Intent = enum { edit, picker, copy, long, ocr_show, ocr_copy };
+pub const Intent = enum { edit, picker, copy, long };
 
 const Phase = enum {
     idle,
@@ -50,7 +50,6 @@ const selection_ui = @import("selection.zig");
 const ResizeHandle = selection_ui.ResizeHandle;
 const magnifier = @import("magnifier.zig");
 
-const recognition = @import("recognition.zig");
 const output_types = @import("output.zig");
 pub const CaptureSink = output_types.CaptureSink;
 const CaptureReply = output_types.CaptureReply;
@@ -69,9 +68,6 @@ pub const OverlaySession = struct {
     phase: Phase = .idle,
     intent: Intent = .edit,
     picker: Picker = .{},
-    // Only completed module installations are exposed to the editor.
-    modules: struct { ocr: bool = false } = .{},
-    ocr: recognition.Panel = .{},
     sampling_color: bool = false,
 
     displays: types.DisplayList = .{},
@@ -96,7 +92,6 @@ pub const OverlaySession = struct {
     // A scrolling screenshot outlives its overlay. Keep the original
     // selection and waiter separate from unrelated editor sessions.
     scroll_reply: ?CaptureReply = null,
-    detached: recognition.Recognition = .{},
     size_editor: ?toolbar.SizeEditor = null,
     badge_rect: Rect = .{},
     magnifier_rect: Rect = .{},
@@ -207,7 +202,6 @@ pub const OverlaySession = struct {
     // Free all retained scratch buffers and annotation history.
     pub fn deinit(self: *OverlaySession) void {
         self.set_hover(.{}, false);
-        self.dismiss_ocr(true);
         self.clear_live_anno();
         self.clear_edit_snapshot();
         self.annotations.deinit(self.allocator);
@@ -276,25 +270,6 @@ pub const OverlaySession = struct {
         });
     }
 
-    pub fn has_ocr(self: *const OverlaySession) bool {
-        return @import("features").ocr and self.modules.ocr and self.cfg.ocr_enabled and self.platform.ocr_recognize_async != null;
-    }
-
-    pub fn set_ocr_installed(self: *OverlaySession, ready_now: bool) void {
-        if (self.modules.ocr == ready_now) return;
-        self.modules.ocr = ready_now;
-        if (!self.is_active()) return;
-        if (!ready_now) self.dismiss_ocr(true);
-        self.set_hover(.{}, false);
-        self.key_focus = false;
-        self.bar_grab = null;
-        self.popup = .{};
-        self.dirty_popup = true;
-        self.dirty_toolbar = true;
-        self.dirty_layers = true;
-        self.flush_layers();
-    }
-
     // Build current PropBarState reflecting either a picked annotation or active tool defaults.
     fn current_prop_state(self: *const OverlaySession) toolbar.PropBarState {
         if (self.picked_anno) |idx| {
@@ -305,7 +280,6 @@ pub const OverlaySession = struct {
                     .tool = a.tool,
                     .groups = self.groups,
                     .pin_edit = self.pin_edit,
-                    .show_ocr = self.has_ocr(),
                     .custom_size = a.custom_size,
                     .zoom = a.lens_zoom_milli,
                     .zoom_limit = if (a.tool == .lens) a.lens(self.selection).limit else 6000,
@@ -333,7 +307,6 @@ pub const OverlaySession = struct {
             .tool = self.active_tool,
             .groups = self.groups,
             .pin_edit = self.pin_edit,
-            .show_ocr = self.has_ocr(),
             .custom_size = self.custom_sizes[@backingInt(self.active_tool)],
             .zoom = self.lens_zoom_milli,
             .size_index = self.size_index,
@@ -375,7 +348,6 @@ pub const OverlaySession = struct {
     // Start a new interactive capture session across all monitors.
     pub fn begin(self: *OverlaySession, intent: Intent) bool {
         if (self.phase != .idle) return false;
-        if ((intent == .ocr_show or intent == .ocr_copy) and !self.has_ocr()) return false;
         const cap_begin = self.platform.capture_begin orelse return false;
 
         // The native host can now choose a small live tile instead of a full capture.
@@ -609,7 +581,6 @@ pub const OverlaySession = struct {
     fn close_capture(self: *OverlaySession, action: commands.CaptureAction) void {
         if (self.phase == .idle) return;
         self.set_hover(.{}, false);
-        self.dismiss_ocr(true);
         self.emit(.end, 0);
         self.phase = .idle;
         self.intent = .edit;
@@ -965,7 +936,6 @@ pub const OverlaySession = struct {
             .edit, .picker => {},
             .copy => self.finish_copy(.interactive),
             .long => self.finish_long_capture(),
-            .ocr_show, .ocr_copy => self.finish_ocr(intent == .ocr_copy),
         }
     }
 
@@ -1080,7 +1050,7 @@ pub const OverlaySession = struct {
     }
 
     pub fn accepts(self: *const OverlaySession, id: toolbar.ToolbarButtonId) bool {
-        if (!toolbar.Actions.visible(id, self.pin_edit, self.has_ocr())) return false;
+        if (!toolbar.Actions.visible(id, self.pin_edit)) return false;
         // Grouped tools and hosts without layers may have no button rectangle.
         return toolbar.button_to_tool(id) != null or self.actions().enabled(id);
     }
@@ -1392,7 +1362,6 @@ pub const OverlaySession = struct {
                 .none, .color => {},
                 else => {
                     if ((binding == .undo or binding == .redo) and self.phase != .editing) return;
-                    if ((binding == .ocr or binding == .ocr_copy) and !self.has_ocr()) return;
                     if (!self.accept_preview(true)) return;
                     if (binding == .copy) {
                         self.run_selection(.copy);
@@ -1519,10 +1488,6 @@ pub const OverlaySession = struct {
         // The confirmation dialog can consume the physical button release.
         self.clear_pressed();
         self.text_cursor.dragging = false;
-        if (!right and self.ocr.open and self.phase == .editing) {
-            self.dismiss_ocr(true);
-            return;
-        }
         if (self.sampling_color) {
             self.sampling_color = false;
             self.dirty_toolbar = true;
@@ -2726,8 +2691,6 @@ pub const OverlaySession = struct {
             },
             .action_pin => self.finish_pin(),
             .action_save => self.finish_save(),
-            .action_ocr => self.run_selection(.ocr_show),
-            .action_ocr_copy => self.run_selection(.ocr_copy),
             .action_long => self.run_selection(.long),
             .action_close => self.leave(.close),
             .action_ok => self.confirm_image(),
@@ -3034,92 +2997,6 @@ pub const OverlaySession = struct {
         }
         self.cancel();
         if (!start(self.platform.context, index, sel)) self.finish_scroll(.cancel);
-    }
-
-    // Run local OCR on the selected region and either show panel or copy directly.
-    fn finish_ocr(self: *OverlaySession, copy_only: bool) void {
-        if (!self.has_ocr()) return;
-        self.emit(.output, @backingInt(if (copy_only) toolbar.ToolbarButtonId.action_ocr_copy else toolbar.ToolbarButtonId.action_ocr));
-        if (!copy_only and self.platform.ocr_panel != null) {
-            if (self.ocr.open) return self.dismiss_ocr(true);
-            self.ocr.open = true;
-            self.dirty_toolbar = true;
-            return;
-        }
-        if (self.ocr.busy) {
-            self.ocr.copy_pending = true;
-            self.ocr.open = true;
-            return;
-        }
-        const img = self.build_output_image() orelse return;
-        defer self.allocator.free(img.pixels);
-        if (self.recognize_output(img.pixels.ptr, img.width, img.height, copy_only, self.stitch_canvas.len != 0)) self.cancel();
-    }
-
-    pub fn ocr_copied(self: *OverlaySession) void {
-        if (self.ocr.open) self.close_capture(.text);
-    }
-
-    // The result belongs to the operation that queued it. A user can start
-    // a new capture while the recognition worker is still running.
-    pub fn recognize_output(self: *OverlaySession, px: [*]const u32, width: i32, height: i32, copy: bool, scrolling: bool) bool {
-        const reply: ?CaptureReply = if (scrolling) self.scroll_reply else if (self.sink) |sink|
-            .{ .sink = sink, .ctx = self.sink_ctx, .display = self.active_display, .region = self.selection }
-        else
-            null;
-        if (!self.detached.submit(self.platform, reply, px, width, height, copy, scrolling)) return false;
-        if (scrolling) self.scroll_reply = null else {
-            self.sink = null;
-            self.sink_ctx = null;
-        }
-        return true;
-    }
-
-    pub fn dismiss_ocr(self: *OverlaySession, notify: bool) void {
-        if (@import("features").ocr) self.ocr.dismiss(self.platform, notify);
-    }
-
-    // One outstanding request per session. Coalesce changes while a worker runs
-    // and re-read only after the user finishes dragging or editing.
-    fn follow_ocr(self: *OverlaySession) void {
-        if (!@import("features").ocr) return;
-        if (!self.ocr.open or self.ocr.busy or self.phase != .editing or self.sliding or
-            self.is_editing_text() or self.selection.is_empty()) return;
-        const panel = self.platform.ocr_panel orelse return;
-        if (self.ocr.copy_pending) {
-            self.ocr.copy_pending = false;
-            return self.finish_ocr(true);
-        }
-        if (self.ocr.current(self.stream.session, self.revision)) return;
-        const recognize = self.platform.ocr_recognize_async orelse return;
-        if (self.ocr.revision != 0) panel(self.platform.context, -1, .{}, null, 0);
-        self.ocr.session = self.stream.session;
-        self.ocr.revision = self.revision;
-        const img = self.build_output_image() orelse return self.dismiss_ocr(true);
-        defer self.allocator.free(img.pixels);
-        self.ocr.busy = true;
-        if (!recognize(self.platform.context, img.pixels.ptr, img.width, img.height, img.width, panel_result, self)) {
-            panel_result("", 0, false, self);
-        }
-    }
-
-    fn panel_result(text: [*]const u8, len: usize, ok: bool, ctx: ?*anyopaque) callconv(.c) void {
-        const self: *OverlaySession = @ptrCast(@alignCast(ctx orelse return));
-        const stable = self.phase == .editing and !self.sliding and !self.is_editing_text();
-        switch (self.ocr.completed(stable, self.stream.session, self.revision)) {
-            .ignore => return,
-            .refresh => return self.follow_ocr(),
-            .copy => if (ok and len != 0) {
-                if (self.platform.clipboard_write_text) |copy| {
-                    if (copy(self.platform.context, text, len)) return self.close_capture(.text);
-                }
-            },
-            .show => {},
-        }
-        const display = self.displays.displays[@intCast(self.active_display)];
-        const bounds = self.rotation.bounds(self.selection, .{ .right = display.pixel_width, .bottom = display.pixel_height });
-        const panel = self.platform.ocr_panel orelse return;
-        panel(self.platform.context, self.active_display, bounds, text, if (ok) len else 0);
     }
 
     fn display_cursor(self: *const OverlaySession) Point {
@@ -3662,7 +3539,6 @@ pub const OverlaySession = struct {
         self.dirty_tooltip = false;
         self.dirty_magnifier = false;
         self.dirty_badge = false;
-        if (self.ocr.open) self.follow_ocr();
     }
 
     // Snapshot annotation before a drag/endpoint edit so the whole drag is 1 undo op.

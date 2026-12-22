@@ -19,8 +19,6 @@
 <br>
 <img src="../pics/demo-select.png" alt="キャプチャ前にマウスの下のウィンドウやコントロールを自動で検出。拡大鏡でピクセルと色を確認できます" width="32.5%"> <img src="../pics/demo-pin.png" alt="スクリーンショットや文字を画面の最前面にピン留め。ホイールで拡大縮小" width="32.5%">
 <br>
-<img src="../pics/demo-ocr.png" alt="選択範囲の文字を読み取ります。表は列を保ちます" width="66%">
-<br>
 <img src="../pics/demo-long.png" alt="ページをスクロールすると 1 枚の長いスクリーンショットになります" width="66%">
 
 </div>
@@ -32,7 +30,6 @@
 - **ピン留め**：画像やテキストを最前面に固定、ホイールで拡大縮小
 - **注釈**：矢印、図形、テキスト、モザイク、スポットライト、拡大鏡、スポイト
 - **再編集**：描いた注釈の編集やレイヤー順の調整に対応
-- **OCR**：オフラインで文字・表をそのまま認識（任意）
 - **長尺キャプチャ**：自動スクロールしながらリアルタイムに結合
 - **クリーン**：無料・オープンソース、広告なし、データ収集なし
 - **多言語**：8 言語内蔵、既定では Windows に追従
@@ -44,11 +41,11 @@
 
 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) からインストーラー版またはポータブル版を入手してください。
 
-| Windows パッケージ | OCR | MCP | 自動更新 |
-| --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | 必要時にダウンロード | はい | はい |
-| `sniplite_<バージョン>_portable_full.exe` | Tiny 同梱 | はい | いいえ |
-| `sniplite_<バージョン>_portable_standard.exe` | なし | なし | いいえ |
+| Windows パッケージ | MCP | 自動更新 |
+| --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | はい | はい |
+| `sniplite_<バージョン>_portable_full.exe` | はい | いいえ |
+| `sniplite_<バージョン>_portable_standard.exe` | なし | いいえ |
 
 ## 動作環境
 
@@ -64,7 +61,6 @@
 | `F1` | キャプチャ開始 |
 | `F3` | ピン留め（クリップボードの画像・文字） |
 | `Shift+F3` | ピンをすべて隠す / 表示 |
-| `F4` | キャプチャして OCR（要 OCR モジュール） |
 | `Enter` | コピー |
 | `Ctrl+S` | 保存 |
 | `Ctrl+T` / `中クリック` | 直接ピン留め |
@@ -87,8 +83,7 @@
 | `sniplite capture --wait --once` | 完了まで待機、未起動ならそのまま終了 |
 | `sniplite pin [画像]` | 画像をピン留め（省略時はクリップボード） |
 | `sniplite pick` | スポイトを開く |
-| `sniplite ocr [--copy]` | 範囲選択して OCR（`--copy` で即コピー） |
-| `sniplite settings [ページ]` | 設定を開く（`ocr`、`hotkeys` など指定可） |
+| `sniplite settings [ページ]` | 設定を開く（`hotkeys`、`update` など指定可） |
 | `sniplite update [--install]` | 更新確認（`--install` で自動インストール） |
 | `sniplite status` / `quit` / `version` | 状態 / 終了 / バージョン |
 
@@ -119,7 +114,4 @@
 
 [MIT](../LICENSE) ライセンスで公開しています。
 
-本体は Windows 標準ライブラリのみに依存。任意のオフライン OCR モジュールには以下のサードパーティ製コンポーネントが含まれます：
-
-- [ONNX Runtime](https://github.com/microsoft/onnxruntime)（MIT）および [VC++ ランタイム](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files)
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 モデル（Apache 2.0）、ONNX 変換は [RapidOCR](https://github.com/RapidAI/RapidOCR) より
+本体は Windows 標準ライブラリのみに依存します。

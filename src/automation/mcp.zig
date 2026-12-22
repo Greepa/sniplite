@@ -86,7 +86,7 @@ const Command = struct {
 
     fn parse(self: *Command, a: A, params: Value) !void {
         const name = str(params, "name");
-        const Tool = enum { status, capture, pin, pins, edit, ocr, long, pick, settings, save_window, save_screen, select, draw, export_image };
+        const Tool = enum { status, capture, pin, pins, edit, long, pick, settings, save_window, save_screen, select, draw, export_image };
         if (!std.mem.startsWith(u8, name, "sniplite_")) return error.Unknown;
         const t = if (eq(name, "sniplite_export")) Tool.export_image else std.meta.stringToEnum(Tool, name[9..]) orelse return error.Unknown;
         if (t == .export_image and !eq(name, "sniplite_export")) return error.Unknown;
@@ -100,7 +100,6 @@ const Command = struct {
             .pin => &.{"image"},
             .pins, .edit => &.{ "action", "allow_network" },
             .settings => &.{"page"},
-            .ocr => &.{ "image", "rect", "full", "selection", "copy", "allow_network" },
             else => &.{},
         };
         if (args == .object) {
