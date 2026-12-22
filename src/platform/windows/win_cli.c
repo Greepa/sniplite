@@ -42,7 +42,7 @@ static int result = PENDING;
 enum { SHORT_REPLY = 2048 };
 static char reply[SNIP_HAS_OCR ? 65536 : SHORT_REPLY];
 static const char names[][12] = {
-    "capture","copy","quick","pin","toggle_pins","picker","record","ocr","ocr_copy","long","window","size","restore"
+    "capture","copy","quick","pin","toggle_pins","picker","ocr","ocr_copy","long","window","size","restore"
 };
 _Static_assert(ARRAYSIZE(names) >= SNIP_HOTKEY_COUNT, "hotkey names");
 
@@ -103,22 +103,9 @@ static bool local_image(const wchar_t *path, bool folder) {
     return ext && (eq(ext,L".png") || eq(ext,L".jpg") || eq(ext,L".jpeg") || eq(ext,L".bmp"));
 }
 
-#if SNIP_HAS_RECORD
-bool win_record_cli(win_context_t *, const snip_rect_t *, bool, const WCHAR *);
-static bool movie_path(const WCHAR *path, bool gif) {
-    if (!*path) return true;
-    if (!local_image(path,true)) return false;
-    const WCHAR *ext = wcsrchr(path, L'.');
-    return ext && eq(ext, gif ? L".gif" : L".mp4");
-}
-#endif
-
 static bool resolve_image(const wchar_t *arg) {
     DWORD n = GetFullPathNameW(arg, MAX_PATH, client.path, NULL);
     if (!n || n >= MAX_PATH || !local_image(client.path, true)) return false;
-#if SNIP_HAS_RECORD
-    if (client.verb == SNIP_CMD_RECORD) return movie_path(client.path, client.flags & SNIP_ARG_GIF);
-#endif
     if (client.verb == CAPTURE) {
         DWORD a = GetFileAttributesW(client.path);
         if (client.path[n-1] == L'\\' || (a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY))) {
@@ -314,9 +301,6 @@ static int status(win_context_t *win, const request_t *req, HWND caller) {
                   version_number(), GetCurrentProcessId(), backend, json_bool(snip_core_is_capturing() || win_long_active()), win->pin_count) :
         _snprintf(buf,sizeof(buf),"%s  PID %lu  %s  pins %d\n", version, GetCurrentProcessId(), backend, win->pin_count);
     if (json && n > 0) {
-#if SNIP_HAS_RECORD
-        n += _snprintf(buf+n, sizeof(buf)-n, "\"recording\":%d,", win_record_state());
-#endif
         n += _snprintf(buf+n, sizeof(buf)-n, "\"hotkeys\":{");
     }
     for (unsigned i = 0; i < SNIP_HOTKEY_COUNT; ++i) {
@@ -513,9 +497,8 @@ static int recognize(win_context_t *win, request_t *req, HWND caller) {
 #endif
 
 static int dispatch(win_context_t *win, request_t *req, HWND caller) {
-    if ((!SNIP_HAS_RECORD && req->verb == SNIP_CMD_RECORD) ||
-        (!SNIP_HAS_OCR && (req->verb == OCR || req->verb == COPY_OCR))) return BAD_ARGUMENT;
-    if (req->flags & ~(FULL|REGION|CLIP|AS_PIN|ONCE|WAIT|JSON|BACKEND|FOLDER|SNIP_ARG_GIF|SNIP_ARG_SELECTION|SNIP_ARG_NETWORK)) return BAD_ARGUMENT;
+    if (!SNIP_HAS_OCR && (req->verb == OCR || req->verb == COPY_OCR)) return BAD_ARGUMENT;
+    if (req->flags & ~(FULL|REGION|CLIP|AS_PIN|ONCE|WAIT|JSON|BACKEND|FOLDER|SNIP_ARG_SELECTION|SNIP_ARG_NETWORK)) return BAD_ARGUMENT;
 #if SNIP_HAS_OCR
     bool uses_ocr = req->verb == OCR || req->verb == COPY_OCR ||
         (req->verb == SNIP_CMD_PINS && req->page == SNIP_CLI_PIN_OCR) ||
@@ -542,7 +525,7 @@ static int dispatch(win_context_t *win, request_t *req, HWND caller) {
         PostQuitMessage(0);
         return OK;
     case SETTINGS:
-        if (req->page > 10 || (!SNIP_HAS_RECORD && req->page == 3) ||
+        if (req->page > 10 || req->page == 3 ||
             (!SNIP_HAS_OCR && (req->page == 5 || req->page == 10)) ||
             (!SNIP_HAS_UPDATE && req->page == 8)) return BAD_ARGUMENT;
         snip_core_prefs_set_page(req->page == 10 ? 5 : req->page);
@@ -574,33 +557,6 @@ static int dispatch(win_context_t *win, request_t *req, HWND caller) {
         snip_core_on_action(req->verb == SNIP_CMD_LONG ? SNIP_ACTION_LONG_CAPTURE :
                             req->verb == SNIP_CMD_SAVE_WINDOW ? SNIP_ACTION_SAVE_WINDOW : SNIP_ACTION_SAVE_SCREEN);
         return req->verb != SNIP_CMD_LONG || snip_core_is_capturing() ? OK : FAILED_REQUEST;
-#if SNIP_HAS_RECORD
-    case SNIP_CMD_RECORD: {
-        int state = win_record_state();
-        if (req->page == SNIP_CLI_STATUS) {
-            char buf[48];
-            _snprintf(buf,sizeof(buf),req->flags & JSON ? "{\"recording\":%d}\n" : "%d\n",state);
-            return send_reply(caller,OK,buf);
-        }
-        if (req->page == SNIP_CLI_SELECT || req->page == SNIP_CLI_START) {
-            if (state || snip_core_is_capturing() || win_long_active()) return FAILED_REQUEST;
-            bool gif = req->flags & SNIP_ARG_GIF;
-            if (req->page == SNIP_CLI_SELECT) {
-                snip_core_on_action(gif ? SNIP_ACTION_RECORD_GIF : SNIP_ACTION_RECORD_SCREEN);
-                return snip_core_is_capturing() ? OK : FAILED_REQUEST;
-            }
-            if (!movie_path(req->path,gif) || ((req->flags & REGION) && !valid_rect(req->rect))) return BAD_ARGUMENT;
-            return win_record_cli(win,req->flags & REGION ? &req->rect : NULL,gif,req->path) ? OK : FAILED_REQUEST;
-        }
-        if ((req->page == SNIP_CLI_STOP && state > 0) ||
-            (req->page == SNIP_CLI_PAUSE && state == SNIP_REC_CAN_PAUSE) ||
-            (req->page == SNIP_CLI_RESUME && state == SNIP_REC_CAN_RESUME)) {
-            win_record_command(req->page == SNIP_CLI_STOP);
-            return OK;
-        }
-        return FAILED_REQUEST;
-    }
-#endif
     case PIN: {
         SIZE size;
         if (!local_image(req->path,false)) return BAD_ARGUMENT;
@@ -676,7 +632,7 @@ LRESULT win_cli_receive(win_context_t *win, HWND caller, const COPYDATASTRUCT *d
 bool win_cli_finished(win_context_t *win) {
     return win->transient && !serving && !pending.request.verb && !win_notice_pending() &&
            !win_ocr_visible() && !win->pin_count && !win->ocr_job && !win->ocr_downloading &&
-           !snip_core_is_capturing() && !win_record_state() && !win_long_active() && !IsWindowVisible(win->prefs_hwnd);
+           !snip_core_is_capturing() && !win_long_active() && !IsWindowVisible(win->prefs_hwnd);
 }
 
 #if SNIP_HAS_MCP

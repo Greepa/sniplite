@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "sniplite_status",
-      "description": "Query the resident instance, hotkeys, pins, capture and recording state.",
+      "description": "Query the resident instance, hotkeys, pins and capture state.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -18,7 +18,7 @@
         "properties": {
           "rect": {
             "type": "string",
-            "description": "Desktop pixels: x,y,width,height. A recording must fit on one display."
+            "description": "Desktop pixels: x,y,width,height."
           },
           "out": {
             "type": "string",
@@ -114,48 +114,12 @@
               "cancel",
               "long",
               "ocr",
-              "ocr-copy",
-              "record"
+              "ocr-copy"
             ]
           },
           "allow_network": {
             "type": "boolean",
             "description": "Authorize the configured network provider for this OCR action only."
-          }
-        },
-        "required": [
-          "action"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "sniplite_record",
-      "description": "Start on the primary display or rect. select opens the region picker. Recordings use MP4 or GIF and stop asynchronously. Status 0 idle, -1 busy, 1 running, 2 paused, 3 stop only.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "action": {
-            "type": "string",
-            "enum": [
-              "start",
-              "select",
-              "stop",
-              "pause",
-              "resume",
-              "status"
-            ]
-          },
-          "rect": {
-            "type": "string",
-            "description": "Desktop pixels: x,y,width,height. A recording must fit on one display."
-          },
-          "out": {
-            "type": "string",
-            "description": "New absolute file path. Existing files are never replaced."
-          },
-          "gif": {
-            "type": "boolean"
           }
         },
         "required": [
@@ -228,7 +192,6 @@
               "general",
               "capture",
               "pin",
-              "record",
               "picker",
               "ocr",
               "hotkeys",

@@ -86,7 +86,7 @@ const Command = struct {
 
     fn parse(self: *Command, a: A, params: Value) !void {
         const name = str(params, "name");
-        const Tool = enum { status, capture, pin, pins, edit, record, ocr, long, pick, settings, save_window, save_screen, select, draw, export_image };
+        const Tool = enum { status, capture, pin, pins, edit, ocr, long, pick, settings, save_window, save_screen, select, draw, export_image };
         if (!std.mem.startsWith(u8, name, "sniplite_")) return error.Unknown;
         const t = if (eq(name, "sniplite_export")) Tool.export_image else std.meta.stringToEnum(Tool, name[9..]) orelse return error.Unknown;
         if (t == .export_image and !eq(name, "sniplite_export")) return error.Unknown;
@@ -94,7 +94,6 @@ const Command = struct {
         if (args != .object and args != .null) return error.Invalid;
         const keys: []const Text = switch (t) {
             .capture => &.{ "rect", "out", "interactive", "clip", "pin" },
-            .record => &.{ "action", "rect", "gif", "out" },
             .select => &.{"rect"},
             .draw => &.{ "tool", "points", "color", "size", "text", "bend", "fill" },
             .export_image => &.{"out"},
@@ -111,7 +110,7 @@ const Command = struct {
                 } else return error.Invalid;
             }
         }
-        if ((t == .record or t == .pins or t == .edit) and str(args, "action").len == 0) return error.Invalid;
+        if ((t == .pins or t == .edit) and str(args, "action").len == 0) return error.Invalid;
         if (t == .draw and (str(args, "tool").len == 0 or str(args, "points").len == 0)) return error.Invalid;
         if (t == .select and str(args, "rect").len == 0) return error.Invalid;
         self.append("sniplite");
@@ -130,7 +129,7 @@ const Command = struct {
                 if (value.bool) self.append(if (eq(key, "allow_network")) "--allow-network" else if (eq(key, "selection")) "--selection" else "--full");
                 continue;
             }
-            if (eq(key, "fill") or eq(key, "gif") or eq(key, "interactive") or eq(key, "clip") or eq(key, "pin") or eq(key, "copy")) {
+            if (eq(key, "fill") or eq(key, "interactive") or eq(key, "clip") or eq(key, "pin") or eq(key, "copy")) {
                 if (value != .bool) return error.Invalid;
                 if (!value.bool) continue;
                 if (eq(key, "interactive")) interactive = true else self.append(try std.fmt.allocPrintSentinel(a, "--{s}", .{key}, 0));

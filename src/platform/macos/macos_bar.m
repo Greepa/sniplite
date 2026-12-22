@@ -1,4 +1,4 @@
-/* Shared floating toolbar for recording and scrolling capture. */
+/* Floating toolbar for scrolling capture. */
 #import "macos_platform.h"
 
 /* A timer can see the physical button change before AppKit dispatches

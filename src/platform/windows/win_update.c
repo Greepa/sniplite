@@ -166,7 +166,7 @@ static DWORD WINAPI worker(void *arg) {
 }
 
 static bool busy(win_context_t *win) {
-    return win->pin_count || win_ocr_visible() || win->ocr_downloading || win->ocr_job || snip_core_is_capturing() || win_record_state() || win_long_active();
+    return win->pin_count || win_ocr_visible() || win->ocr_downloading || win->ocr_job || snip_core_is_capturing() || win_long_active();
 }
 
 static bool install_update(bool wait) {

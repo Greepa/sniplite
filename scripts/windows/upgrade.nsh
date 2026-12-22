@@ -240,7 +240,7 @@ FunctionEnd
 
 ; The old CLI waits for setup while its executable is still mapped. Only
 ; request a normal exit from the registered daemon, and never discard work
-; in its visible windows (pins, an active selection, recorder or OCR panel).
+; in its visible windows (pins, an active selection or OCR panel).
 !macro ClosePrevious prefix
 Function ${prefix}ClosePrevious
     ${If} $Original == 1
@@ -305,7 +305,7 @@ close:
         StrCmp $3 0 failed
     ${EndIf}
     ; Both windows use the same UI queue. WM_CLOSE lets the daemon
-    ; refuse to exit for hidden pins, recordings and other work in flight.
+    ; refuse to exit for hidden pins and other work in flight.
     System::Call 'user32::PostMessageW(p r0, i 16, p 0, p 0) i.r3'
     StrCmp $3 0 failed
     System::Call 'kernel32::WaitForSingleObject(p r2, i 5000) i.r3'

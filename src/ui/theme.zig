@@ -93,9 +93,6 @@ pub const UiPalette = struct {
     tip_ink: u32,
     frame_blue: u32,
     preview_fallback_rgb: u32,
-    record_note: u32,
-    record_warning: u32,
-    record_stop: u32,
 
     const light = UiPalette{
         .bg = 0xF7F7F7,
@@ -114,9 +111,6 @@ pub const UiPalette = struct {
         .tip_ink = 0x1F1F1F,
         .frame_blue = selection_rgb,
         .preview_fallback_rgb = 0xFFFFFF,
-        .record_note = 0x666666,
-        .record_warning = 0x9D5400,
-        .record_stop = 0xD93025,
     };
 
     const dark = UiPalette{
@@ -136,9 +130,6 @@ pub const UiPalette = struct {
         .tip_ink = 0xF0F0F0,
         .frame_blue = 0x60B0FF,
         .preview_fallback_rgb = 0,
-        .record_note = 0xB0B0B0,
-        .record_warning = 0xFFBB55,
-        .record_stop = 0xFF6065,
     };
 
     pub fn from_theme(is_dark: bool) *const UiPalette {

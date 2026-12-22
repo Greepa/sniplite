@@ -34,7 +34,6 @@
 - **Édition** : modifiez vos annotations après coup et ajustez l'ordre des calques
 - **OCR** : reconnaissance hors ligne de texte et tableaux (en option)
 - **Capture longue** : défilement auto et assemblage en direct
-- **Enregistrement** : capture vidéo de zone en MP4, WMV et GIF
 - **Propre** : gratuit, open source, sans pub ni télémétrie
 - **Multilingue** : 8 langues intégrées, suit Windows par défaut
 
@@ -45,13 +44,11 @@
 
 Récupérez l'installeur ou la version portable sur [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
 
-- **Installeur standard** : `sniplite_win_setup_amd64.exe`
-- **Portable** : `sniplite_<version>_portable_x64.exe`
-- **Portable avec OCR** : `sniplite_<version>_portable_with_OCR_x64.exe`
-
-Une fois installé, l'exécutable est strictement identique à la version portable : sniplite détecte simplement l'installation grâce à la présence du fichier marqueur `sniplite.com`.
-
-Mises à jour, lancement au démarrage et téléchargement intégré de l'OCR sont désactivés en version portable pour éviter les bugs bizarres. Vous pouvez toujours les configurer à la main.
+| Package Windows | OCR | MCP | Mises à jour |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | À la demande | Oui | Oui |
+| `sniplite_<version>_portable_full.exe` | Tiny intégré | Oui | Non |
+| `sniplite_<version>_portable_standard.exe` | Non | Non | Non |
 
 ## Compatibilité
 
@@ -59,7 +56,6 @@ Mises à jour, lancement au démarrage et téléchargement intégré de l'OCR so
 - **Architecture** : x86-64 (amd64) uniquement
 - **Affichage** : multi-écrans, DPI mixte et HDR
 - **Dépendances** : zéro runtime supplémentaire
-- **Limites** : enregistrement sur un écran à la fois ; pas de capture des contenus protégés par DRM
 
 ## Raccourcis de base
 
@@ -73,7 +69,6 @@ Mises à jour, lancement au démarrage et téléchargement intégré de l'OCR so
 | `Ctrl+S` | Enregistrer |
 | `Ctrl+T` / `Clic central` | Épingler directement |
 | `Ctrl+L` | Capture longue |
-| `Ctrl+Shift+R` | Démarrer ou arrêter l’enregistrement (MP4 / WMV / GIF) |
 | `Esc` | Annuler |
 
 Clic droit sur l'icône de la barre d'état → **Préférences** pour tous les raccourcis et options. Presque tout est modifiable.
@@ -93,7 +88,7 @@ Fonctionne depuis un terminal ou un script, en version installée comme portable
 | `sniplite pin [image]` | Épingle une image (ou le presse-papiers) |
 | `sniplite pick` | Ouvre la pipette |
 | `sniplite ocr [--copy]` | OCR sur zone (`--copy` copie aussitôt) |
-| `sniplite settings [page]` | Ouvre les Préférences (`ocr`, `hotkeys`, `record`…) |
+| `sniplite settings [page]` | Ouvre les Préférences (`ocr`, `hotkeys`…) |
 | `sniplite update [--install]` | Vérifie les mises à jour (`--install` installe) |
 | `sniplite status` / `quit` / `version` | État / quitter / version |
 

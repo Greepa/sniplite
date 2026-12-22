@@ -182,9 +182,6 @@ typedef struct {
     /* Begin an interactive scrolling long-screenshot capture over the given rect. */
     bool (*long_capture_start)(void *context, int32_t display_index, snip_rect_t region);
 
-    /* Begin an interactive screen recording (MP4 or GIF) over the given rect. */
-    void (*record_start)(void *context, int32_t display_index, snip_rect_t region, bool as_gif);
-
     /* Modal capture controls leave the session intact when dismissed. */
     bool (*choose_color)(void *context, uint32_t *rgb);
     /* Synchronous enumeration. Family names are borrowed for one callback. */
@@ -203,9 +200,6 @@ typedef struct {
     void (*save_panel)(void *context, bool opening);
     /* Arrow keys during selection move the real pointer in capture pixels. */
     void (*nudge_cursor)(void *context, int32_t display, int32_t dx, int32_t dy);
-    /* Zero only when another recording can start. Includes the ready bar. */
-    int (*record_state)(void);
-    void (*record_command)(bool stop);
     /* Absolute offset from the opening position, in display pixels. */
     bool (*pin_move_editor)(void *context, int32_t dx, int32_t dy);
     /* Optional opaque BGRA copy from a frozen display. Write only the

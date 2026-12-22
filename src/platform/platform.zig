@@ -440,7 +440,6 @@ pub const Platform = extern struct {
     ocr_show_result: ?*const fn (ctx: ?*anyopaque, text_utf8: [*]const u8, text_len: usize) callconv(.c) void = null,
     ocr_panel: ?*const fn (ctx: ?*anyopaque, display: i32, region: Rect, text: ?[*]const u8, len: usize) callconv(.c) void = null,
     long_capture_start: ?*const fn (ctx: ?*anyopaque, display_index: i32, region: Rect) callconv(.c) bool = null,
-    record_start: ?*const fn (ctx: ?*anyopaque, display_index: i32, region: Rect, as_gif: bool) callconv(.c) void = null,
     choose_color: ?*const fn (ctx: ?*anyopaque, rgb: *u32) callconv(.c) bool = null,
     list_fonts: ?*const fn (add: *const fn (?*anyopaque, [*:0]const u8) callconv(.c) void, user: ?*anyopaque) callconv(.c) void = null,
     confirm_exit: ?*const fn (ctx: ?*anyopaque, source: ExitSource, editing: bool) callconv(.c) bool = null,
@@ -457,8 +456,6 @@ pub const Platform = extern struct {
     tooltip_timer: ?*const fn (ctx: ?*anyopaque, delay_ms: u32) callconv(.c) void = null,
     save_panel: ?*const fn (ctx: ?*anyopaque, opening: bool) callconv(.c) void = null,
     nudge_cursor: ?*const fn (ctx: ?*anyopaque, display: i32, dx: i32, dy: i32) callconv(.c) void = null,
-    record_state: ?*const fn () callconv(.c) c_int = null,
-    record_command: ?*const fn (stop: bool) callconv(.c) void = null,
     pin_move_editor: ?*const fn (ctx: ?*anyopaque, dx: i32, dy: i32) callconv(.c) bool = null,
 
     capture_read: ?*const fn (ctx: ?*anyopaque, display: i32, rect: Rect, pixels: [*]u32) callconv(.c) bool = null,
@@ -467,11 +464,6 @@ pub const Platform = extern struct {
     history: ?*const fn (ctx: ?*anyopaque, cmd: i32, pixels: ?[*]const u32, w: i32, h: i32) callconv(.c) bool = null,
     pin_close_all: ?*const fn (ctx: ?*anyopaque) callconv(.c) void = null,
     quick_save: ?*const fn (window_only: bool) callconv(.c) void = null,
-
-    pub fn can_record(self: *const Platform) bool {
-        if (!@import("features").record or self.record_start == null) return false;
-        return if (self.record_state) |state| state() == 0 else true;
-    }
 };
 
 comptime {

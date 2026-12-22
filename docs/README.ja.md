@@ -34,7 +34,6 @@
 - **再編集**：描いた注釈の編集やレイヤー順の調整に対応
 - **OCR**：オフラインで文字・表をそのまま認識（任意）
 - **長尺キャプチャ**：自動スクロールしながらリアルタイムに結合
-- **録画**：指定範囲を MP4 / WMV / GIF で録画
 - **クリーン**：無料・オープンソース、広告なし、データ収集なし
 - **多言語**：8 言語内蔵、既定では Windows に追従
 
@@ -45,13 +44,11 @@
 
 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) からインストーラー版またはポータブル版を入手してください。
 
-- **標準インストーラー版**：`sniplite_win_setup_amd64.exe`
-- **ポータブル版**：`sniplite_<バージョン>_portable_x64.exe`
-- **OCR 同梱ポータブル版**：`sniplite_<バージョン>_portable_with_OCR_x64.exe`
-
-インストール後の本体ファイルはポータブル版とまったく同じで、目印代わりの `sniplite.com` の有無だけでインストール版かどうかを判定しています。
-
-原因不明のトラブルを避けるため、ポータブル版では更新・スタートアップ起動・アプリ内からの OCR ダウンロードを無効にしています。必要な場合は手動で設定してください。
+| Windows パッケージ | OCR | MCP | 自動更新 |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | 必要時にダウンロード | はい | はい |
+| `sniplite_<バージョン>_portable_full.exe` | Tiny 同梱 | はい | いいえ |
+| `sniplite_<バージョン>_portable_standard.exe` | なし | なし | いいえ |
 
 ## 動作環境
 
@@ -59,7 +56,6 @@
 - **アーキテクチャ**：x86-64 (amd64) 専用
 - **ディスプレイ**：マルチモニター、混在 DPI、HDR 対応
 - **依存**：追加ランタイム不要
-- **制限**：録画は一度に 1 画面のみ。DRM 保護コンテンツの録画には非対応
 
 ## 基本ショートカット
 
@@ -73,7 +69,6 @@
 | `Ctrl+S` | 保存 |
 | `Ctrl+T` / `中クリック` | 直接ピン留め |
 | `Ctrl+L` | 長尺キャプチャ |
-| `Ctrl+Shift+R` | 録画の開始・停止（MP4 / WMV / GIF） |
 | `Esc` | キャンセル |
 
 その他のショートカットや設定は、トレイ右クリック → **設定** から確認できます。ほとんど変更可能です。
@@ -93,7 +88,7 @@
 | `sniplite pin [画像]` | 画像をピン留め（省略時はクリップボード） |
 | `sniplite pick` | スポイトを開く |
 | `sniplite ocr [--copy]` | 範囲選択して OCR（`--copy` で即コピー） |
-| `sniplite settings [ページ]` | 設定を開く（`ocr`、`hotkeys`、`record` など指定可） |
+| `sniplite settings [ページ]` | 設定を開く（`ocr`、`hotkeys` など指定可） |
 | `sniplite update [--install]` | 更新確認（`--install` で自動インストール） |
 | `sniplite status` / `quit` / `version` | 状態 / 終了 / バージョン |
 

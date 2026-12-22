@@ -34,7 +34,6 @@
 - **Bearbeiten**: vorhandene Markierungen nachträglich ändern und Ebenen ordnen
 - **OCR**: Offline-Erkennung für Text und Tabellen (optional)
 - **Scrollaufnahme**: scrollt automatisch und fügt die Seite live zusammen
-- **Aufnahme**: Bereichsaufnahme als MP4, WMV und GIF
 - **Sauber**: kostenlos, Open Source, werbefrei, keine Telemetrie
 - **Mehrsprachig**: 8 Sprachen integriert, folgt standardmäßig Windows
 
@@ -45,13 +44,11 @@
 
 Installer oder portable Version unter [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) holen.
 
-- **Standard-Installer**: `sniplite_win_setup_amd64.exe`
-- **Portabel**: `sniplite_<Version>_portable_x64.exe`
-- **Portabel mit OCR**: `sniplite_<Version>_portable_with_OCR_x64.exe`
-
-Nach der Installation ist die Programmdatei identisch zur portablen Version — sniplite erkennt eine Installation schlicht daran, ob die sonst reine Marker-Datei `sniplite.com` vorhanden ist.
-
-Updates, Autostart und der In-App-OCR-Download sind in der portablen Version deaktiviert, um seltsame Probleme zu vermeiden. Bei Bedarf einfach manuell einrichten.
+| Windows-Paket | OCR | MCP | Updates |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | Bei Bedarf | Ja | Ja |
+| `sniplite_<Version>_portable_full.exe` | Tiny integriert | Ja | Nein |
+| `sniplite_<Version>_portable_standard.exe` | Nein | Nein | Nein |
 
 ## Kompatibilität
 
@@ -59,7 +56,6 @@ Updates, Autostart und der In-App-OCR-Download sind in der portablen Version dea
 - **Architektur**: nur x86-64 (amd64)
 - **Anzeige**: mehrere Monitore, gemischte DPI-Skalierung und HDR
 - **Abhängigkeiten**: keine zusätzlichen Laufzeiten
-- **Einschränkungen**: Aufnahme immer nur auf einem Monitor; DRM-geschützte Inhalte werden nicht aufgenommen
 
 ## Wichtige Tastenkürzel
 
@@ -73,7 +69,6 @@ Updates, Autostart und der In-App-OCR-Download sind in der portablen Version dea
 | `Ctrl+S` | Speichern |
 | `Ctrl+T` / `Mittelklick` | Direkt anheften |
 | `Ctrl+L` | Scrollaufnahme |
-| `Ctrl+Shift+R` | Bildschirmaufnahme starten oder stoppen (MP4 / WMV / GIF) |
 | `Esc` | Abbrechen |
 
 Rechtsklick aufs Tray-Symbol → **Einstellungen** für weitere Kürzel und Optionen. Fast alle sind anpassbar.
@@ -93,7 +88,7 @@ Läuft in Terminal und Skripten — installiert wie portabel. `sniplite help` ze
 | `sniplite pin [Bild]` | Bild anheften (ohne Pfad: Zwischenablage) |
 | `sniplite pick` | Pipette öffnen |
 | `sniplite ocr [--copy]` | Bereich für OCR wählen (`--copy` kopiert sofort) |
-| `sniplite settings [Seite]` | Einstellungen öffnen (`ocr`, `hotkeys`, `record` …) |
+| `sniplite settings [Seite]` | Einstellungen öffnen (`ocr`, `hotkeys` …) |
 | `sniplite update [--install]` | Nach Updates suchen (`--install` installiert direkt) |
 | `sniplite status` / `quit` / `version` | Status / Beenden / Version |
 

@@ -22,7 +22,6 @@ pub const Kind = enum(u32) {
     key = 1024,
     text = 2048,
     long_frame = 4096,
-    record = 8192,
     property = 16384,
     hotkey = 32768,
 };

@@ -34,7 +34,6 @@
 - **编辑**：支持修改编辑已添加的批注与调整层级
 - **识字**：支持离线 OCR，文字与表格直接识别（可选）
 - **长图**：自动滚动页面，边滚边拼接
-- **录屏**：支持区域录制 MP4、WMV 和 GIF
 - **纯净**：开源免费，无广告，不收集任何数据
 - **多语言**：内置 8 种语言，默认跟随系统
 
@@ -47,12 +46,11 @@
 
 前往 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) 下载安装版或便携版。
 
-| Windows 版本 | 录屏 | OCR | MCP | 自动更新 |
-| --- | --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | 有 | 按需下载 | 有 | 有 |
-| `sniplite_<版本>_portable_full.exe` | 有 | 内置 Tiny | 有 | 无 |
-| `sniplite_<版本>_portable_standard.exe` | 有 | 无 | 无 | 无 |
-| `sniplite_<版本>_portable_extreme.exe` | 无 | 无 | 无 | 无 |
+| Windows 版本 | OCR | MCP | 自动更新 |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | 按需下载 | 有 | 有 |
+| `sniplite_<版本>_portable_full.exe` | 内置 Tiny | 有 | 无 |
+| `sniplite_<版本>_portable_standard.exe` | 无 | 无 | 无 |
 
 [文字识别指南](ocr.md) 介绍本机模型、系统识别和在线服务。
 
@@ -62,7 +60,6 @@
 - **架构**：仅支持 x86-64 (amd64)
 - **显示**：支持多屏 不同缩放比高分屏（DPI）与 HDR 屏幕
 - **依赖**：无需额外运行库
-- **限制**：录屏一次仅支持单个显示器 不提供版权保护（DRM）内容录制。
 
 
 
@@ -78,7 +75,6 @@
 | `Ctrl+S` | 保存截图 |
 | `Ctrl+T` / `鼠标中键` | 直接贴图 |
 | `Ctrl+L` | 长截图 |
-| `Ctrl+Shift+R` | 开始或停止录屏（MP4 / WMV / GIF） |
 | `Esc` | 取消 |
 
 更多快捷键与选项可在托盘右键 **首选项** 中查看 大部分快捷键都可以修改
@@ -104,11 +100,11 @@
 | `sniplite pin [图片]`                  | 贴图（省略路径则贴剪贴板）                           |
 | `sniplite pick`                        | 打开取色器                                           |
 | `sniplite ocr [--copy]`                | 框选识字（`--copy` 直接复制）                        |
-| `sniplite settings [页面]`             | 打开首选项（可指定 `ocr`、`hotkeys`、`record` 等页） |
+| `sniplite settings [页面]`             | 打开首选项（可指定 `ocr`、`hotkeys` 等页）      |
 | `sniplite update [--install]`          | 检查更新（`--install` 自动安装）                     |
 | `sniplite status` / `quit` / `version` | 查看状态 / 退出 / 版本号                             |
 
-[自动化指南](automation.md) 包含编辑、贴图历史、录屏及本机 MCP 客户端的使用示例。
+[自动化指南](automation.md) 包含编辑、贴图历史及本机 MCP 客户端的使用示例。
 
 - **组合输出**：`capture` 可同时搭配 `--out 文件或目录`、`--clip`（复制）、`--pin`（贴图）
 - **脚本友好**：支持 `--json` 输出，并带标准退出码（`0` 成功、`6` 取消等）
@@ -133,7 +129,7 @@
 
 ## 编译
 
-安装 Zig 0.17.1 和 [NSIS 3 Unicode](https://nsis.sourceforge.io/)，运行 `zig build package` 即可在 `zig-out/packages` 生成四个 Windows 版本。单独编译某个版本和 macOS 构建方式见[构建选项](architecture.md)。
+安装 Zig 0.17.1 和 [NSIS 3 Unicode](https://nsis.sourceforge.io/)，运行 `zig build package` 即可在 `zig-out/packages` 生成安装版和两个带版本号的便携版。单独编译某个版本和 macOS 构建方式见[构建选项](architecture.md)。
 
 
 

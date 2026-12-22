@@ -67,8 +67,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
   <key>LSEnvironment</key><dict><key>MallocLargeCache</key><string>0</string></dict>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key>
-  <string>Include your voice in screen recordings when you select the microphone.</string>
 </dict>
 </plist>
 PLIST
@@ -78,31 +76,6 @@ if [[ "$EDITION" == portable_full || "$EDITION" == installer ]]; then
     plutil -insert NSAppTransportSecurity -dictionary "$info"
     plutil -insert NSAppTransportSecurity.NSAllowsLocalNetworking -bool YES "$info"
     plutil -insert NSLocalNetworkUsageDescription -string "Send selected images to your configured Umi-OCR service on the local network." "$info"
-fi
-
-if [[ "$EDITION" == portable_extreme ]]; then
-    plutil -remove NSMicrophoneUsageDescription "$APP/Contents/Info.plist"
-else
-while IFS='|' read -r language purpose; do
-    folder="$APP/Contents/Resources/$language.lproj"
-    mkdir -p "$folder"
-    printf '"NSMicrophoneUsageDescription" = "%s";\n' "$purpose" > "$folder/InfoPlist.strings"
-done <<'LANGUAGES'
-zh-Hans|选择麦克风作为音源时，录屏会同时录制你的声音。
-zh-Hant|選擇麥克風作為音源時，螢幕錄製會同時錄製你的聲音。
-ja|マイクを選択すると、画面収録と一緒に音声を録音します。
-ko|마이크를 선택하면 화면과 함께 목소리를 녹음합니다.
-fr|Si vous choisissez le microphone, votre voix sera incluse dans l’enregistrement d’écran.
-de|Wenn du das Mikrofon auswählst, wird deine Stimme bei der Bildschirmaufnahme mit aufgezeichnet.
-es|Si seleccionas el micrófono, se incluirá tu voz en la grabación de pantalla.
-LANGUAGES
-
-cat > "$stage/audio.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0">
-<dict><key>com.apple.security.device.audio-input</key><true/></dict>
-</plist>
-PLIST
 fi
 
 if [ -z "${SIGN_ID:-}" ]; then
@@ -118,15 +91,8 @@ fi
 if [ "${SIGN_ID:--}" = - ]; then
     echo "Local ad hoc build. Privacy grants may expire on replacement." >&2
 fi
-if [[ "$EDITION" == portable_extreme ]]; then
-    codesign --force --options runtime --sign "${SIGN_ID:--}" "$APP"
-else
-    codesign --force --options runtime --entitlements "$stage/audio.plist" --sign "${SIGN_ID:--}" "$APP"
-fi
+codesign --force --options runtime --sign "${SIGN_ID:--}" "$APP"
 codesign --verify --strict "$APP"
-if [[ "$EDITION" != portable_extreme ]]; then
-    codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -Fq '<key>com.apple.security.device.audio-input</key>'
-fi
 size=$(stat -f %z "$APP/Contents/MacOS/sniplite")
 if (( size > BUDGET )); then
     echo "warning: signed executable exceeds the size target ($size > $BUDGET bytes)" >&2

@@ -15,16 +15,14 @@ pub const Action = enum(c_int) {
     open_settings = 8,
     quit = 9,
     copy_selection = 10,
-    record_screen = 11,
-    record_gif = 12,
-    save_screen = 13,
-    save_window = 14,
-    close_pins = 15,
-    size_capture = 16,
-    restore_pin = 17,
+    save_screen = 11,
+    save_window = 12,
+    close_pins = 13,
+    size_capture = 14,
+    restore_pin = 15,
 };
 
-pub const HOTKEY_COUNT = 13;
+pub const HOTKEY_COUNT = 12;
 pub const TemporaryKeys = [HOTKEY_COUNT][32]u8;
 
 pub const HotkeySlot = enum(usize) {
@@ -34,22 +32,12 @@ pub const HotkeySlot = enum(usize) {
     pin = 3,
     toggle_pins = 4,
     color_pick = 5,
-    record = 6,
-    ocr = 7,
-    ocr_copy = 8,
-    long_shot = 9,
-    save_window = 10,
-    size_capture = 11,
-    restore_pin = 12,
-
-    // Editor shortcuts follow the global slots and remain optional.
-    pub fn required(index: usize) bool {
-        if (index >= HOTKEY_COUNT) return false;
-        return switch (@as(HotkeySlot, @fromBackingInt(index))) {
-            .record => @import("features").record,
-            else => false,
-        };
-    }
+    ocr = 6,
+    ocr_copy = 7,
+    long_shot = 8,
+    save_window = 9,
+    size_capture = 10,
+    restore_pin = 11,
 };
 
 // Keep slot numbers stable when sharing one INI across editions.
@@ -58,7 +46,6 @@ const features = @import("features");
 pub fn global_available(index: usize) bool {
     if (index >= HOTKEY_COUNT) return false;
     return switch (@as(HotkeySlot, @fromBackingInt(index))) {
-        .record => features.record,
         .ocr, .ocr_copy => features.ocr,
         else => true,
     };
@@ -67,7 +54,6 @@ pub fn global_available(index: usize) bool {
 pub fn editor_available(index: usize) bool {
     if (index >= EDITOR_COUNT) return false;
     return switch (@as(EditorAction, @fromBackingInt(@intCast(index + 1)))) {
-        .record, .gif => features.record,
         .ocr, .ocr_copy => features.ocr,
         else => true,
     };
@@ -75,7 +61,7 @@ pub fn editor_available(index: usize) bool {
 
 pub fn page_available(index: usize) bool {
     return switch (index) {
-        3 => features.record,
+        3 => false,
         5, 10 => features.ocr,
         8 => features.update,
         else => index <= 9,
@@ -89,7 +75,6 @@ pub const DEFAULT_HOTKEYS: [HOTKEY_COUNT][]const u8 = .{
     "F3",
     "Shift+F3",
     "None",
-    "Ctrl+Shift+R",
     "F4",
     "Shift+F4",
     "None",
@@ -207,8 +192,6 @@ pub const EditorAction = enum(u8) {
     ocr,
     ocr_copy,
     long,
-    record,
-    gif,
     size,
     undo,
     redo,
@@ -228,7 +211,7 @@ pub const EditorAction = enum(u8) {
 };
 
 pub const EDITOR_NAMES = [_][]const u8{
-    "copy", "save",    "pin",  "ocr",   "ocr_copy", "scroll", "record", "gif",  "size",   "undo",      "redo",    "monitor",
+    "copy", "save",    "pin",  "ocr",   "ocr_copy", "scroll", "size",   "undo",      "redo",    "monitor",
     "rect", "ellipse", "line", "arrow", "pen",      "marker", "mosaic", "text", "number", "spotlight", "magnify", "color",
 };
 pub const EDITOR_COUNT = EDITOR_NAMES.len;
@@ -242,10 +225,10 @@ fn ctrl_shift(key: u32) Hotkey {
 }
 
 pub const DEFAULT_EDITOR_KEYS = [EDITOR_COUNT]Hotkey{
-    ctrl('C'),       ctrl('S'),       ctrl('T'), ctrl('O'), ctrl_shift('C'), ctrl('L'),
-    ctrl_shift('R'), ctrl_shift('G'), ctrl('R'), ctrl('Z'), ctrl('Y'),       ctrl('A'),
-    ctrl('1'),       ctrl('2'),       ctrl('3'), ctrl('4'), ctrl('5'),       ctrl('6'),
-    ctrl('7'),       ctrl('8'),       ctrl('9'), .{},       .{},             .{ .key = 'C' },
+    ctrl('C'), ctrl('S'), ctrl('T'), ctrl('O'), ctrl_shift('C'), ctrl('L'),
+    ctrl('R'), ctrl('Z'), ctrl('Y'), ctrl('A'),
+    ctrl('1'), ctrl('2'), ctrl('3'), ctrl('4'), ctrl('5'),       ctrl('6'),
+    ctrl('7'), ctrl('8'), ctrl('9'), .{},       .{},             .{ .key = 'C' },
 };
 
 // Keep navigation, IME input and window commands out of the editable set.
@@ -314,7 +297,6 @@ pub fn command(slot: HotkeySlot) Action {
         .pin => .pin_clipboard,
         .toggle_pins => .toggle_pins,
         .color_pick => .color_pick,
-        .record => .record_screen,
         .ocr => .ocr_show,
         .ocr_copy => .ocr_copy,
         .long_shot => .long_capture,

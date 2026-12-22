@@ -78,12 +78,6 @@ pub const ExitAskMode = enum(i32) {
     both = 3,
 };
 
-const record_settings = @import("../record/settings.zig");
-pub const RecFormat = record_settings.RecFormat;
-pub const RecQuality = record_settings.RecQuality;
-pub const RECORD_FPS = record_settings.RECORD_FPS;
-pub const FPS_IDS = record_settings.FPS_IDS;
-
 const actions = @import("action.zig");
 pub const HOTKEY_COUNT = actions.HOTKEY_COUNT;
 pub const global_available = actions.global_available;
@@ -141,20 +135,6 @@ pub const Config = struct {
     keep_history: bool = true,
     save_history: bool = false,
 
-    // Record
-    rec_follow_save_dir: bool = true,
-    rec_format: RecFormat = .mp4,
-    rec_fps_index: usize = 4,
-    rec_quality: RecQuality = .auto,
-    rec_kbps: i32 = 8000,
-    rec_countdown: i32 = 3,
-    rec_border: bool = true,
-    rec_cursor: bool = true,
-    rec_click_fx: bool = false,
-    rec_toolbar: bool = true,
-    rec_include_toolbar: bool = false,
-    rec_audio: i32 = 0,
-
     // Color Picker
     picker_hex_default: bool = true,
     picker_live: bool = false,
@@ -177,8 +157,6 @@ pub const Config = struct {
     last_dir: [1024]u8 = @splat(0),
     save_dir: [1024]u8 = @splat(0),
     save_dir_len: usize = 0,
-    rec_dir: [1024]u8 = @splat(0),
-    rec_dir_len: usize = 0,
     hotkeys: [HOTKEY_COUNT][32]u8 = init_default_hotkeys(),
     hotkey_lens: [HOTKEY_COUNT]usize = init_default_hotkey_lens(),
     editor_keys: [EDITOR_COUNT]Hotkey = DEFAULT_EDITOR_KEYS,
@@ -242,7 +220,6 @@ pub const Config = struct {
     // Set a hotkey string into slot idx.
     pub fn set_hotkey(self: *Config, idx: usize, text: []const u8) void {
         if (idx >= HOTKEY_COUNT) return;
-        if (HotkeySlot.required(idx) and (Hotkey.parse(text) orelse return).key == 0) return;
         const n = @min(text.len, self.hotkeys[idx].len - 1);
         @memset(&self.hotkeys[idx], 0);
         @memcpy(self.hotkeys[idx][0..n], text[0..n]);
@@ -262,10 +239,11 @@ pub const Config = struct {
                 self.open_capture_on_launch = def.open_capture_on_launch;
             },
             1 => {
-                _ = self.set_dir(false, "");
+                _ = self.set_dir("");
                 self.quick_save_selection = def.quick_save_selection;
                 self.also_save_on_copy = def.also_save_on_copy;
                 self.auto_copy_on_double_click = def.auto_copy_on_double_click;
+
                 self.file_name_rule = def.file_name_rule;
                 self.app_name_prefix = def.app_name_prefix;
                 self.app_title_mode = def.app_title_mode;
@@ -291,21 +269,6 @@ pub const Config = struct {
                 self.pin_shadow = def.pin_shadow;
                 self.keep_history = def.keep_history;
                 self.save_history = def.save_history;
-            },
-            3 => {
-                self.rec_follow_save_dir = def.rec_follow_save_dir;
-                _ = self.set_dir(true, "");
-                self.rec_format = def.rec_format;
-                self.rec_fps_index = def.rec_fps_index;
-                self.rec_quality = def.rec_quality;
-                self.rec_kbps = def.rec_kbps;
-                self.rec_countdown = def.rec_countdown;
-                self.rec_border = def.rec_border;
-                self.rec_cursor = def.rec_cursor;
-                self.rec_click_fx = def.rec_click_fx;
-                self.rec_toolbar = def.rec_toolbar;
-                self.rec_include_toolbar = def.rec_include_toolbar;
-                self.rec_audio = def.rec_audio;
             },
             4 => {
                 self.picker_hex_default = def.picker_hex_default;
@@ -339,14 +302,13 @@ pub const Config = struct {
         return true;
     }
 
-    pub fn set_dir(self: *Config, recording: bool, path: []const u8) bool {
-        if (!set_text(if (recording) &self.rec_dir else &self.save_dir, path)) return false;
-        if (recording) self.rec_dir_len = path.len else self.save_dir_len = path.len;
+    pub fn set_dir(self: *Config, path: []const u8) bool {
+        if (!set_text(&self.save_dir, path)) return false;
+        self.save_dir_len = path.len;
         return true;
     }
 
-    pub fn output_dir(self: *const Config, recording: bool) [:0]const u8 {
-        if (recording and !self.rec_follow_save_dir and self.rec_dir_len != 0) return self.rec_dir[0..self.rec_dir_len :0];
+    pub fn output_dir(self: *const Config) [:0]const u8 {
         if (self.save_dir_len != 0) return self.save_dir[0..self.save_dir_len :0];
         return self.pictures[0..std.mem.sliceTo(&self.pictures, 0).len :0];
     }
@@ -397,10 +359,5 @@ pub const Config = struct {
             self.text_outline_color != saved.text_outline_color or !std.mem.eql(u32, &self.palette, &saved.palette) or
             (self.remember_tools and (self.shape_tool != saved.shape_tool or
                 self.brush_tool != saved.brush_tool or self.stroke_choice != saved.stroke_choice or self.text_style != saved.text_style));
-    }
-
-    // GIF stores hundredths of a second, so use the nearest supported rate.
-    pub fn frame_rate_index(self: *const Config) usize {
-        return self.rec_format.rate_index(self.rec_fps_index);
     }
 };

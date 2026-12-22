@@ -230,7 +230,7 @@ HdrWgc *shot_wgc_open(HMONITOR mon, bool confirmed_hdr)
     if (SUCCEEDED(hr))
         hr = IUnknown_QueryInterface((IUnknown *)c->session, &iid_cursor, (void **)&cursor);
     if (SUCCEEDED(hr))
-        hr = cursor->vt->set(cursor, FALSE); /* the recorder composites its own optional cursor */
+        hr = cursor->vt->set(cursor, FALSE); /* still captures exclude the cursor */
     if (SUCCEEDED(hr) && !InitOnceExecuteOnce(&mta_once, keep_capture_mta, c->runtime, NULL))
         hr = E_FAIL;
     if (SUCCEEDED(hr))
@@ -324,8 +324,8 @@ bool shot_wgc_read(HdrWgc *c, Img *img, const RECT *area, UINT first_wait, bool 
         c->white = white;
         c->checked = now;
     }
-    /* During a resize the pool can be briefly empty. Only a running recorder
-     * may repeat the last clean pixels of the same, still-visible region. */
+    /* During a resize the pool can be briefly empty. Only callers that ask for
+     * repeats may reuse the last clean pixels of the same, still-visible region. */
     bool repeat = repeat_on_resize && c->resize_deadline && now < c->resize_deadline &&
                   c->clean && EqualRect(area, &c->area);
     ULONGLONG deadline = now + (repeat ? 0 : first_wait);

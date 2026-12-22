@@ -322,30 +322,6 @@ void macos_sync_event_tap(void) {
     g_mac_ctx.event_tap_source = src;
 }
 
-#if SNIP_HAS_RECORD
-/* Give a configured shortcut priority over the temporary recording key.
- * A queued press from an earlier take must not pause a new recording. */
-static EventHotKeyRef pause_key;
-static UInt32 pause_generation;
-static bool pause_down;
-
-static bool sync_pause(bool enable) {
-    enable = enable && macos_record_state() > 0 && !g_hotkeys_disabled && !g_yielding &&
-        !g_mac_ctx.capture_pending && !snip_core_is_capturing() && !macos_long_active() &&
-        snip_core_record_pause_available(g_bindings);
-    if (!enable && pause_key) {
-        UnregisterEventHotKey(pause_key);
-        pause_key = NULL;
-        pause_down = false;
-    } else if (enable && !pause_key) {
-        EventHotKeyID id = { 'SNPR', ++pause_generation };
-        if (RegisterEventHotKey(kVK_ANSI_P, controlKey | shiftKey, id, GetApplicationEventTarget(), 0, &pause_key) != noErr)
-            pause_key = NULL;
-    }
-    return pause_key != NULL;
-}
-#endif
-
 /* Dispatch one currently registered Carbon hotkey. */
 static OSStatus hotkey_handler(EventHandlerCallRef next, EventRef event, void *user_data) {
     (void)next;
@@ -355,22 +331,12 @@ static OSStatus hotkey_handler(EventHandlerCallRef next, EventRef event, void *u
         bool down = GetEventKind(event) == kEventHotKeyPressed;
         if (id.signature == 'SNIP' && down) dispatch_hotkey(id.id);
         if (id.signature == 'SNLN' && down) macos_long_hotkey(id.id);
-#if SNIP_HAS_RECORD
-        if (id.signature == 'SNPR' && pause_key && id.id == pause_generation && pause_down != down) {
-            pause_down = down;
-            if (down && !macos_dialog_active()) macos_record_command(NO);
-        }
-#endif
     }
     return noErr;
 }
 
 static void sync_hotkeys(bool suspend) {
     if (cli_once) {
-        macos_record_stop_available(false);
-#if SNIP_HAS_RECORD
-        if (macos_pause_shortcut) macos_pause_shortcut(!suspend);
-#endif
         macos_sync_event_tap();
         return;
     }
@@ -391,12 +357,7 @@ static void sync_hotkeys(bool suspend) {
             if (code >= 0 && code < (int)sizeof(priority_keys)) priority_keys[code] = (uint8_t)wanted[i].key;
         }
     }
-#if SNIP_HAS_RECORD
-    if (macos_pause_shortcut) macos_pause_shortcut(!suspend);
-#endif
-    NSStatusItem *item = (__bridge NSStatusItem *)g_mac_ctx.status_item;
     if (suspend) {
-        macos_record_stop_available(item.visible);
         if (g_hotkeys_disabled || g_yielding) macos_sync_event_tap();
         return;
     }
@@ -417,7 +378,6 @@ static void sync_hotkeys(bool suspend) {
         for (uint32_t i = 0; i < SNIP_HOTKEY_COUNT; ++i)
             if (shortcut_active(i)) failures &= ~(1u << i);
     }
-    macos_record_stop_available(item.visible || shortcut_active(SNIP_HOTKEY_RECORD));
     snip_core_hotkey_errors(failures);
 }
 
@@ -513,7 +473,6 @@ void macos_apply_preferences(void) {
 #endif
     snip_settings_t prefs = snip_core_settings();
     g_priority = prefs.hotkey_priority;
-    macos_record_set_border(prefs.rec_border);
     NSStatusItem *item = (__bridge NSStatusItem *)g_mac_ctx.status_item;
     if (item.visible != prefs.show_tray) item.visible = prefs.show_tray;
     if (prefs.autostart != g_autostart) {
@@ -636,29 +595,6 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     snip_core_on_action(SNIP_ACTION_COLOR_PICK);
 }
 
-#if SNIP_HAS_RECORD
-- (void)onPauseRecording:(NSMenuItem *)sender {
-    if (sender.tag == macos_record_state()) macos_record_command(NO);
-}
-
-- (void)onStopRecording:(id)sender {
-    (void)sender;
-    macos_record_command(YES);
-}
-#endif
-
-#if SNIP_HAS_RECORD
-- (void)onRecord:(id)sender {
-    (void)sender;
-    snip_core_on_action(SNIP_ACTION_RECORD_SCREEN);
-}
-
-- (void)onGif:(id)sender {
-    (void)sender;
-    snip_core_on_action(SNIP_ACTION_RECORD_GIF);
-}
-#endif
-
 - (void)onRestorePin:(id)sender {
     (void)sender;
     snip_core_on_action(SNIP_ACTION_RESTORE_PIN);
@@ -699,7 +635,7 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     if (macos_app_replaced() || !macos_has_screen_permission(&g_mac_ctx))
         macos_settings_show_page(&g_mac_ctx, 7);
     else if (snip_core_settings().open_capture && !(NSEvent.modifierFlags & NSEventModifierFlagShift) &&
-             !macos_record_state() && !macos_long_active() && !g_mac_ctx.capture_pending)
+             !macos_long_active() && !g_mac_ctx.capture_pending)
         snip_core_on_action(SNIP_ACTION_CAPTURE);
     else snip_core_on_action(SNIP_ACTION_OPEN_SETTINGS);
     return YES;
@@ -713,11 +649,6 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
 - (void)onSettings:(id)sender {
     (void)sender;
     snip_core_on_action(SNIP_ACTION_OPEN_SETTINGS);
-}
-
-- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
-    (void)sender;
-    return macos_finish_recording() ? NSTerminateLater : NSTerminateNow;
 }
 
 - (void)onQuit:(id)sender {
@@ -762,18 +693,6 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     if (snip_core_settings().ocr_enabled)
         [menu addItemWithTitle:menu_label(macos_label("Recognize Text"), SNIP_HOTKEY_OCR) action:@selector(onOCR:) keyEquivalent:@""].enabled = idle;
 #endif
-#if SNIP_HAS_RECORD
-    int state = macos_record_state();
-    [menu addItemWithTitle:macos_label("Record GIF") action:@selector(onGif:) keyEquivalent:@""].enabled = idle && !state;
-    [menu addItemWithTitle:menu_label(macos_label("Record Screen"), SNIP_HOTKEY_RECORD) action:@selector(onRecord:) keyEquivalent:@""].enabled = idle && !state;
-    if (state > 0) {
-        if (state != SNIP_REC_STOP_ONLY) {
-            NSString *action = state == SNIP_REC_CAN_RESUME ? macos_label("Resume Recording") : macos_label("Pause Recording");
-            [menu addItemWithTitle:action action:@selector(onPauseRecording:) keyEquivalent:@""].tag = state;
-        }
-        [menu addItemWithTitle:macos_label("Stop Recording") action:@selector(onStopRecording:) keyEquivalent:@""];
-    }
-#endif
     BOOL openPins = [(__bridge NSArray *)g_mac_ctx.pin_windows count] > 0;
     unsigned closed = macos_history_count(true), history = macos_history_count(false);
     if (openPins || closed || history) {
@@ -806,17 +725,11 @@ static NSString *menu_label(NSString *title, uint32_t slot) {
     (void)notification;
     macos_refresh_appearance();
     macos_ocr_refresh();
-    if (@available(macOS 15.0, *)) snip_core_prefs_set_click_support(true);
-    else snip_core_prefs_set_click_support(false);
     NSString *pictures = [NSSearchPathForDirectoriesInDomains(NSPicturesDirectory, NSUserDomainMask, YES) firstObject];
     if (pictures) snip_core_set_pictures(pictures.UTF8String);
     /* The long-capture bar owns Return, Esc and Save even in a one-off session. */
     EventTypeSpec spec[] = { {kEventClassKeyboard, kEventHotKeyPressed}, {kEventClassKeyboard, kEventHotKeyReleased} };
-    if (InstallApplicationEventHandler(&hotkey_handler, 2, spec, NULL, NULL) == noErr) {
-#if SNIP_HAS_RECORD
-        macos_pause_shortcut = sync_pause;
-#endif
-    }
+    InstallApplicationEventHandler(&hotkey_handler, 2, spec, NULL, NULL);
     cli_listen();
 
     /* Login, updates and permission checks must not accidentally take a shot. */
@@ -931,11 +844,6 @@ int main(int argc, const char **argv) {
         plat.ocr_panel = macos_ocr_panel;
 #endif
         plat.long_capture_start = macos_long_capture_start;
-#if SNIP_HAS_RECORD
-        plat.record_start = macos_record_start;
-        plat.record_state = macos_record_state;
-        plat.record_command = macos_record_command;
-#endif
         plat.quick_save = macos_quick_save;
         plat.pin_clipboard = pin_clipboard;
         plat.pin_close_all = close_pins;

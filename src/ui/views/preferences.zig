@@ -22,6 +22,22 @@ const ui_style = @import("../theme.zig");
 
 const Rect = types.Rect;
 const NavGlyph = glyphs.NavGlyph;
+
+// Catalog ids are row numbers, not page numbers. Page 3 no longer exists.
+fn page_label(page: usize) i18n.StringId {
+    return switch (page) {
+        0 => .page_general,
+        1 => .page_capture,
+        2 => .page_pin,
+        4 => .page_picker,
+        5 => .page_ocr,
+        6 => .page_hotkeys,
+        7 => .page_permissions,
+        8 => .page_update,
+        9 => .page_about,
+        else => .page_general,
+    };
+}
 const ocr_models = [_][]const u8{ "PP-OCRv6 Tiny", "PP-OCRv6 Small", "PP-OCRv5 Korean", if (builtin.os.tag == .macos) "Apple Vision" else "Windows OCR", "Umi-OCR", "OCR.space", "Google Cloud Vision" };
 
 pub const RIPPLE_MS: f64 = 320.0;
@@ -34,7 +50,6 @@ pub const HostAction = enum(u32) {
     open_ini_file = 3,
     check_update = 8,
     choose_save_dir = 9,
-    choose_rec_dir = 10,
     choose_config_dir = 11,
     install_update = 12,
     manual_update = 13,
@@ -100,7 +115,6 @@ const WidgetId = enum(u16) {
     nav_general = 10,
     nav_capture = 11,
     nav_pin = 12,
-    nav_record = 13,
     nav_picker = 14,
     nav_ocr = 15,
     nav_hotkeys = 16,
@@ -142,21 +156,6 @@ const WidgetId = enum(u16) {
     keep_history,
     save_history,
     clear_history,
-    // Record
-    rec_follow = 400,
-    rec_custom = 401,
-    rec_format = 402,
-    rec_fps = 403,
-    rec_quality = 404,
-    rec_border = 405,
-    rec_cursor = 406,
-    rec_jump_keys = 407,
-    choose_rec_dir = 408,
-    rec_rate = 409,
-    rec_audio = 410,
-    rec_click_fx = 411,
-    rec_toolbar = 412,
-    rec_include_toolbar = 413,
     // Color Picker
     pick_hex = 500,
     pick_rgb = 501,
@@ -185,15 +184,12 @@ const WidgetId = enum(u16) {
     hk_slot_9 = 709,
     hk_slot_10 = 710,
     hk_slot_11,
-    hk_slot_12,
     hk_copy,
     hk_save,
     hk_pin,
     hk_ocr,
     hk_ocr_copy,
     hk_long,
-    hk_record,
-    hk_gif,
     hk_size,
     hk_undo,
     hk_redo,
@@ -267,16 +263,12 @@ pub const PrefsUi = struct {
     umi_notice: [128]u8 = undefined,
     choice_labels: [24][]const u8 = undefined,
     choice_count: usize = 0,
-    editing_rate: bool = false,
-    rate_buf: [8]u8 = @splat(0),
-    rate_len: usize = 0,
     config_path: [1024]u8 = @splat(0),
     ripple: RippleState = .{},
     ocr_state: c_int = 0,
     ocr_progress: Download = .{},
     update_progress: Download = .{},
     include_permissions_page: bool = (builtin.os.tag == .macos),
-    click_effects_available: bool = true,
     last_width: i32 = 740,
     last_height: i32 = 520,
     last_scale: f32 = 1.0,
@@ -305,7 +297,6 @@ pub const PrefsUi = struct {
         self.hovered_help_idx = -1;
         self.recording_hk_slot = -1;
         self.dragging_scroll = false;
-        self.editing_rate = false;
         self.hotkey_conflict = false;
         self.hotkey_reserved = false;
     }
@@ -347,7 +338,7 @@ pub const PrefsUi = struct {
         self.choice_count = 0;
         const rail_w = rail_width(width, scale);
         const nav_pad_x = dip(scale, 6);
-        const nav_h = @min(dip(scale, 39), @max(1, @divTrunc(height - dip(scale, 12), if (self.include_permissions_page) @as(i32, 10) else 9)));
+        const nav_h = @min(dip(scale, 39), @max(1, @divTrunc(height - dip(scale, 12), if (self.include_permissions_page) @as(i32, 9) else 8)));
 
         var ny = dip(scale, 6);
         for (0..10) |page| {
@@ -356,7 +347,7 @@ pub const PrefsUi = struct {
                 .kind = .nav,
                 .id = @as(WidgetId, @fromBackingInt(@intCast(@backingInt(WidgetId.nav_general) + page))),
                 .rect = Rect{ .left = nav_pad_x, .top = ny, .right = rail_w - nav_pad_x, .bottom = ny + nav_h },
-                .label = locale.tr(@fromBackingInt(@intCast(page))),
+                .label = locale.tr(page_label(page)),
                 .glyph = @as(NavGlyph, @fromBackingInt(@intCast(page))),
                 .selected = self.active_page == page,
                 .in_rail = true,
@@ -376,7 +367,7 @@ pub const PrefsUi = struct {
         var y = dip(scale, 18) - self.scroll_y;
 
         // Page title (23pt semibold).
-        const page_title = locale.tr(@fromBackingInt(@intCast(self.active_page)));
+        const page_title = locale.tr(page_label(self.active_page));
         self.push(.{
             .kind = .title,
             .rect = Rect{ .left = x0, .top = y, .right = x0 + pane_w, .bottom = y + dip(scale, 36) },
@@ -387,12 +378,6 @@ pub const PrefsUi = struct {
         const output_opts = [_][]const u8{ "SDR", "HDR (PNG)" };
         const image_opts = [_][]const u8{ "PNG", "JPG" };
         const name_opts = [_][]const u8{ "sniplite_yyyy-MM-dd_HH-mm-ss", "sniplite_yyyyMMdd_HHmmss", "Screenshot_yyyy-MM-dd_HH-mm-ss", "Screenshot_yyyyMMdd_HHmmss", "yyyy-MM-dd_HH-mm-ss", "yyyyMMdd_HHmmss", "yyyyMMddHHmmss" };
-        const fmt_opts = [_][]const u8{ "MP4 (H.264)", "GIF", "WMV (WMV9)" };
-        const fps_opts: [config.RECORD_FPS.len][]const u8 = comptime blk: {
-            var opts: [config.RECORD_FPS.len][]const u8 = undefined;
-            for (config.RECORD_FPS, 0..) |rate, i| opts[i] = std.fmt.comptimePrint("{d} FPS", .{rate});
-            break :blk opts;
-        };
 
         switch (self.active_page) {
             0 => {
@@ -421,7 +406,7 @@ pub const PrefsUi = struct {
             },
             1 => {
                 // PG_CAPTURE
-                self.add_path(x0, &y, pane_w, row_h, gap, scale, .choose_save_dir, cfg.output_dir(false), locale);
+                self.add_path(x0, &y, pane_w, row_h, gap, scale, .choose_save_dir, cfg.output_dir(), locale);
                 self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .quick_save_selection, locale.tr(.quick_save_selection), cfg.quick_save_selection, locale.tr(.quick_save_hint));
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .also_save, locale.tr(.also_save_to_file_when), cfg.also_save_on_copy);
                 self.add_combo(x0, &y, split, field_w, row_h, gap, .image_format, std.mem.span(i18n.text(cfg.active_language(), .pref_image_format)), &image_opts, @intFromBool(cfg.default_format == .jpeg));
@@ -464,47 +449,6 @@ pub const PrefsUi = struct {
                 self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .keep_history, locale.tr(.keep_history), cfg.keep_history);
                 if (cfg.keep_history) self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .save_history, locale.tr(.save_history), cfg.save_history);
                 self.add_button(x0, &y, dip(scale, 176), row_h, gap, .clear_history, locale.tr(.clear_history));
-            },
-            3 => if (@import("features").record) {
-                // PG_RECORD
-                self.add_heading(x0, &y, pane_w, scale, locale.tr(.recording_folder));
-                self.add_choice(.radio, x0, &y, pane_w, row_h, gap, .rec_follow, locale.tr(.follow_screenshot_save_folder), cfg.rec_follow_save_dir);
-                self.add_text(x0, &y, pane_w, scale, cfg.output_dir(false));
-                self.add_choice(.radio, x0, &y, pane_w, row_h, gap, .rec_custom, locale.tr(.use_custom_folder), !cfg.rec_follow_save_dir);
-
-                if (!cfg.rec_follow_save_dir) self.add_path(x0, &y, pane_w, row_h, gap, scale, .choose_rec_dir, cfg.output_dir(true), locale);
-                y += dip(scale, 8);
-                self.add_combo(x0, &y, split, field_w, row_h, gap, .rec_format, locale.tr(.recording_format), fmt_opts[0..config.RecFormat.count], @intCast(@backingInt(cfg.rec_format)));
-                self.add_combo(x0, &y, split, field_w, row_h, gap, .rec_fps, locale.tr(.frame_rate), fps_opts[0..cfg.rec_format.rates().len], cfg.frame_rate_index());
-                if (cfg.rec_format != .gif) {
-                    self.add_combo(x0, &y, split, field_w, row_h, gap, .rec_quality, locale.tr(.quality), self.options(locale, &.{ .ui_auto_other, .compact, .high, .custom_bitrate }), @intCast(@backingInt(cfg.rec_quality)));
-                    if (cfg.rec_quality == .custom) {
-                        if (!self.editing_rate) {
-                            self.rate_len = (std.fmt.bufPrint(&self.rate_buf, "{d}", .{cfg.rec_kbps}) catch unreachable).len;
-                        }
-                        self.push(.{
-                            .kind = .hotkey,
-                            .id = .rec_rate,
-                            .rect = Rect{ .left = x0 + split, .top = y, .right = x0 + split + field_w, .bottom = y + row_h },
-                            .label = locale.tr(.bitrate_kbps),
-                            .value_text = if (self.editing_rate and self.rate_len == 0) "100 - 200000" else self.rate_buf[0..self.rate_len],
-                            .selected = self.editing_rate,
-                        });
-                        y += row_h + gap;
-                    }
-                }
-                if (cfg.rec_format == .mp4) {
-                    const audio = self.options(locale, &.{ .silent, .system_audio, .microphone, .system_and_microphone });
-                    self.add_combo(x0, &y, split, field_w, row_h, gap, .rec_audio, locale.tr(.audio), audio, @intCast(cfg.rec_audio));
-                }
-                self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .rec_border, locale.tr(.show_recording_area_border), cfg.rec_border);
-                self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .rec_cursor, locale.tr(.capture_mouse_cursor), cfg.rec_cursor);
-                if (cfg.rec_cursor and self.click_effects_available) self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .rec_click_fx, locale.tr(.highlight_mouse_clicks), cfg.rec_click_fx);
-                self.add_choice(.checkbox, x0, &y, pane_w, row_h, gap, .rec_toolbar, locale.tr(.show_recording_toolbar), cfg.rec_toolbar);
-                self.add_check_help(platform, x0, &y, pane_w, row_h, gap, scale, .rec_include_toolbar, locale.tr(.include_recording_toolbar), cfg.rec_include_toolbar, locale.tr(.include_recording_toolbar_hint));
-                self.widgets[self.widget_count - 2].enabled = cfg.rec_toolbar;
-                y += dip(scale, 4);
-                self.add_button(x0, &y, btn_w, row_h, gap, .rec_jump_keys, locale.tr(.set_recording_hotkey));
             },
             4 => {
                 // PG_PICKER
@@ -581,7 +525,7 @@ pub const PrefsUi = struct {
                 self.field_rect = .{ .left = x0, .top = y, .right = x0 + pane_w - apply_w - gap, .bottom = y + row_h };
                 self.add_button(x0 + pane_w - apply_w, &y, apply_w, row_h, gap, .field_apply, locale.tr(.apply));
                 y += dip(scale, 8);
-                const hk_labels: [config.HOTKEY_COUNT]i18n.StringId = .{ .page_capture, .capture_and_copy, .save_full_screen, .pin_clipboard, .toggle_pins, .color_picker, .record_screen, .ocr_text, .ocr_copy, .long_screenshot, .save_active_window, .selection_position_and_size, .restore_pin };
+                const hk_labels: [config.HOTKEY_COUNT]i18n.StringId = .{ .page_capture, .capture_and_copy, .save_full_screen, .pin_clipboard, .toggle_pins, .color_picker, .ocr_text, .ocr_copy, .long_screenshot, .save_active_window, .selection_position_and_size, .restore_pin };
                 for (0..config.HOTKEY_COUNT + config.EDITOR_COUNT) |row| {
                     // Preserve the 1.x display order without changing persisted slot numbers.
                     const i = switch (row) {
@@ -605,8 +549,7 @@ pub const PrefsUi = struct {
                     else
                         cfg.editor_label(@fromBackingInt(@intCast(index + 1)), &self.editor_labels[index]);
                     const selected = self.recording_hk_slot == @as(i32, @intCast(i));
-                    const required = config.HotkeySlot.required(i);
-                    const prompt = if (required) locale.tr(.press_key_esc_cancels) else locale.tr(.press_key_esc_clears);
+                    const prompt = locale.tr(.press_key_esc_clears);
                     const field_right = x0 + split + @min(dip(scale, 220), field_w - dip(scale, 28));
                     const val = if (selected)
                         (if (self.hotkey_conflict) locale.tr(.already_in_use) else if (self.hotkey_reserved) locale.tr(.choose_another_shortcut) else prompt)
@@ -623,7 +566,6 @@ pub const PrefsUi = struct {
                         .enabled = !global or self.unavailable_hotkeys & (@as(u32, 1) << @intCast(i)) == 0,
                         .selected = selected,
                     });
-                    if (required) self.add_row_help(field_right + dip(scale, 4), y, row_h, scale, locale.tr(.hotkey_required));
                     y += row_h + gap;
                 }
                 y += dip(scale, 8);
@@ -856,7 +798,7 @@ pub const PrefsUi = struct {
         if (id == .choose_config_dir) {
             self.push(.{ .kind = .text, .rect = area, .label = path });
         } else {
-            self.field = if (id == .choose_rec_dir) .choose_rec_dir else .choose_save_dir;
+            self.field = .choose_save_dir;
             const apply_w = dip(scale, 100);
             area.right -= apply_w + gap;
             self.field_rect = area;
@@ -958,7 +900,7 @@ pub const PrefsUi = struct {
         const w = &self.widgets[self.widget_at(x, y) orelse return .arrow];
         return switch (w.kind) {
             .help => .help,
-            .hotkey => if (w.id == .rec_rate) .text else .hand,
+            .hotkey => .hand,
             else => .arrow,
         };
     }
@@ -1044,7 +986,6 @@ pub const PrefsUi = struct {
         self.recording_hk_slot = -1;
         self.hotkey_conflict = false;
         self.hotkey_reserved = false;
-        if (self.editing_rate) self.commit_rate(cfg, out_config_changed);
 
         for (self.widgets[0..self.widget_count], 0..) |*w, idx| {
             if (!w.rect.contains(x, y)) continue;
@@ -1070,11 +1011,6 @@ pub const PrefsUi = struct {
                     return .none;
                 },
                 .hotkey => {
-                    if (w.id == .rec_rate) {
-                        self.editing_rate = true;
-                        self.rate_len = 0;
-                        return .none;
-                    }
                     self.recording_hk_slot = @as(i32, @intCast(@backingInt(w.id) - @backingInt(WidgetId.hk_slot_0)));
                     return .none;
                 },
@@ -1095,31 +1031,12 @@ pub const PrefsUi = struct {
     // Handle normalized A-Z, 0-9 and function keys while editing a shortcut.
     pub fn on_key(self: *PrefsUi, cfg: *config.Config, key: u32, mods: u32, out_config_changed: *bool) bool {
         out_config_changed.* = false;
-        if (self.editing_rate) {
-            switch (key) {
-                27 => self.editing_rate = false,
-                13 => self.commit_rate(cfg, out_config_changed),
-                8 => self.rate_len -|= 1,
-                '0'...'9', 0x60...0x69 => {
-                    if (self.rate_len < 6) {
-                        self.rate_buf[self.rate_len] = @intCast('0' + (key & 15));
-                        self.rate_len += 1;
-                    }
-                },
-                else => return false,
-            }
-            return true;
-        }
         if (self.recording_hk_slot >= 0) {
             if (key == 0 or (key >= 16 and key <= 18) or key == 91 or key == 92) return false;
             const clear = mods == types.MOD_NONE and (key == 27 or key == 8);
             const slot: usize = @intCast(self.recording_hk_slot);
             self.hotkey_conflict = false;
             self.hotkey_reserved = false;
-            if (clear and config.HotkeySlot.required(slot)) {
-                self.recording_hk_slot = -1;
-                return true;
-            }
             if (slot >= config.HOTKEY_COUNT) {
                 const index = slot - config.HOTKEY_COUNT;
                 if (clear) {
@@ -1190,15 +1107,6 @@ pub const PrefsUi = struct {
         return false;
     }
 
-    pub fn commit_rate(self: *PrefsUi, cfg: *config.Config, changed: *bool) void {
-        self.editing_rate = false;
-        const n = std.fmt.parseInt(i32, self.rate_buf[0..self.rate_len], 10) catch return;
-        if (n >= 100 and n <= 200000) {
-            cfg.rec_kbps = n;
-            changed.* = true;
-        }
-    }
-
     fn apply_toggle(self: *PrefsUi, cfg: *config.Config, id: WidgetId) void {
         _ = self;
         switch (id) {
@@ -1224,13 +1132,6 @@ pub const PrefsUi = struct {
             },
             .save_history => cfg.save_history = !cfg.save_history,
             .pin_shadow => cfg.pin_shadow = !cfg.pin_shadow,
-            .rec_follow => cfg.rec_follow_save_dir = true,
-            .rec_custom => cfg.rec_follow_save_dir = false,
-            .rec_border => cfg.rec_border = !cfg.rec_border,
-            .rec_cursor => cfg.rec_cursor = !cfg.rec_cursor,
-            .rec_click_fx => cfg.rec_click_fx = !cfg.rec_click_fx,
-            .rec_toolbar => cfg.rec_toolbar = !cfg.rec_toolbar,
-            .rec_include_toolbar => cfg.rec_include_toolbar = !cfg.rec_include_toolbar,
             .pick_hex => cfg.picker_hex_default = true,
             .pick_rgb => cfg.picker_hex_default = false,
             .pick_live => cfg.picker_live = !cfg.picker_live,
@@ -1254,13 +1155,9 @@ pub const PrefsUi = struct {
             .image_format => cfg.default_format = if (idx == 1) .jpeg else .png,
             .exit_ask => cfg.exit_ask = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 3))))),
             .detect_mode => cfg.detect_mode = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 2))))),
-            .rec_format => cfg.rec_format = config.RecFormat.from_index(idx) orelse return,
             .ocr_model => cfg.ocr_accurate = idx != 0,
             .ocr_engine => cfg.ocr_engine = @intCast(@min(idx, 6)),
             .ocr_language => cfg.ocr_language = @intCast(@min(idx, 8)),
-            .rec_audio => cfg.rec_audio = @intCast(@min(idx, 3)),
-            .rec_fps => cfg.rec_fps_index = cfg.rec_format.rate_index(idx),
-            .rec_quality => cfg.rec_quality = @fromBackingInt(@intCast(@as(i32, @intCast(@min(idx, 3))))),
             else => {},
         }
     }
@@ -1268,13 +1165,12 @@ pub const PrefsUi = struct {
     fn apply_button(self: *PrefsUi, cfg: *config.Config, id: WidgetId, out_changed: *bool) HostAction {
         switch (id) {
             .choose_save_dir => return .choose_save_dir,
-            .choose_rec_dir => return .choose_rec_dir,
             .choose_config_dir => return .choose_config_dir,
             .open_cfg_dir => return .open_config_dir,
             .open_cfg_ini => return .open_ini_file,
-            .rec_jump_keys, .pick_jump_keys => {
+            .pick_jump_keys => {
                 self.set_page(6);
-                self.recording_hk_slot = if (id == .rec_jump_keys) @backingInt(config.HotkeySlot.record) else @backingInt(config.HotkeySlot.color_pick);
+                self.recording_hk_slot = @backingInt(config.HotkeySlot.color_pick);
                 return .none;
             },
             .upd_check => return .check_update,

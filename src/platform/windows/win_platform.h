@@ -43,7 +43,6 @@ static inline bool win_ocr_visible(void) { return false; }
 void win_notice_at(POINT at, const WCHAR *text, UINT duration_ms);
 void win_notice(const WCHAR *text, UINT duration_ms);
 void win_ocr_notice(const WCHAR *text, UINT duration_ms);
-void win_notice_recorded(const WCHAR *title, const WCHAR *path, const RECT *work, bool audio_warning);
 void win_notice_anchor(void);
 bool win_capture_stem(wchar_t *out);
 int win_capture_folder(wchar_t *path, const char *folder);
@@ -317,28 +316,10 @@ bool win_long_active(void);
 DWORD win_long_save(HWND panel, bool enable);
 uint32_t win_modifiers(void);
 void win_long_cancel(void);
-#if SNIP_HAS_RECORD
-int win_record_state(void);
-void win_record_shortcuts(bool enable);
-void win_record_sync_pause(bool allowed);
-void win_record_stop_available(bool available);
-#else
-static inline int win_record_state(void) { return 0; }
-static inline void win_record_shortcuts(bool enable) { (void)enable; }
-static inline void win_record_stop_available(bool available) { (void)available; }
-#endif
 typedef enum { WIN_UPDATE_CHECK, WIN_UPDATE_AUTO, WIN_UPDATE_INSTALL } win_update_request_t;
 void win_update_start(win_context_t *win, win_update_request_t request);
 void win_tray_update(const char *tag);
 void win_update_finish(win_context_t *win);
-void win_record_command(bool stop);
-#if SNIP_HAS_RECORD
-void win_record_set_border(bool visible);
-#else
-static inline void win_record_set_border(bool visible) { (void)visible; }
-#endif
-void win_record_shutdown(void);
-void win_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool as_gif);
 const WCHAR *win_config_name(void);
 void win_apply_preferences(void);
 bool win_priority_sync(HWND target, const DWORD *keys);

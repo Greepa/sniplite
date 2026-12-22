@@ -45,9 +45,8 @@ test "1.x preferences and unrecognized data survive a save in every edition" {
     try equal("Alt+F3", cfg.effective_key(null, @backingInt(config.HotkeySlot.pin)));
     try equal("F7", cfg.effective_key(null, @backingInt(config.HotkeySlot.save_window)));
     try equal("F8", cfg.effective_key(null, @backingInt(config.HotkeySlot.long_shot)));
-    try equal(if (features.record) "Ctrl+F9" else "None", cfg.effective_key(null, @backingInt(config.HotkeySlot.record)));
+    // Recording settings are no longer recognized and stay untouched in the file.
     try equal(if (features.ocr) "F6" else "None", cfg.effective_key(null, @backingInt(config.HotkeySlot.ocr)));
-    if (features.record) try expect(cfg.rec_format == .gif and cfg.rec_audio == 2 and config.RECORD_FPS[cfg.rec_fps_index] == 30);
     try expect(cfg.auto_update == features.update);
 
     const initial = cfg;
@@ -63,15 +62,13 @@ test "unavailable components have no settings, editor bindings or global hotkeys
     const cfg = config.Config{};
     var bytes: [8192]u8 = undefined;
     const output = try ini.format(&cfg, &bytes);
-    try expect((std.mem.indexOf(u8, output, "record_hotkey=") != null) == features.record);
+    try expect(std.mem.indexOf(u8, output, "record_hotkey=") == null);
     try expect((std.mem.indexOf(u8, output, "ocr_enabled=") != null) == features.ocr);
     try expect((std.mem.indexOf(u8, output, "auto_update=") != null) == features.update);
-    try expect(config.page_available(3) == features.record);
+    try expect(!config.page_available(3));
     try expect(config.page_available(5) == features.ocr);
     try expect(config.page_available(8) == features.update);
-    try expect(config.editor_available(@backingInt(config.EditorAction.record) - 1) == features.record);
     try expect(config.editor_available(@backingInt(config.EditorAction.ocr) - 1) == features.ocr);
-    try expect(config.HotkeySlot.required(@backingInt(config.HotkeySlot.record)) == features.record);
 }
 
 test "CLI limits network permission to recognized OCR commands" {
@@ -98,7 +95,7 @@ test "CLI rejects unavailable components and incomplete coordinates" {
     const cli = @import("core/cli.zig");
     var req: cli.Request = undefined;
     const Args = []const [*:0]const u8;
-    try expect(cli.parse(false, @as(Args, &.{ "sniplite", "record", "start", "--rect", "-12,0,80,90" }), &req) == features.record);
+    try expect(!cli.parse(false, @as(Args, &.{ "sniplite", "record", "start", "--rect", "-12,0,80,90" }), &req));
     try expect(cli.parse(false, @as(Args, &.{ "sniplite", "update" }), &req) == features.update);
     try expect(!cli.parse(false, @as(Args, &.{ "sniplite", "select", "0,0,100,0" }), &req));
     try expect(!cli.parse(false, @as(Args, &.{ "sniplite", "draw", "arrow", "10,30,24" }), &req));

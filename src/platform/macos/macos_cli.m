@@ -20,7 +20,7 @@
 #endif
 
 enum { CLI_START = 1, CLI_STATUS, CLI_QUIT, CLI_SETTINGS, CLI_PIN, CLI_PICK, CLI_OCR, CLI_UPDATE, CLI_CAPTURE,
-       CLI_RECORD, CLI_PINS, CLI_EDIT, CLI_LONG, CLI_SAVE_WINDOW, CLI_SAVE_SCREEN, CLI_SELECT, CLI_DRAW, CLI_EXPORT };
+       CLI_PINS, CLI_EDIT, CLI_LONG, CLI_SAVE_WINDOW, CLI_SAVE_SCREEN, CLI_SELECT, CLI_DRAW, CLI_EXPORT };
 enum { CLI_FULL = 1, CLI_REGION = 2, CLI_CLIP = 4, CLI_AS_PIN = 8, CLI_WAIT = 16,
        CLI_ONCE = 32, CLI_COPY = 64, CLI_INSTALL = 128 };
 enum { CLI_SELECTION = CLI_AS_PIN, CLI_NETWORK = CLI_CLIP };
@@ -58,7 +58,7 @@ static bool cli_parse(int argc, const char **av, cli_request_t *r) {
     // The local socket protocol predates the shared command numbers.
     static const unsigned char wire[] = {0, CLI_START, CLI_STATUS, CLI_QUIT, CLI_SETTINGS,
                                          CLI_CAPTURE, CLI_PIN, CLI_PICK, CLI_OCR, CLI_OCR, CLI_UPDATE,
-                                         CLI_RECORD, CLI_PINS, CLI_EDIT, CLI_LONG, CLI_SAVE_WINDOW, CLI_SAVE_SCREEN, CLI_SELECT, CLI_DRAW, CLI_EXPORT};
+                                         CLI_PINS, CLI_EDIT, CLI_LONG, CLI_SAVE_WINDOW, CLI_SAVE_SCREEN, CLI_SELECT, CLI_DRAW, CLI_EXPORT};
     snip_command_t input;
     if (!snip_core_parse_command(argc, av, &input) || input.verb >= sizeof(wire)) return false;
     r->verb = wire[input.verb];
@@ -68,7 +68,7 @@ static bool cli_parse(int argc, const char **av, cli_request_t *r) {
     if (input.flags & SNIP_ARG_SELECTION) r->flags |= CLI_SELECTION;
     if (input.flags & SNIP_ARG_NETWORK) r->flags |= CLI_NETWORK;
     if (input.verb == SNIP_CMD_COPY_OCR) r->flags |= CLI_COPY;
-    if (input.install || (input.flags & SNIP_ARG_GIF)) r->flags |= CLI_INSTALL;
+    if (input.install) r->flags |= CLI_INSTALL;
     r->rect = input.rect;
     r->page = input.page;
     for (int k = 0; k < SNIP_HOTKEY_COUNT; ++k)
@@ -116,15 +116,15 @@ static int cli_report(const cli_request_t *r, int code, const char *json) {
 }
 
 static void cli_idle(void) {
-    /* Window cleanup and a following pin, recording or OCR panel can be
-     * part of the same event. Decide only after that event returns. */
+    /* Window cleanup and a following pin or OCR panel can be part of the
+     * same event. Decide only after that event returns. */
     static bool scheduled;
     if (!cli_once || scheduled) return;
     scheduled = true;
     dispatch_async(dispatch_get_main_queue(), ^{
         scheduled = false;
         if (!cli_once || cli_pending.verb || cli_host->capture_pending || snip_core_is_capturing() ||
-            macos_record_state() || macos_long_active() || macos_dialog_active() ||
+            macos_long_active() || macos_dialog_active() ||
             [(__bridge NSArray *)cli_host->pin_windows count]) return;
         for (NSWindow *win in NSApp.windows) if (win.visible) return;
         if (macos_ocr_active() || macos_update_active()) {
@@ -173,7 +173,7 @@ static NSString *cli_version(void) {
 }
 
 static NSDictionary *cli_status(void) {
-    static const char *names[] = {"capture", "copy", "quick", "pin", "toggle_pins", "picker", "record",
+    static const char *names[] = {"capture", "copy", "quick", "pin", "toggle_pins", "picker",
                                   "ocr", "ocr_copy", "long", "window", "size", "restore"};
     NSMutableDictionary *keys = [NSMutableDictionary dictionary];
     bool released = g_hotkeys_disabled || g_yielding || snip_core_is_capturing() || cli_once ||
@@ -193,7 +193,7 @@ static NSDictionary *cli_status(void) {
              @"capturing":@((bool)(snip_core_is_capturing() || cli_pending.verb || macos_long_active() ||
                                     cli_host->capture_pending)), @"hotkeys":keys,
              @"pins":@([(__bridge NSArray *)cli_host->pin_windows count]), @"hotkeys_released":@(released),
-             @"last_capture":timing, @"recording":@(macos_record_state())};
+             @"last_capture":timing};
 }
 
 void macos_cli_saved(NSString *file) {
@@ -335,7 +335,6 @@ static void cli_dispatch(int fd, const cli_request_t *r) {
     macos_context_t *mac = cli_host;
     bool active = cli_pending.verb || mac->capture_pending || snip_core_is_capturing() || macos_long_active() || macos_dialog_active();
     if (r->agent[sizeof(r->agent)-1] || (!SNIP_HAS_MCP && *r->agent) || (!SNIP_HAS_OCR && r->verb == CLI_OCR) ||
-        (!SNIP_HAS_RECORD && r->verb == CLI_RECORD) ||
         r->version != 2 || r->path[sizeof(r->path)-1] ||
         (*r->path && (*r->path != '/' || ![NSString stringWithUTF8String:r->path]))) {
         cli_reply(fd, CLI_USAGE, nil);
@@ -379,7 +378,7 @@ static void cli_dispatch(int fd, const cli_request_t *r) {
         snip_core_on_action(SNIP_ACTION_QUIT);
         return;
     case CLI_SETTINGS:
-        if (active || r->page > 10 || (!SNIP_HAS_RECORD && r->page == 3) ||
+        if (active || r->page > 10 || r->page == 3 ||
             (!SNIP_HAS_OCR && (r->page == 5 || r->page == 10)) ||
             (!SNIP_HAS_UPDATE && r->page == 8)) break;
         macos_settings_show_page(mac, r->page == 10 ? 5 : r->page);
@@ -408,33 +407,6 @@ static void cli_dispatch(int fd, const cli_request_t *r) {
         snip_core_on_action(r->verb == CLI_LONG ? SNIP_ACTION_LONG_CAPTURE :
                             r->verb == CLI_SAVE_WINDOW ? SNIP_ACTION_SAVE_WINDOW : SNIP_ACTION_SAVE_SCREEN);
         return cli_reply(fd,r->verb != CLI_LONG || snip_core_is_capturing() || mac->capture_pending ? 0 : CLI_FAILED,nil);
-#if SNIP_HAS_RECORD
-    case CLI_RECORD: {
-        int state = macos_record_state();
-        if (r->page == SNIP_CLI_STATUS) return cli_reply(fd,0,@{@"recording":@(state)});
-        if (r->page == SNIP_CLI_SELECT || r->page == SNIP_CLI_START) {
-            if (state || active) break;
-            bool gif = r->flags & CLI_INSTALL;
-            if (r->page == SNIP_CLI_SELECT) {
-                snip_core_on_action(gif ? SNIP_ACTION_RECORD_GIF : SNIP_ACTION_RECORD_SCREEN);
-                return cli_reply(fd,snip_core_is_capturing() || mac->capture_pending ? 0 : CLI_FAILED,nil);
-            }
-            NSString *path = @(r->path);
-            NSString *ext = gif ? @"gif" : @"mp4";
-            if (path.length && ![path.pathExtension.lowercaseString isEqualToString:ext]) return cli_reply(fd,CLI_USAGE,nil);
-            extern bool macos_record_cli(const snip_rect_t *, bool, NSString *);
-            bool ok = macos_record_cli((r->flags & CLI_REGION) ? &r->rect : NULL, gif, path);
-            return cli_reply(fd,ok ? 0 : CLI_FAILED,nil);
-        }
-        if ((r->page == SNIP_CLI_STOP && state > 0) ||
-            (r->page == SNIP_CLI_PAUSE && state == SNIP_REC_CAN_PAUSE) ||
-            (r->page == SNIP_CLI_RESUME && state == SNIP_REC_CAN_RESUME)) {
-            macos_record_command(r->page == SNIP_CLI_STOP);
-            return cli_reply(fd,0,nil);
-        }
-        break;
-    }
-#endif
     case CLI_PIN: {
         NSURL *file = *r->path ? [NSURL fileURLWithPath:@(r->path)] : nil;
         NSSize size = macos_pin_source(mac, file ? nil : NSPasteboard.generalPasteboard, file);

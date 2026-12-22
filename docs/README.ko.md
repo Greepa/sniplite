@@ -34,7 +34,6 @@
 - **편집**: 그려 둔 주석 재편집 및 레이어 순서 조정
 - **OCR**: 오프라인 텍스트·표 바로 인식 (선택)
 - **긴 캡처**: 자동 스크롤하며 실시간으로 이어 붙이기
-- **녹화**: 원하는 영역을 MP4, WMV, GIF로 녹화
 - **깔끔함**: 무료 오픈소스, 광고 없음, 데이터 수집 없음
 - **다국어**: 8개 언어 내장, 기본값은 시스템 언어 따름
 
@@ -45,13 +44,11 @@
 
 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest)에서 설치형 또는 포터블 버전을 받으세요.
 
-- **표준 설치형**: `sniplite_win_setup_amd64.exe`
-- **포터블**: `sniplite_<버전>_portable_x64.exe`
-- **OCR 포함 포터블**: `sniplite_<버전>_portable_with_OCR_x64.exe`
-
-설치 후 프로그램 파일은 포터블 버전과 완전히 같으며, 별 의미 없는 `sniplite.com` 파일이 있는지 여부로만 설치 버전을 구분합니다.
-
-포터블 버전은 애매한 오류를 피하려고 업데이트, 시작 프로그램 등록, 앱 내 OCR 다운로드를 막아 두었습니다. 필요하면 직접 설정해 주세요.
+| Windows 패키지 | OCR | MCP | 자동 업데이트 |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | 필요 시 다운로드 | 있음 | 있음 |
+| `sniplite_<버전>_portable_full.exe` | Tiny 포함 | 있음 | 없음 |
+| `sniplite_<버전>_portable_standard.exe` | 없음 | 없음 | 없음 |
 
 ## 호환성
 
@@ -59,7 +56,6 @@
 - **아키텍처**: x86-64 (amd64) 전용
 - **디스플레이**: 다중 모니터, 혼합 DPI 배율, HDR 화면 지원
 - **의존성**: 추가 런타임 불필요
-- **제한**: 녹화는 한 번에 모니터 1대만 지원, DRM 보호 콘텐츠 녹화 불가
 
 ## 기본 단축키
 
@@ -73,7 +69,6 @@
 | `Ctrl+S` | 저장 |
 | `Ctrl+T` / `가운데 클릭` | 바로 핀 고정 |
 | `Ctrl+L` | 긴 캡처 |
-| `Ctrl+Shift+R` | 녹화 시작 또는 중지 (MP4 / WMV / GIF) |
 | `Esc` | 취소 |
 
 더 많은 단축키와 옵션은 트레이 우클릭 → **설정**에서 볼 수 있으며 대부분 바꿀 수 있습니다.
@@ -93,7 +88,7 @@
 | `sniplite pin [이미지]` | 이미지 고정 (생략 시 클립보드) |
 | `sniplite pick` | 스포이드 열기 |
 | `sniplite ocr [--copy]` | 영역 선택 후 OCR (`--copy`로 바로 복사) |
-| `sniplite settings [페이지]` | 설정 열기 (`ocr`, `hotkeys`, `record` 등 지정 가능) |
+| `sniplite settings [페이지]` | 설정 열기 (`ocr`, `hotkeys` 등 지정 가능) |
 | `sniplite update [--install]` | 업데이트 확인 (`--install`로 자동 설치) |
 | `sniplite status` / `quit` / `version` | 상태 / 종료 / 버전 |
 

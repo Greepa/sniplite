@@ -2,7 +2,7 @@
  * macos_io.m
  *
  * Clipboard, ImageIO codec, interactive Pin panels, OCR results,
- * and the single unified 10-page AppKit Preferences window (including Permissions).
+ * and the single unified AppKit Preferences window (including Permissions).
  */
 
 #import "macos_platform.h"
@@ -97,7 +97,7 @@ NSString *macos_capture_stem(void) {
 /* Reserve a name for an automatic save, or publish an already encoded
  * command-line image. In both cases collisions advance the same suffix. */
 NSURL *macos_auto_image(NSString *dir, NSString *ext, const char *staged) {
-    if (!dir) dir = [NSString stringWithUTF8String:snip_core_output_dir(false)];
+    if (!dir) dir = [NSString stringWithUTF8String:snip_core_output_dir()];
     NSString *stem = macos_capture_stem();
     char suffix[5];
     for (unsigned i = 0; dir.length && snip_core_file_suffix(i, suffix); ++i) {
@@ -151,7 +151,7 @@ static NSURL *choose_image_url(const char *default_name_utf8, snip_image_format_
         jpeg ? @[ UTTypeJPEG, UTTypePNG, UTTypeBMP ] : @[ UTTypePNG, UTTypeJPEG, UTTypeBMP ];
     const char *dir = snip_core_last_dir();
     if (*dir != '/' || ![NSFileManager.defaultManager fileExistsAtPath:[NSString stringWithUTF8String:dir]])
-        dir = snip_core_output_dir(false);
+        dir = snip_core_output_dir();
     if (*dir) panel.directoryURL = [NSURL fileURLWithPath:[NSString stringWithUTF8String:dir]];
     NSString *stem = default_name_utf8 && *default_name_utf8 ?
         [NSString stringWithUTF8String:default_name_utf8] : macos_capture_stem();
@@ -1295,22 +1295,15 @@ void macos_notice(NSString *message) {
     notice_at(notice_anchor(), message, nil, (notice_style){false, 2000});
 }
 
-#if SNIP_HAS_RECORD
-void macos_record_notice(NSScreen *screen, NSString *message, NSString *path, BOOL warning) {
-    NSRect frame = screen.frame;
-    notice_at(NSMakePoint(NSMidX(frame), NSMidY(frame)), message, path, notice_record(warning));
-}
-#endif
-
 #if SNIP_HAS_MCP
 void macos_mcp_notice(NSString *caller) {
-    // Keep client activity visible even while recording.
+    // Keep client activity visible even while a capture is active.
     timed_notice(notice_anchor(), macos_label("MCP request"), caller, notice_mcp());
 }
 #endif
 
-/* A recording can outlive several nested captures. Clear a visible toast
- * and invalidate pending recognition notices before asking for pixels. */
+/* Clear a visible toast and invalidate pending recognition notices before
+ * asking for pixels. */
 void macos_pause_notices(BOOL pause) {
     if (pause) {
         notices_paused++;
@@ -1857,9 +1850,6 @@ static BOOL edit_stitch(macos_context_t *mac, NSScreen *screen, int32_t display)
     _scratch = NULL;
     snip_core_stitch_cancel();
     g_long = nil;
-#if SNIP_HAS_RECORD
-    if (macos_pause_shortcut) macos_pause_shortcut(true);
-#endif
 }
 
 - (NSCursor *)barCursorAt:(NSPoint)p {
@@ -2133,9 +2123,6 @@ void macos_long_cancel(void) {
 }
 
 void macos_media_display_changed(void) {
-#if SNIP_HAS_RECORD
-    macos_record_display_changed();
-#endif
     [g_long displayChanged];
 }
 
@@ -2143,9 +2130,6 @@ bool macos_long_capture_start(void *ctx, int32_t display_index, snip_rect_t regi
     NSScreen *screen = macos_capture_screen(ctx, display_index);
     if (g_long || !screen || region.right - region.left < 16 || region.bottom - region.top < 16) return false;
     g_long = [[SnipLongCaptureView alloc] initWithFrame:NSZeroRect];
-#if SNIP_HAS_RECORD
-    if (macos_pause_shortcut) macos_pause_shortcut(false);
-#endif
     g_long.macContext = ctx;
     [g_long begin:screen display:display_index region:region];
     return g_long != nil;
@@ -2186,18 +2170,17 @@ static double prefs_now_ms(void) {
     notice_at(self.field ? at : NSEvent.mouseLocation, message, nil, (notice_style){false, ms});
 }
 
-- (void)setDirectory:(NSString *)path recording:(BOOL)recording {
+- (void)setDirectory:(NSString *)path {
     const char *utf8 = path.UTF8String;
     BOOL directory = NO;
     BOOL valid = utf8 && strlen(utf8) == [path lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
     if (path.length) valid = valid && [path hasPrefix:@"/"] &&
         [NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&directory] && directory;
-    else if (recording) valid = NO;
     if (!valid) {
         [self fieldNotice:macos_label("Enter the full path of an existing folder.") duration:1800];
         return;
     }
-    BOOL saved = snip_core_set_output_dir(recording, utf8);
+    BOOL saved = snip_core_set_output_dir(utf8);
     if (saved) [self resetField];
     [self fieldNotice:macos_label(saved ? "Saved" : "Save failed") duration:saved ? 1200 : 1800];
 }
@@ -2218,7 +2201,7 @@ static double prefs_now_ms(void) {
         if (text.length >= 2 && (([text hasPrefix:@"\""] && [text hasSuffix:@"\""]) ||
                                  ([text hasPrefix:@"'"] && [text hasSuffix:@"'"])))
             text = [text substringWithRange:NSMakeRange(1, text.length - 2)];
-        [self setDirectory:text recording:self.field.tag == SNIP_FIELD_RECORD];
+        [self setDirectory:text];
         return;
     }
     if (!snip_core_set_block_apps(text.UTF8String)) {
@@ -2415,7 +2398,6 @@ static double prefs_now_ms(void) {
             }
             break;
         case 9:
-        case 10:
         case 11: {
             NSOpenPanel *chooser = [NSOpenPanel openPanel];
             chooser.canChooseFiles = NO;
@@ -2425,7 +2407,7 @@ static double prefs_now_ms(void) {
                 if (macos_config_path(self.macContext, cfg_path, sizeof(cfg_path)) > 0)
                     chooser.directoryURL = [NSURL fileURLWithPath:[NSString stringWithUTF8String:cfg_path]].URLByDeletingLastPathComponent;
             } else {
-                const char *dir = snip_core_output_dir(act == 10);
+                const char *dir = snip_core_output_dir();
                 if (*dir) chooser.directoryURL = [NSURL fileURLWithPath:[NSString stringWithUTF8String:dir]];
             }
             if (macos_run_dialog(chooser) == NSModalResponseOK && chooser.URL != nil) {
@@ -2435,7 +2417,7 @@ static double prefs_now_ms(void) {
                         alert.messageText = macos_label("Could not change the configuration folder. The original file was kept.");
                         [alert beginSheetModalForWindow:self.window completionHandler:nil];
                     } else macos_apply_preferences();
-                } else [self setDirectory:chooser.URL.path recording:act == SNIP_FIELD_RECORD];
+                } else [self setDirectory:chooser.URL.path];
                 [self renderFrame];
             }
             break;

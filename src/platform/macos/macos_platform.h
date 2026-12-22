@@ -87,19 +87,6 @@ void macos_sync_event_tap(void);
 int macos_hotkey_code(uint32_t key);
 uint32_t macos_hotkey_modifiers(uint32_t modifiers);
 uint32_t macos_pref_key(unsigned short code);
-#if SNIP_HAS_RECORD
-int macos_record_state(void);
-void macos_record_set_border(bool visible);
-void macos_record_stop_available(bool available);
-void macos_record_command(bool stop);
-BOOL macos_finish_recording(void);
-extern bool (*macos_pause_shortcut)(bool enable);
-#else
-static inline int macos_record_state(void) { return 0; }
-static inline void macos_record_set_border(bool visible) { (void)visible; }
-static inline void macos_record_stop_available(bool available) { (void)available; }
-static inline BOOL macos_finish_recording(void) { return NO; }
-#endif
 void macos_prefs_function_key(uint32_t key, uint32_t modifiers);
 NSCursor *macos_cursor(snip_cursor_t kind, float scale, int32_t width);
 NSScreen *macos_capture_screen(void *ctx, int32_t display);
@@ -241,9 +228,6 @@ void macos_long_cancel(void);
 BOOL macos_queued_button(NSWindow *window, NSEventMask mask);
 void macos_media_display_changed(void);
 bool macos_media_screen_changed(NSScreen *source, NSRect frame, CGFloat scale);
-void macos_record_display_changed(void);
-void macos_record_notice(NSScreen *screen, NSString *message, NSString *path, BOOL warning);
-void macos_record_start(void *ctx, int32_t display_index, snip_rect_t region, bool as_gif);
 
 /* The floating controls can move independently of their capture region. */
 @interface SnipFloatingBar : NSView

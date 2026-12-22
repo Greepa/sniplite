@@ -308,10 +308,6 @@ void win_ocr_notice(const WCHAR *text, UINT duration_ms) {
     win_notice_at(ocr_anchor, text, duration_ms);
 }
 
-void win_notice_recorded(const WCHAR *title, const WCHAR *path, const RECT *work, bool audio_warning) {
-    show_notice((POINT){work->left, work->top}, title, path, notice_record(audio_warning));
-}
-
 static void notice_saved(unsigned title, const WCHAR *path) {
     win_label_t text;
     show_notice(capture_anchor(), win_label(text, title), path, notice_save(path != NULL));
@@ -524,7 +520,7 @@ static bool reserve_capture_name(wchar_t *path, int n, snip_image_format_t forma
     wchar_t name[MAX_PATH];
     if (!win_capture_stem(name)) return false;
     const wchar_t *ext = format == SNIP_FORMAT_JPEG ? L"jpg" : format == SNIP_FORMAT_BMP ? L"bmp" : L"png";
-    if (!n) n = win_capture_folder(path, snip_core_output_dir(false));
+    if (!n) n = win_capture_folder(path, snip_core_output_dir());
     if (!n || n + lstrlenW(name) + 12 >= MAX_PATH) return false;
     lstrcpyW(path + n, name);
     int end = lstrlenW(path);
@@ -625,7 +621,7 @@ static bool choose_image_path(wchar_t *path_buf, const char *default_name_utf8, 
     }
     /* The shell can prefer a recent folder to lpstrInitialDir. Pass the full name. */
     int n = 0;
-    const char *folders[] = {snip_core_last_dir(), snip_core_output_dir(false)};
+    const char *folders[] = {snip_core_last_dir(), snip_core_output_dir()};
     for (int i = 0; i < 2; i++) {
         n = win_capture_folder(path_buf, folders[i]);
         if (n && n + lstrlenW(name) + 4 < MAX_PATH && GetFileAttributesW(path_buf) != INVALID_FILE_ATTRIBUTES) break;
@@ -2497,7 +2493,6 @@ static bool long_grab(void) {
 static void long_hotkeys(bool enable) {
     HWND panel = scrolling.panel;
     if (!panel) return;
-    if (enable) win_record_shortcuts(false);
     enable = enable && !win_prefs_active();
     if (enable) {
         if (!scrolling.cancel_key) scrolling.cancel_key = RegisterHotKey(panel, SNIP_LONG_CANCEL, MOD_NOREPEAT, VK_ESCAPE);
@@ -2510,10 +2505,9 @@ static void long_hotkeys(bool enable) {
     scrolling.save_key = win_long_save(panel, enable);
 }
 
-/* The active dialog owns Enter and Esc. A live recording keeps Pause. */
+/* The active dialog owns Enter and Esc. */
 void win_bar_refresh_shortcuts(void) {
-    if (!scrolling.panel) win_record_shortcuts(true);
-    else if (!scrolling.busy) long_hotkeys(true);
+    if (scrolling.panel && !scrolling.busy) long_hotkeys(true);
 }
 
 bool win_long_active(void) {
@@ -2532,7 +2526,6 @@ void win_long_cancel(void) {
     free(scrolling.scratch);
     snip_core_stitch_cancel();
     memset(&scrolling, 0, sizeof(scrolling));
-    win_record_shortcuts(true);
 }
 
 /* The long editor uses the same transparent surface and full-size export

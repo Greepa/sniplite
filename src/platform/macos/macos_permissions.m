@@ -6,7 +6,6 @@
 
 #import "macos_platform.h"
 #import <ApplicationServices/ApplicationServices.h>
-#import <AVFoundation/AVFoundation.h>
 #include <sys/stat.h>
 
 bool macos_has_screen_permission(macos_context_t *mac) {
@@ -164,11 +163,11 @@ static NSRect work_area(NSRect box) {
     return NSInsetRect(area, 6, 6);
 }
 
-enum { ScreenAccess, ControlAccess, MicAccess, AccessCount = 2 + SNIP_HAS_RECORD };
+enum { ScreenAccess, ControlAccess, AccessCount = 2 };
 enum { RowHeight = 90 };
 
 @interface SnipPermissions : NSView {
-    NSTextField *status[AccessCount], *help, *detail, *micName, *micHint;
+    NSTextField *status[AccessCount], *help, *detail;
     NSButton *allow[AccessCount], *restart;
     NSPanel *guide;
     NSImageView *arrow;
@@ -179,10 +178,6 @@ enum { RowHeight = 90 };
     CGRect previous;
     NSInteger target;
     BOOL attempted[2], granted[2], temporary, stale, right, confirmed;
-#if SNIP_HAS_RECORD
-    BOOL micAvailable, requesting;
-    AVAuthorizationStatus micStatus;
-#endif
 }
 - (void)stop;
 @end
@@ -212,9 +207,9 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
     box.fillColor = NSColor.controlBackgroundColor;
     [self addSubview:box];
     NSView *row = box.contentView;
-    NSString *titles[] = {macos_label("Screen Recording"), access_title(), macos_label("Microphone")};
-    NSString *symbols[] = {@"rectangle.dashed.badge.record", @"accessibility", @"mic"};
-    NSColor *colors[] = {NSColor.systemBlueColor, NSColor.systemIndigoColor, NSColor.systemOrangeColor};
+    NSString *titles[] = {macos_label("Screen Recording"), access_title()};
+    NSString *symbols[] = {@"rectangle.dashed.badge.record", @"accessibility"};
+    NSColor *colors[] = {NSColor.systemBlueColor, NSColor.systemIndigoColor};
     for (int i = 0; i < AccessCount; i++) {
         CGFloat y = (AccessCount - i - 1) * RowHeight;
         if (y) {
@@ -228,14 +223,9 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
         icon.contentTintColor = colors[i];
         NSTextField *name = label(row, NSZeroRect, titles[i], 14, YES);
         NSTextField *desc = label(row, NSZeroRect, @"", 12, NO);
-        if (i == MicAccess) {
-            micName = name;
-            micHint = desc;
-        } else {
-            desc.stringValue = i ? macos_label("Optional for top row keys, control detection and automatic scrolling.") :
-                macos_label("Required for screenshots, color picking, scrolling capture and recording.");
-            place_text(name, desc, width - 198, y);
-        }
+        desc.stringValue = i ? macos_label("Optional for top row keys, control detection and automatic scrolling.") :
+            macos_label("Required for screenshots, color picking and scrolling capture.");
+        place_text(name, desc, width - 198, y);
         status[i] = label(row, NSMakeRect(width - 138, y + 52, 124, 18), @"", 12, YES);
         status[i].alignment = NSTextAlignmentCenter;
         allow[i] = button(row, NSMakeRect(width - 134, y + 14, 116, 32), @"", self, @selector(open:));
@@ -245,9 +235,6 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
 
     NSURL *url = NSBundle.mainBundle.bundleURL;
     temporary = temporary_copy(url);
-#if SNIP_HAS_RECORD
-    micAvailable = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"NSMicrophoneUsageDescription"] length] > 0;
-#endif
     image(self, NSMakeRect(0, height + 20, 40, 40), NSApp.applicationIconImage);
     label(self, NSMakeRect(48, height + 19, width - 222, 20), url.lastPathComponent, 13, YES);
     NSTextField *path = label(self, NSMakeRect(48, height + 41, width - 222, 18), url.path.stringByAbbreviatingWithTildeInPath, 12, NO);
@@ -260,38 +247,6 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
     [self refresh];
     return self;
 }
-
-#if SNIP_HAS_RECORD
-/* Reading the status does not request access. Unbundled builds have no
- * purpose string and must never ask macOS to open the microphone. */
-- (AVAuthorizationStatus)audioAuthorization {
-    return [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
-}
-
-- (void)requestAudio:(void (^)(BOOL))completion {
-    [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:completion];
-}
-
-- (void)refreshMicrophone:(BOOL)force {
-    AVAuthorizationStatus current = micAvailable ? [self audioAuthorization] : AVAuthorizationStatusNotDetermined;
-    if (!force && current == micStatus) return;
-    micStatus = current;
-    BOOL ok = current == AVAuthorizationStatusAuthorized;
-    BOOL restricted = current == AVAuthorizationStatusRestricted;
-    NSTextField *state = status[MicAccess];
-    NSButton *action = allow[MicAccess];
-    state.stringValue = stale ? macos_label("Restart needed") : temporary ? macos_label("Install first") :
-        !micAvailable ? macos_label("Unavailable") : restricted ? macos_label("Restricted") :
-        ok ? macos_label("Allowed") : current == AVAuthorizationStatusDenied ? macos_label("Denied") : macos_label("Inactive");
-    state.textColor = ok && !stale && !temporary ? NSColor.systemGreenColor : NSColor.secondaryLabelColor;
-    action.enabled = micAvailable && !temporary && !stale && !restricted && !requesting;
-    action.title = current == AVAuthorizationStatusNotDetermined ? macos_label("Allow…") : macos_label("Manage…");
-    micHint.stringValue = restricted ? macos_label("Microphone access is restricted by system policy.") :
-        macos_label("Optional to include your voice in screen recordings.");
-    action.accessibilityHelp = [NSString stringWithFormat:@"%@ %@", state.stringValue, micHint.stringValue];
-    place_text(micName, micHint, NSWidth(self.bounds) - 198, 0);
-}
-#endif
 
 - (void)refresh {
     BOOL changed = macos_app_replaced();
@@ -312,9 +267,6 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
         allow[i].bezelColor = ok || i || !allow[i].enabled ? nil : NSColor.controlAccentColor;
         if (i) macos_sync_event_tap();
     }
-#if SNIP_HAS_RECORD
-    [self refreshMicrophone:dirty];
-#endif
     if (!dirty) return;
     BOOL ready = granted[0] && granted[1];
     help.hidden = detail.hidden = ready && !temporary && !stale;
@@ -450,7 +402,7 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
 - (void)relaunch:(id)sender {
     (void)sender;
     NSAlert *alert = [NSAlert new];
-    if (snip_core_is_capturing() || macos_record_state() || macos_long_active()) {
+    if (snip_core_is_capturing() || macos_long_active()) {
         alert.messageText = macos_label("Finish the current capture before restarting.");
         [alert beginSheetModalForWindow:self.window completionHandler:nil];
         return;
@@ -528,32 +480,9 @@ static void place_text(NSTextField *name, NSTextField *desc, CGFloat width, CGFl
     return YES;
 }
 
-#if SNIP_HAS_RECORD
-- (void)audioRequestFinished {
-    requesting = NO;
-    [self refreshMicrophone:YES];
-}
-#endif
-
 - (void)open:(NSButton *)sender {
     [self cancel:nil];
     if (!sender.enabled || temporary || stale) return;
-#if SNIP_HAS_RECORD
-    if (sender == allow[MicAccess]) {
-        if (micStatus == AVAuthorizationStatusNotDetermined) {
-            requesting = YES;
-            sender.enabled = NO;
-            __weak SnipPermissions *pane = self;
-            [self requestAudio:^(BOOL allowed) {
-                (void)allowed;
-                dispatch_async(dispatch_get_main_queue(), ^{ [pane audioRequestFinished]; });
-            }];
-        } else {
-            [self openSettings:@"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Microphone"];
-        }
-        return;
-    }
-#endif
     target = sender == allow[ScreenAccess] ? ScreenAccess : ControlAccess;
     BOOL prompt = target && prompt_only();
     if (!granted[target]) {

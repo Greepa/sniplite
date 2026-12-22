@@ -9,7 +9,6 @@ const prefs_schema = @import("../ui/preferences.zig");
 const prefs_ui = @import("../ui/views/preferences.zig");
 const overlay = @import("../capture/session.zig");
 const stitcher = @import("../capture/stitcher.zig");
-const gif_enc = @import("../record/gif.zig");
 
 pub const CoreState = struct {
     platform: types.Platform,
@@ -19,7 +18,6 @@ pub const CoreState = struct {
     session: overlay.OverlaySession,
     baseline: config.Config = undefined,
     active_stitcher: ?stitcher.Stitcher = null,
-    active_gif: ?(if (@import("features").record) gif_enc.GifEncoder else void) = null,
 
     // A completed capture only touches the INI if a persistent tool changed.
     pub fn store(self: *CoreState) void {
@@ -125,8 +123,6 @@ pub fn dispatch(state: *CoreState, action: actions.Action) void {
 
 fn run(state: *CoreState, action: actions.Action, from_hotkey: bool) void {
     if (!@import("features").ocr and (action == .ocr_show or action == .ocr_copy)) return;
-    if (!@import("features").record and (action == .record_screen or action == .record_gif)) return;
-    if ((action == .record_screen or action == .record_gif) and !state.platform.can_record()) return;
     state.session.stream.push(.{ .kind = .action, .detail = @intCast(@backingInt(action)) });
     switch (action) {
         .capture => _ = state.session.begin(.edit),
@@ -136,8 +132,6 @@ fn run(state: *CoreState, action: actions.Action, from_hotkey: bool) void {
         .ocr_copy => _ = state.session.begin(.ocr_copy),
         .long_capture => _ = state.session.begin(.long),
         .copy_selection => _ = state.session.begin(.copy),
-        .record_screen => _ = state.session.begin(.record),
-        .record_gif => _ = state.session.begin(.gif),
         .toggle_pins => state.session.toggle_pins(),
         .open_settings => {
             if (state.platform.settings_show) |show_fn| show_fn(state.platform.context);
@@ -160,14 +154,5 @@ pub fn hotkey(state: *CoreState, slot: u32) void {
     if (!actions.global_available(slot) or state.session.is_active()) return;
     state.session.stream.push(.{ .kind = .hotkey, .detail = slot });
     const binding: config.HotkeySlot = @fromBackingInt(@intCast(slot));
-    // Only an explicit global shortcut toggles recording. Menu actions still start it.
-    if (binding == .record) {
-        if (state.platform.record_state) |status| {
-            if (status() > 0) {
-                if (state.platform.record_command) |command| command(true);
-                return;
-            }
-        }
-    }
     run(state, actions.command(binding), true);
 }

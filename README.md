@@ -34,7 +34,6 @@
 - **Edit**: Re-edit existing annotations and reorder layers
 - **OCR**: Offline text and table recognition (optional)
 - **Long screenshot**: Auto-scrolls and stitches pages on the fly
-- **Record**: Record any region to MP4, WMV, or GIF
 - **Clean**: Free, open source, no ads, no telemetry
 - **Multilingual**: 8 built-in languages, follows Windows by default
 
@@ -45,12 +44,11 @@
 
 Grab the installer or portable build from [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
 
-| Windows package | Recording | OCR | MCP | Updates |
-| --- | --- | --- | --- | --- |
-| `sniplite_win_setup_amd64.exe` | Yes | On demand | Yes | Yes |
-| `sniplite_<version>_portable_full.exe` | Yes | Tiny bundled | Yes | No |
-| `sniplite_<version>_portable_standard.exe` | Yes | No | No | No |
-| `sniplite_<version>_portable_extreme.exe` | No | No | No | No |
+| Windows package | OCR | MCP | Updates |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | On demand | Yes | Yes |
+| `sniplite_<version>_portable_full.exe` | Tiny bundled | Yes | No |
+| `sniplite_<version>_portable_standard.exe` | No | No | No |
 
 ## Compatibility
 
@@ -58,7 +56,6 @@ Grab the installer or portable build from [Releases](https://github.com/MrTangLu
 - **Architecture**: x86-64 (amd64) only
 - **Display**: Multi-monitor, mixed-DPI scaling, and HDR
 - **Dependencies**: Zero extra runtimes
-- **Limitations**: Records one monitor at a time; DRM-protected content is not supported
 
 ## Basic shortcuts
 
@@ -72,7 +69,6 @@ Grab the installer or portable build from [Releases](https://github.com/MrTangLu
 | `Ctrl+S` | Save capture |
 | `Ctrl+T` / `Middle click` | Pin directly |
 | `Ctrl+L` | Long screenshot |
-| `Ctrl+Shift+R` | Start or stop recording (MP4 / WMV / GIF) |
 | `Esc` | Cancel |
 
 Press R to restore the last selection or Page Up to open capture history. Browse with Page Up and Page Down. History is kept in memory by default. Saving it on exit is optional and unencrypted.
@@ -96,11 +92,11 @@ Works from terminals or scripts in both installed and portable builds. Run `snip
 | `sniplite pin [image]` | Pin an image (or clipboard if omitted) |
 | `sniplite pick` | Open color picker |
 | `sniplite ocr [--copy]` | Select area for OCR (`--copy` copies right away) |
-| `sniplite settings [page]` | Open Settings (`ocr`, `hotkeys`, `record`, etc.) |
+| `sniplite settings [page]` | Open Settings (`ocr`, `hotkeys`, etc.) |
 | `sniplite update [--install]` | Check for updates (`--install` updates automatically) |
 | `sniplite status` / `quit` / `version` | Status / quit / version |
 
-[Automation guide](docs/automation.md) covers editing, pin history, recording and local MCP clients.
+[Automation guide](docs/automation.md) covers editing, pin history and local MCP clients.
 
 - **Mix outputs**: `capture` lets you combine `--out <file|dir>`, `--clip`, and `--pin`
 - **Script-friendly**: Supports `--json` output and standard exit codes (`0` ok, `6` cancelled, etc.)
@@ -121,7 +117,7 @@ Works from terminals or scripts in both installed and portable builds. Run `snip
 
 ## Build
 
-Run `zig build package` with Zig 0.17.1 and [NSIS 3 Unicode](https://nsis.sourceforge.io/) to build all four Windows packages in `zig-out/packages`. See [build options](docs/architecture.md) for individual editions and macOS.
+Run `zig build package` with Zig 0.17.1 and [NSIS 3 Unicode](https://nsis.sourceforge.io/) to build the installer and both versioned portable executables in `zig-out/packages`. See [build options](docs/architecture.md) for individual editions and macOS.
 
 ## License
 

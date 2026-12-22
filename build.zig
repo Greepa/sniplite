@@ -7,7 +7,7 @@
 const std = @import("std");
 const version = @import("src/version.zig");
 
-const Edition = enum { installer, portable_full, portable_standard, portable_extreme };
+const Edition = enum { installer, portable_full, portable_standard };
 
 fn macroName(comptime name: []const u8) []const u8 {
     var buf: [name.len]u8 = undefined;
@@ -18,14 +18,12 @@ fn macroName(comptime name: []const u8) []const u8 {
 
 const Features = struct {
     ocr: bool,
-    record: bool,
     mcp: bool,
     update: bool,
 
     fn forEdition(edition: Edition) Features {
         return .{
             .ocr = edition == .installer or edition == .portable_full,
-            .record = edition != .portable_extreme,
             .mcp = edition == .installer or edition == .portable_full,
             .update = edition == .installer,
         };
@@ -72,7 +70,7 @@ pub fn build(b: *std.Build) void {
     const selected = edition orelse .installer;
     add_edition(b, target, optimize, selected, package, test_step, nsis, true);
     if (edition == null and target.result.os.tag == .windows) {
-        for ([_]Edition{ .portable_full, .portable_standard, .portable_extreme }) |portable|
+        for ([_]Edition{ .portable_full, .portable_standard }) |portable|
             add_edition(b, target, optimize, portable, package, test_step, nsis, false);
     }
 }
@@ -117,7 +115,6 @@ fn add_edition(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
     core_mod.addOptions("features", options);
     const checks = [_]?[]const u8{
         "src/edition_test.zig",
-        if (primary and features.record) "src/record_controls_test.zig" else null,
         if (primary) "src/annotation_test.zig" else null,
     };
     for (checks) |check| {
@@ -179,7 +176,6 @@ fn add_edition(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.bu
         for ([_][]const u8{ "main", "config", "permissions", "capture", "compositor", "text", "image", "io", "bar" }) |name|
             link.addFileArg(b.path(b.fmt("src/platform/macos/macos_{s}.m", .{name})));
         if (features.update) link.addFileArg(b.path("src/platform/macos/macos_update.m"));
-        if (features.record) link.addFileArg(b.path("src/platform/macos/macos_record.m"));
         if (features.ocr) link.addFileArg(b.path("src/platform/macos/macos_ocr.m"));
         link.addArtifactArg2(core_lib, .{});
         for ([_][]const u8{
@@ -306,10 +302,6 @@ fn windows_app(
             "src/platform/windows/win_wgc.c",
             "src/platform/windows/win_hdr.c",
         },
-        .flags = flags,
-    });
-    if (features.record) app_mod.addCSourceFiles(.{
-        .files = &.{ "src/platform/windows/win_record.c", "src/platform/windows/win_record_ui.c" },
         .flags = flags,
     });
     if (features.update) app_mod.addCSourceFile(.{ .file = b.path("src/platform/windows/win_update.c"), .flags = flags });

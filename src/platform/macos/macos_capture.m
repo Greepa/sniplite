@@ -527,7 +527,7 @@ bool macos_capture_begin(void *ctx, snip_display_list_t *out_displays) {
 }
 
 /* A failed display can leave a gap in NSScreen order. The core starts
- * pinning, scrolling or recording after it has closed the capture. */
+ * pinning or scrolling after it has closed the capture. */
 NSScreen *macos_capture_screen(void *ctx, int32_t display) {
     macos_context_t *mac = ctx;
     if (!mac || display < 0 || display >= SNIP_MAX_DISPLAYS) return nil;

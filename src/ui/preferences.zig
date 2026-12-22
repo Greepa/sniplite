@@ -29,7 +29,6 @@ pub const PREF_ID_HOTKEY_PRIORITY: u32 = 117;
 pub const PAGE_GENERAL: u32 = 0;
 pub const PAGE_CAPTURE: u32 = 1;
 pub const PAGE_PIN: u32 = 2;
-pub const PAGE_RECORD: u32 = 3;
 pub const PAGE_PICKER: u32 = 4;
 pub const PAGE_OCR: u32 = 5;
 pub const PAGE_HOTKEYS: u32 = 6;
@@ -40,7 +39,7 @@ pub const PAGE_ABOUT: u32 = 9;
 // Mutable snapshot buffer backing the C ABI PrefSchema pointer.
 pub const SchemaBuilder = struct {
     page_titles: [10][*:0]const u8 = undefined,
-    items: [22]types.PrefItem = undefined,
+    items: [21]types.PrefItem = undefined,
 
     // Populate the unified declarative schema from live runtime config.
     pub fn build(self: *SchemaBuilder, cfg: *const config.Config) types.PrefSchema {
@@ -49,7 +48,7 @@ pub const SchemaBuilder = struct {
             i18n.text(lang, .page_general),
             i18n.text(lang, .page_capture),
             i18n.text(lang, .page_pin),
-            i18n.text(lang, .page_record),
+            "",
             i18n.text(lang, .page_picker),
             i18n.text(lang, .page_ocr),
             i18n.text(lang, .page_hotkeys),
@@ -153,14 +152,6 @@ pub const SchemaBuilder = struct {
                 .label_utf8 = i18n.text(lang, .pin_shadow),
                 .bool_value = cfg.pin_shadow,
             },
-            // Page 3: Record
-            .{
-                .item_id = 301,
-                .page_index = PAGE_RECORD,
-                .kind = .section,
-                .platform_mask = types.PLAT_ALL,
-                .label_utf8 = i18n.text(lang, .pref_record_hint),
-            },
             // Page 4: Color Picker
             .{
                 .item_id = PREF_ID_PICKER_HEX,
@@ -218,7 +209,7 @@ pub const SchemaBuilder = struct {
                 .kind = .hotkey,
                 .platform_mask = types.PLAT_ALL,
                 .label_utf8 = i18n.text(lang, .pref_hotkey_ocr),
-                .text_value = @ptrCast(&cfg.hotkeys[7]),
+                .text_value = @ptrCast(&cfg.hotkeys[6]),
             },
             // Page 8: Update
             .{

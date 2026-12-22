@@ -1,7 +1,7 @@
 //
 // icons.zig
 //
-// Pixel-exact 20x20 vector toolbar and recording icons ported directly from
+// Pixel-exact 20x20 vector toolbar icons ported directly from
 // original sniplite's draw_icons.inc float programs.
 //
 
@@ -27,8 +27,6 @@ pub const IconKind = enum(u8) {
     long_shot,
     ocr,
     ocr_copy,
-    rec,
-    gif,
     pin,
     save,
     close,
@@ -42,15 +40,6 @@ pub const IconKind = enum(u8) {
     arrow_uniform,
     random_mosaic,
     more,
-    play,
-    pause,
-    stop,
-    trash,
-    cursor,
-    volume,
-    volume_off,
-    mic,
-    mic_off,
 };
 
 const OpKind = enum(u3) {
@@ -174,18 +163,6 @@ const PROG_OCR_COPY = [_]IconOp{
     .{ .kind = .polygon, .pts = &.{ 11.25, 6.5, 15.25, 6.5, 15.25, 10.0, 11.25, 10.0 } },
 };
 
-const PROG_REC = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 3.5, 5.0, 11.5, 5.0, 12.5, 6.0, 12.5, 14.0, 11.5, 15.0, 3.5, 15.0, 2.5, 14.0, 2.5, 6.0, 3.5, 5.0 } },
-    .{ .kind = .polyline, .pts = &.{ 12.5, 8.5, 17.75, 5.5, 17.75, 14.5, 12.5, 11.5 } },
-};
-
-const PROG_GIF = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 7.5, 6.8, 6.7, 6.0, 3.0, 6.0, 2.0, 7.0, 2.0, 13.0, 3.0, 14.0, 6.5, 14.0, 7.5, 13.0, 7.5, 10.2, 5.0, 10.2 } },
-    .{ .kind = .polyline, .pts = &.{ 10.2, 6.0, 10.2, 14.0 } },
-    .{ .kind = .polyline, .pts = &.{ 18.0, 6.0, 13.0, 6.0, 13.0, 14.0 } },
-    .{ .kind = .polyline, .pts = &.{ 13.0, 10.0, 17.2, 10.0 } },
-};
-
 const PROG_PIN = [_]IconOp{
     .{ .kind = .polygon, .pts = &.{ 7.0, 2.5, 13.0, 2.5, 13.0, 4.6, 7.0, 4.6 } },
     .{ .kind = .polygon, .pts = &.{ 8.2, 4.6, 11.8, 4.6, 12.8, 10.6, 7.2, 10.6 } },
@@ -255,58 +232,6 @@ const PROG_FILL_BORDERED = [_]IconOp{
     .{ .kind = .polyline, .width = .wide15, .pts = &.{ 4.0, 5.0, 16.0, 5.0, 16.0, 15.0, 4.0, 15.0, 4.0, 5.0 } },
 };
 
-const PROG_PLAY = [_]IconOp{
-    .{ .kind = .polygon, .pts = &.{ 5.5, 3.5, 16.5, 10.0, 5.5, 16.5 } },
-};
-
-const PROG_PAUSE = [_]IconOp{
-    .{ .kind = .polygon, .pts = &.{ 4.5, 4.0, 8.2, 4.0, 8.2, 16.0, 4.5, 16.0 } },
-    .{ .kind = .polygon, .pts = &.{ 11.8, 4.0, 15.5, 4.0, 15.5, 16.0, 11.8, 16.0 } },
-};
-
-const PROG_STOP = [_]IconOp{
-    .{ .kind = .polygon, .pts = &.{ 4.8, 4.8, 15.2, 4.8, 15.2, 15.2, 4.8, 15.2 } },
-};
-
-const PROG_TRASH = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 3.5, 5.5, 16.5, 5.5 } },
-    .{ .kind = .polyline, .pts = &.{ 7.5, 5.5, 7.5, 3.3, 12.5, 3.3, 12.5, 5.5 } },
-    .{ .kind = .polyline, .pts = &.{ 5.0, 5.5, 6.0, 16.5, 14.0, 16.5, 15.0, 5.5 } },
-    .{ .kind = .polyline, .pts = &.{ 8.3, 8.2, 8.6, 13.8 } },
-    .{ .kind = .polyline, .pts = &.{ 11.7, 8.2, 11.4, 13.8 } },
-};
-
-const PROG_CURSOR = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 5.0, 2.5, 5.0, 15.8, 8.4, 12.2, 11.3, 17.5, 13.3, 16.4, 10.4, 11.2, 15.2, 11.2, 5.0, 2.5 } },
-};
-
-const PROG_VOLUME = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 3.0, 8.0, 6.2, 8.0, 10.5, 4.5, 10.5, 15.5, 6.2, 12.0, 3.0, 12.0, 3.0, 8.0 } },
-    .{ .kind = .polyline, .pts = &.{ 13.2, 7.2, 14.3, 8.4, 14.7, 10.0, 14.3, 11.6, 13.2, 12.8 } },
-    .{ .kind = .polyline, .pts = &.{ 15.5, 5.2, 17.1, 7.2, 17.6, 10.0, 17.1, 12.8, 15.5, 14.8 } },
-};
-
-const PROG_VOLUME_OFF = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 3.0, 8.0, 6.2, 8.0, 10.5, 4.5, 10.5, 15.5, 6.2, 12.0, 3.0, 12.0, 3.0, 8.0 } },
-    .{ .kind = .polyline, .pts = &.{ 13.3, 7.5, 17.7, 12.5 } },
-    .{ .kind = .polyline, .pts = &.{ 17.7, 7.5, 13.3, 12.5 } },
-};
-
-const PROG_MIC = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 7.6, 5.2, 8.4, 3.2, 11.6, 3.2, 12.4, 5.2, 12.4, 9.8, 11.6, 11.8, 8.4, 11.8, 7.6, 9.8, 7.6, 5.2 } },
-    .{ .kind = .polyline, .pts = &.{ 5.0, 9.5, 5.5, 12.4, 7.6, 14.2, 10.0, 14.5, 12.4, 14.2, 14.5, 12.4, 15.0, 9.5 } },
-    .{ .kind = .polyline, .pts = &.{ 10.0, 14.5, 10.0, 17.5 } },
-    .{ .kind = .polyline, .pts = &.{ 6.8, 17.5, 13.2, 17.5 } },
-};
-
-const PROG_MIC_OFF = [_]IconOp{
-    .{ .kind = .polyline, .pts = &.{ 7.6, 5.2, 8.4, 3.2, 11.6, 3.2, 12.4, 5.2, 12.4, 9.8, 11.6, 11.8, 8.4, 11.8, 7.6, 9.8, 7.6, 5.2 } },
-    .{ .kind = .polyline, .pts = &.{ 5.0, 9.5, 5.5, 12.4, 7.6, 14.2, 10.0, 14.5, 12.4, 14.2, 14.5, 12.4, 15.0, 9.5 } },
-    .{ .kind = .polyline, .pts = &.{ 10.0, 14.5, 10.0, 17.5 } },
-    .{ .kind = .polyline, .pts = &.{ 6.8, 17.5, 13.2, 17.5 } },
-    .{ .kind = .polyline, .width = .wide15, .pts = &.{ 3.2, 3.2, 16.8, 16.8 } },
-};
-
 // Look up the exact 20x20 vector program for a toolbar icon.
 fn program_for(kind: IconKind) []const IconOp {
     return switch (kind) {
@@ -327,8 +252,6 @@ fn program_for(kind: IconKind) []const IconOp {
         .long_shot => &PROG_LONG,
         .ocr => &PROG_OCR,
         .ocr_copy => &PROG_OCR_COPY,
-        .rec => &PROG_REC,
-        .gif => &PROG_GIF,
         .pin => &PROG_PIN,
         .save => &PROG_SAVE,
         .close => &PROG_CLOSE,
@@ -341,15 +264,6 @@ fn program_for(kind: IconKind) []const IconOp {
         .fill_outline => &PROG_FILL_OUTLINE,
         .fill_solid => &PROG_FILL_SOLID,
         .fill_bordered => &PROG_FILL_BORDERED,
-        .play => &PROG_PLAY,
-        .pause => &PROG_PAUSE,
-        .stop => &PROG_STOP,
-        .trash => &PROG_TRASH,
-        .cursor => &PROG_CURSOR,
-        .volume => &PROG_VOLUME,
-        .volume_off => &PROG_VOLUME_OFF,
-        .mic => &PROG_MIC,
-        .mic_off => &PROG_MIC_OFF,
         .mosaic => &.{},
     };
 }

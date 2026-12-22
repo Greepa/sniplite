@@ -2,8 +2,6 @@
 page_general	General	常规	一般	全般	일반	Général	Allgemein	General
 page_capture	Capture	截图	截圖	キャプチャ	캡처	Capture	Screenshot	Captura
 page_pin	Pin	贴图	貼圖	ピン留め	고정	Épingler	Anheften	Fijar
-# only record
-page_record	Recording	录屏	錄影	画面録画	화면 녹화	Vidéo	Aufzeichnen	Grabación
 # only shared
 page_picker	Color picker	取色器	取色器	スポイト	색상 추출	Pipette	Farbpipette	Cuentagotas
 # only ocr
@@ -33,8 +31,6 @@ pref_hotkey_pin	Pin clipboard / Toggle pins (F3 / Shift+F3)	贴图剪贴板 / �
 pref_hotkey_ocr	Capture and recognize text (F4)	截图并识别文字 (F4)	截圖並辨識文字 (F4)	キャプチャして文字認識 (F4)	캡처 및 문자 인식 (F4)	Capturer et lire (F4)	Aufnehmen und erkennen (F4)	Capturar y reconocer (F4)
 # only shared
 pref_picker_hex	Copy HEX format by default (uncheck for RGB; press Tab to switch)	取色默认复制 HEX 格式（取消则为 RGB，截图时按 Tab 切换）	取色預設複製 HEX 格式（取消則為 RGB，截圖時按 Tab 切換）	既定で HEX をコピー (Tab で RGB)	기본 HEX 복사 (Tab으로 RGB)	Copier en HEX (Tab pour RGB)	HEX kopieren (Tab für RGB)	Copiar HEX (Tab para RGB)
-# only record
-pref_record_hint	Screen recording	录屏	錄影	画面録画	화면 녹화	Enregistrement d'écran	Bildschirmaufnahme	Grabar pantalla
 # only update
 pref_update_check	Check for updates on GitHub Releases	检查 GitHub 新版本更新	檢查 GitHub 新版本更新	GitHub で更新を確認	GitHub에서 업데이트 확인	Vérifier sur GitHub	Auf GitHub prüfen	Buscar en GitHub
 # only shared
@@ -55,23 +51,12 @@ ask_on_both	Always confirm	始终确认	一律確認	常に確認	항상 확인	
 windows_controls	Windows and controls	窗口和控件	視窗和控制項	ウィンドウとコントロール	창과 컨트롤	Fenêtres et contrôles	Fenster und Steuerelemente	Ventanas y controles
 whole_windows	Windows only	仅窗口	僅視窗	ウィンドウのみ	창만	Fenêtres seulement	Nur Fenster	Solo ventanas
 smart_ui_elements	Windows and UI elements	窗口和界面元素	視窗和介面元素	ウィンドウと UI 要素	창과 UI 요소	Fenêtres et éléments d'interface	Fenster und Oberflächenelemente	Ventanas y elementos de interfaz
-# only record
-ui_auto_other	Standard (auto bitrate)	标准（自动码率）	標準（自動位元率）	標準（自動ビットレート）	표준 (자동 비트 전송률)	Standard (débit auto)	Standard (automatische Bitrate)	Estándar (tasa automática)
-compact	Smaller file	节省空间	節省空間	ファイルサイズ優先	파일 크기 우선	Fichier compact	Kleinere Datei	Archivo pequeño
-high	High quality	高画质	高畫質	高画質	높은 화질	Haute qualité	Hohe Qualität	Alta calidad
-custom_bitrate	Custom bitrate	自定义码率	自訂位元率	ビットレート指定	비트 전송률 지정	Débit personnalisé	Eigene Bitrate	Tasa personalizada
-silent	Off	无声	無聲	無音	끔	Muet	Aus	Sin audio
-system_audio	System	系统音	系統音	システム	시스템	Système	System	Sistema
-microphone	Mic	麦克风	麥克風	マイク	마이크	Micro	Mikro	Micro
-system_and_microphone	System and microphone	系统声音和麦克风	系統音訊和麥克風	システム音声とマイク	시스템 소리 및 마이크	Système et micro	System und Mikrofon	Sistema y micrófono
 # only shared
 capture_and_copy	Capture and copy	截屏并自动复制	截圖並自動複製	キャプチャしてコピー	캡처 후 자동 복사	Capturer et copier	Aufnahme kopieren	Capturar y copiar
 save_full_screen	Quick capture	快速截屏	快速截圖	クイック撮影	빠른 캡처	Capture rapide	Schnellaufnahme	Captura rápida
 pin_clipboard	Pin	贴图	貼圖	ピン留め	고정	Épingler	Anheften	Fijar
 toggle_pins	Hide/show pins	隐藏/显示所有贴图	隱藏/顯示所有貼圖	ピン表示切替	고정 표시/숨김	Masquer/afficher	Pins ein/aus	Ocultar/mostrar
 color_picker	Color picker	取色器	取色器	カラーピッカー	색상 추출	Pipette	Farbwähler	Cuentagotas
-# only record
-record_screen	Screen recording	录屏	螢幕錄影	画面録画	화면 녹화	Filmer l'écran	Bildschirmaufnahme	Grabar pantalla
 # only ocr
 ocr_text	Read text	识别文字	辨識文字	文字認識	텍스트 인식	Lire le texte	Text erkennen	Leer texto
 ocr_copy	Copy text	复制文字	複製文字	文字コピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
@@ -99,9 +84,6 @@ scroll_manually	Scroll manually	请手动滚动	請手動捲動	手動でスク�
 recognize_and_copy	Copy text	复制文字	複製文字	テキストをコピー	텍스트 복사	Copier le texte	Text kopieren	Copiar texto
 # only shared
 long_screenshot_other	Scrolling capture	长截图	長截圖	スクロールキャプチャ	스크롤 캡처	Capture défilante	Scrollaufnahme	Captura con desplazamiento
-# only record
-record_screen_other	Screen recording	录屏	螢幕錄影	画面録画	화면 녹화	Enregistrement d'écran	Bildschirmaufnahme	Grabar pantalla
-record_gif	Record GIF	录制 GIF	錄製 GIF	GIF 録画	GIF 녹화	Enregistrer en GIF	GIF aufnehmen	Grabar GIF
 # only shared
 selection_position_and_size	Selection position and size	选区位置和大小	選取範圍位置和大小	選択範囲の位置とサイズ	선택 영역 위치와 크기	Position et taille de la sélection	Position und Größe der Auswahl	Posición y tamaño de la selección
 undo	Undo	撤销	復原	元に戻す	실행 취소	Annuler	Rückgängig	Deshacer
@@ -154,20 +136,6 @@ dashed_line	Dashed line	虚线	虛線	破線	파선	Tirets	Gestrichelte Linie	L�
 dotted_line	Dotted line	点线	點線	点線	점선	Pointillés	Gepunktete Linie	Línea de puntos
 tapered_arrow	Tapered arrow	渐细箭头	漸細箭頭	先細りの矢印	꼬리가 가늘어지는 화살표	Flèche effilée	Pfeil mit verjüngtem Schaft	Flecha de grosor variable
 uniform_width_arrow	Uniform-width arrow	等宽箭头	等寬箭頭	軸が等幅の矢印	일정한 굵기의 화살표	Flèche à tige uniforme	Pfeil mit gleichmäßigem Schaft	Flecha de grosor uniforme
-# only record
-frame_rate	Frame rate	帧率	影格率	フレームレート	프레임 속도	Fréquence d’images	Bildrate	Fotogramas por segundo
-record_cursor	Record cursor	录制鼠标	錄製游標	カーソルを録画	커서 녹화	Capturer le curseur	Cursor aufnehmen	Grabar cursor
-click_highlight	Click highlight	点击高亮	點擊高亮	クリック強調	클릭 강조	Surligner les clics	Klick hervorheben	Resaltar clics
-countdown	Countdown	倒计时	倒數計時	カウントダウン	카운트다운	Compte à rebours	Countdown	Cuenta atrás
-start_enter	Start  Enter	开始录制  Enter	開始錄影  Enter	録画開始  Enter	녹화 시작  Enter	Démarrer  Entrée	Starten  Eingabe	Iniciar  Intro
-start	Start	开始录制	開始錄影	録画開始	녹화 시작	Démarrer	Starten	Iniciar
-cancel_esc_other	Cancel  Esc	取消  Esc	取消  Esc	キャンセル  Esc	취소  Esc	Annuler  Échap	Abbrechen  Esc	Cancelar  Esc
-unmute	Unmute	取消静音	取消靜音	ミュート解除	음소거 해제	Réactiver le son	Ton einschalten	Activar audio
-mute	Mute	静音	靜音	ミュート	음소거	Couper le son	Stummschalten	Silenciar
-resume_recording	Resume recording	继续录屏	繼續錄影	録画を再開	녹화 재개	Reprendre l’enregistrement	Aufnahme fortsetzen	Reanudar la grabación
-pause_recording	Pause recording	暂停录屏	暫停錄影	録画を一時停止	녹화 일시 정지	Mettre l’enregistrement en pause	Aufnahme pausieren	Pausar la grabación
-discard_recording	Discard recording	放弃录制	放棄錄影	録画を破棄	녹화 버리기	Supprimer l'enregistrement	Aufnahme verwerfen	Descartar grabación
-stop_recording	Stop recording	停止录制	停止錄影	録画を停止	녹화 중지	Arrêter l'enregistrement	Aufnahme stoppen	Detener grabación
 # only shared
 interface	Appearance	外观	外觀	外観	모양	Apparence	Darstellung	Apariencia
 language	Language	语言	語言	言語	언어	Langue	Sprache	Idioma
@@ -202,21 +170,6 @@ fast_dxgi	Fast (DXGI)	极速（DXGI）	極速（DXGI）	高速（DXGI）	고속 
 low_memory_gdi	Low memory (GDI)	省内存（GDI）	省記憶體（GDI）	省メモリ（GDI）	메모리 절약 (GDI)	Économe (GDI)	Sparsam (GDI)	Ligero (GDI)
 keep_pinned_windows_always_on	Keep pins on top	贴图默认置顶	貼圖預設置頂	ピンを常に手前に表示	고정 이미지를 항상 위에	Épingles toujours au premier plan	Pins immer im Vordergrund	Imágenes fijadas siempre visibles
 allow_pinning_plain_clipboard_text	Pin clipboard text	剪贴板文字贴图	剪貼簿文字貼圖	クリップボードのテキストをピン留めする	클립보드의 텍스트 고정	Épingler le texte du presse-papiers	Text aus der Zwischenablage anheften	Fijar el texto del portapapeles
-# only record
-recording_folder	Recording save location	录屏保存位置	錄影儲存位置	録画の保存先	녹화 저장 위치	Dossier des enregistrements	Speicherort für Aufnahmen	Carpeta de grabaciones
-follow_screenshot_save_folder	Use the screenshot folder	跟随截图保存位置	跟隨截圖儲存位置	スクリーンショットと同じ場所	스크린샷 폴더 사용	Utiliser le dossier des captures	Screenshot-Ordner verwenden	Usar la carpeta de capturas
-use_custom_folder	Use a separate folder	使用单独的文件夹	使用獨立的資料夾	別のフォルダーを使用	별도 폴더 사용	Utiliser un dossier distinct	Eigenen Ordner verwenden	Usar una carpeta distinta
-recording_format	Recording format	录制格式	錄影格式	録画形式	녹화 형식	Format vidéo	Videoformat	Formato de vídeo
-quality	Video quality	画质	畫質	画質	화질	Qualité vidéo	Videoqualität	Calidad de vídeo
-bitrate_kbps	Target bitrate (kbps)	目标码率 (kbps)	目標位元率 (kbps)	目標ビットレート (kbps)	목표 비트 전송률 (kbps)	Débit cible (kbps)	Zielbitrate (kbps)	Tasa objetivo (kbps)
-audio	Audio	音频	音訊	音声	오디오	Audio	Audio	Audio
-show_recording_area_border	Show recording border	显示录屏边框	顯示錄影邊框	録画範囲の枠を表示	녹화 영역 테두리 표시	Afficher le cadre d’enregistrement	Aufnahmerahmen anzeigen	Mostrar el borde de grabación
-capture_mouse_cursor	Record cursor	录制鼠标	錄製游標	カーソルを録画	커서 녹화	Capturer le curseur	Cursor aufnehmen	Grabar cursor
-highlight_mouse_clicks	Click highlight	点击高亮	點擊高亮	クリック強調	클릭 강조	Surligner les clics	Klick hervorheben	Resaltar clics
-include_recording_toolbar	Include toolbar in recording	录屏时包括工具栏	錄影時包含工具列	録画にツールバーを含める	녹화 영상에 도구 모음 포함	Inclure la barre d’outils dans la vidéo	Symbolleiste mit aufnehmen	Incluir la barra de herramientas en la grabación
-include_recording_toolbar_hint	This option may not work as expected on some Windows 10 systems.	此选项在部分windows10系统中表现异常	此選項在部分 Windows 10 系統中表現異常	一部の Windows 10 環境では正しく動作しません。	일부 Windows 10 시스템에서 이 옵션이 제대로 작동하지 않을 수 있습니다.	Cette option peut mal fonctionner sur certains PC Windows 10.	Auf manchen Windows 10-Systemen funktioniert diese Option nicht richtig.	Esta opción puede fallar en algunos equipos con Windows 10.
-show_recording_toolbar	Show toolbar while recording	录屏时显示工具栏	錄影時顯示工具列	録画中にツールバーを表示	녹화 중 도구 모음 표시	Afficher la barre d’outils pendant l’enregistrement	Symbolleiste während der Aufnahme anzeigen	Mostrar la barra de herramientas al grabar
-set_recording_hotkey	Set recording shortcut	设置录屏快捷键	設定錄影快速鍵	録画ショートカットを設定	녹화 단축키 설정	Raccourci d’enregistrement	Aufnahmekürzel festlegen	Configurar atajo de grabación
 # only shared
 copy_format	Copy format	复制格式	複製格式	コピー形式	복사 형식	Format de copie	Kopierformat	Formato de copia
 click_to_copy_tab_toggles	Click to copy. Tab toggles HEX/RGB. Esc exits.	单击复制颜色，按 Tab 切换 HEX 与 RGB，按 Esc 退出。	點一下複製顏色，按 Tab 切換 HEX 與 RGB，按 Esc 離開。	クリックでコピー、Tab で HEX/RGB 切替、Esc で終了。	클릭으로 복사, Tab으로 HEX/RGB 전환, Esc로 종료합니다.	Clic pour copier, Tab pour HEX/RGB, Échap pour quitter.	Klick kopiert, Tab wechselt HEX/RGB, Esc beendet.	Clic para copiar, Tab cambia HEX/RGB y Esc sale.
@@ -273,24 +226,11 @@ you_re_up_to_date	You're up to date.	已是最新版本。	已是最新版本。
 downloading_and_verifying	Downloading and verifying...	正在下载并验证更新…	正在下載並驗證更新…	ダウンロードして検証中…	다운로드 및 확인 중…	Téléchargement et vérification…	Download und Überprüfung…	Descargando y verificando…
 update_unavailable_check_your_connection	Update unavailable. Check your connection and retry.	无法获取更新，请检查网络后重试。	無法取得更新，請檢查網路後重試。	更新を確認できません。接続を確認してください。	연결을 확인한 후 다시 시도하세요.	Mise à jour indisponible. Vérifiez la connexion.	Update nicht verfügbar. Verbindung prüfen.	No se puede actualizar. Comprueba la conexión.
 missing_or_invalid_update_try	Missing or invalid update. Try a manual download.	更新包不匹配或验证失败。	更新套件不符或驗證失敗。	更新が見つからないか無効です。手動でダウンロードしてください。	업데이트가 없거나 잘못되었습니다. 직접 다운로드하세요.	Mise à jour invalide. Téléchargez-la manuellement.	Update ungültig. Bitte manuell herunterladen.	Actualización no válida. Descárgala manualmente.
-finish_capture_or_recording_and	Finish capture or recording and close your pins first.	请结束截图或录屏并关闭贴图后再更新。	請結束擷取或錄影並關閉釘圖後再更新。	キャプチャや録画を終了し、ピン留めを閉じてください。	캡처나 녹화를 끝내고 고정 이미지를 닫으세요.	Terminez la capture ou la vidéo et fermez les épingles.	Aufnahme beenden und angeheftete Bilder schließen.	Termina la captura o grabación y cierra las imágenes fijadas.
+finish_capture_or_recording_and	Finish capture and close your pins first.	请结束截图并关闭贴图后再更新。	請結束擷取並關閉釘圖後再更新。	キャプチャを終了し、ピン留めを閉じてください。	캡처를 끝내고 고정 이미지를 닫으세요.	Terminez la capture et fermez les épingles.	Erfassung beenden und angeheftete Bilder schließen.	Termina la captura y cierra las imágenes fijadas.
 cannot_install_check_folder_permissions	Cannot install. Check folder permissions or update manually.	无法安装，请检查目录权限或手动更新。	無法安裝，請檢查目錄權限或手動更新。	インストールできません。権限を確認するか手動で更新してください。	설치할 수 없습니다. 권한을 확인하거나 직접 업데이트하세요.	Échec de l’installation. Vérifiez les droits ou installez manuellement.	Installation fehlgeschlagen. Rechte prüfen oder manuell aktualisieren.	Error al instalar. Revisa los permisos o actualiza manualmente.
 # only shared
 language_choices	System|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	跟随系统|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	跟隨系統|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	システムに従う|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	시스템 설정|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	Système|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	System|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español	Sistema|English|简体中文|繁體中文|日本語|한국어|Français|Deutsch|Español
 theme_choices	Auto|Light|Dark	跟随系统|浅色|深色	跟隨系統|淺色|深色	システムに従う|ライト|ダーク	시스템 설정|밝게|어둡게	Système|Clair|Sombre	System|Hell|Dunkel	Sistema|Claro|Oscuro
-# only record
-rec_starting	Starting…	准备中…	準備中…	準備中…	준비 중…	Préparation…	Vorbereitung…	Preparando…
-rec_saving	Saving…	正在保存…	正在儲存…	保存中…	저장 중…	Enregistrement…	Wird gespeichert…	Guardando…
-rec_paused	Paused	已暂停	已暫停	一時停止	일시 정지	En pause	Pausiert	En pausa
-rec_aud_off	Off	无声	無聲	無音	끔	Muet	Aus	Sin audio
-rec_aud_sys	System	系统音	系統音	システム	시스템	Système	System	Sistema
-rec_aud_mic	Mic	麦克风	麥克風	マイク	마이크	Micro	Mikro	Micro
-rec_aud_both	Both	全部	全部	両方	모두	Les deux	Beide	Ambos
-rec_pause	Pause  Ctrl+Shift+P	暂停  Ctrl+Shift+P	暫停  Ctrl+Shift+P	一時停止  Ctrl+Shift+P	일시 정지  Ctrl+Shift+P	Pause  Ctrl+Shift+P	Pause  Ctrl+Shift+P	Pausar  Ctrl+Shift+P
-rec_resume	Resume  Ctrl+Shift+P	继续  Ctrl+Shift+P	繼續  Ctrl+Shift+P	再開  Ctrl+Shift+P	재개  Ctrl+Shift+P	Reprendre  Ctrl+Shift+P	Fortsetzen  Ctrl+Shift+P	Reanudar  Ctrl+Shift+P
-rec_aud_missing	Unavailable: %s   Recording audio: %s	无法采集：%s　实际录音：%s	無法擷取：%s　實際錄音：%s	取得不可：%s　録音：%s	사용 불가: %s   녹음: %s	Indisponible : %s   Audio enregistré : %s	Nicht verfügbar: %s   Audioaufnahme: %s	No disponible: %s   Audio grabado: %s
-rec_aud_gap	Audio gap: %s   Recording: %s	录音有缺失：%s　当前录音：%s	錄音有缺失：%s　目前錄音：%s	音声に欠落：%s　録音中：%s	녹음 누락: %s   녹음 중: %s	Coupure : %s   Audio actuel : %s	Tonlücke: %s   Aufnahme: %s	Corte de audio: %s   Grabando: %s
-rec_aud_lost	Audio lost: %s   Now recording: %s	音源中断：%s　当前录音：%s	音源中斷：%s　目前錄音：%s	音声が中断：%s　現在の録音：%s	음원 중단: %s   현재 녹음: %s	Audio interrompu : %s   Audio restant : %s	Audio unterbrochen: %s   Verbleibend: %s	Audio interrumpido: %s   Audio restante: %s
 # only shared
 p_gestures	Navigation and mouse gestures	固定操作与鼠标手势	固定操作與滑鼠手勢	基本操作とマウス操作	탐색 및 마우스 조작	Navigation et gestes	Navigation und Mausgesten	Navegación y gestos
 sc_window	Select a whole window	选中整个窗口	選取整個視窗	ウィンドウ全体を選択	창 전체 선택	Sélectionner une fenêtre	Ganzes Fenster wählen	Seleccionar una ventana
@@ -315,11 +255,6 @@ sc_nudge	Move by one pixel	挪一个像素	移動一個像素	1 ピクセル移�
 k_arrows	Arrow keys, W A S D	方向键、W A S D	方向鍵、W A S D	矢印キー、W A S D	방향키, W A S D	Flèches, W A S D	Pfeiltasten, W A S D	Flechas, W A S D
 sc_nudge10	Move by ten pixels	挪十个像素	移動十個像素	10 ピクセル移動	10픽셀 이동	Déplacer de dix pixels	Um 10 Pixel verschieben	Mover diez píxeles
 k_shift_same	The same with Shift	同时按住 Shift	同時按住 Shift	Shift を押しながら	Shift를 누른 채	Les mêmes avec Shift	Dieselben mit Shift	Las mismas con Shift
-# only record
-rec_saved_gap	%s (partial audio: %s)	%s（部分录音：%s）	%s（部分錄音：%s）	%s（音声の一部のみ：%s）	%s (일부만 녹음: %s)	%s (audio partiel : %s)	%s (Teilaufnahme: %s)	%s (audio parcial: %s)
-rec_saved_audio	%s (audio: %s)	%s（音轨：%s）	%s（音軌：%s）	%s（音声：%s）	%s (오디오: %s)	%s (audio : %s)	%s (Audio: %s)	%s (audio: %s)
-rec_saved	Recording saved	录屏已保存	螢幕錄影已儲存	録画を保存しました	녹화 저장됨	Enregistrement sauvegardé	Aufnahme gespeichert	Grabación guardada
-rec_interrupted	Recording interrupted. Clip saved	录屏中断，已保存录制内容	錄影中斷，已儲存錄製內容	録画が中断されました。録画済みの映像を保存しました	녹화가 중단되어 녹화한 영상을 저장했습니다	Enregistrement interrompu. Vidéo enregistrée	Aufnahme unterbrochen. Video gespeichert	Grabación interrumpida. Vídeo guardado
 # only shared
 pin_border	Show borders on new pins	贴图默认显示边框	貼圖預設顯示邊框	新しいピンに枠線を表示	새 고정 이미지에 테두리 표시	Bordure des nouvelles épingles	Rahmen für neue Pins	Mostrar borde en imágenes nuevas
 pin_shadow	Show shadows on new pins	贴图默认显示阴影	貼圖預設顯示陰影	新しいピンに影を表示	새 고정 이미지에 그림자 표시	Ombre des nouvelles épingles	Schatten für neue Pins	Mostrar sombra en imágenes nuevas
@@ -346,5 +281,5 @@ keep_history	Keep captures and closed pins in memory	在内存中保留截图和
 save_history	Save history to disk on exit	退出时将历史保存到本机	退出時將歷史儲存到本機	終了時に履歴を保存	종료할 때 기록 저장	Enregistrer à la fermeture	Verlauf beim Beenden speichern	Guardar al salir
 clear_history	Clear history	清空历史	清除歷史	履歴を消去	기록 지우기	Effacer l’historique	Verlauf löschen	Borrar historial
 mcp_enabled	Enable MCP	启用 MCP	啟用 MCP	MCP を有効化	MCP 사용	Activer MCP	MCP aktivieren	Activar MCP
-mcp_hint	Local clients can capture and record your screen via stdio. Only connect trusted clients.	本机客户端可通过标准输入输出调用截图和录屏。请只连接信任的客户端。	本機用戶端可透過標準輸入輸出截圖和錄影。請只連接受信任的用戶端。	信頼できるクライアントだけに画面撮影を許可してください。	신뢰하는 클라이언트만 화면 캡처를 허용하세요.	N’autorisez que les clients de confiance à capturer votre écran.	Nur vertrauenswürdigen Clients Bildschirmzugriff erlauben.	Permitir capturas solo a clientes de confianza.
+mcp_hint	Local clients can capture your screen via stdio. Only connect trusted clients.	本机客户端可通过标准输入输出调用截图。请只连接信任的客户端。	本機用戶端可透過標準輸入輸出截圖。請只連接受信任的用戶端。	信頼できるクライアントだけに画面撮影を許可してください。	신뢰하는 클라이언트만 화면 캡처를 허용하세요.	N’autorisez que les clients de confiance à capturer votre écran.	Nur vertrauenswürdigen Clients Bildschirmzugriff erlauben.	Permitir capturas solo a clientes de confianza.
 mcp_copy_config	Copy connection settings	复制连接配置	複製連線設定	接続設定をコピー	연결 설정 복사	Copier les paramètres	Verbindungsdaten kopieren	Copiar configuración

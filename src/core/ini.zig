@@ -17,9 +17,6 @@ const languages = [_]Text{ "auto", "en", "zh-CN", "zh-TW", "ja", "ko", "fr", "de
 const ocr_engines = [_]Text{ "tiny", "small", "korean", "system", "umi", "space", "vision" };
 const themes = [_]Text{ "auto", "light", "dark" };
 const detects = [_]Text{ "controls", "windows", "elements" };
-const formats = config.RecFormat.names;
-const quality = [_]Text{ "auto", "small", "high", "custom" };
-const audio = [_]Text{ "off", "system", "mic", "both" };
 const patterns = [_]Text{ "solid", "dashed", "dotted" };
 const shapes = [_]Text{ "rectangle", "ellipse", "star" };
 const shape_ids = [_]u8{ 1, 2, 12 };
@@ -31,7 +28,7 @@ const filenames = [_]Text{
 };
 const hotkeys = [config.HOTKEY_COUNT]Text{
     "hotkey",        "copy_hotkey",   "quick_hotkey",   "pin_hotkey",      "toggle_hotkey",
-    "pick_hotkey",   "record_hotkey", "ocr_hotkey",     "ocr_copy_hotkey", "long_hotkey",
+    "pick_hotkey",   "ocr_hotkey",    "ocr_copy_hotkey", "long_hotkey",
     "window_hotkey", "size_hotkey",   "restore_hotkey",
 };
 
@@ -64,21 +61,8 @@ const Key = enum(u8) {
     pin_shadow,
     keep_history,
     save_history,
-    rec_dir,
-    rec_previous,
     last_dir,
     block_apps,
-    rec_format,
-    rec_fps,
-    rec_quality,
-    rec_kbps,
-    rec_countdown,
-    rec_border,
-    rec_cursor,
-    rec_audio,
-    rec_click_fx,
-    rec_toolbar,
-    rec_include_toolbar,
     color_hex,
     picker_live,
     ocr_engine,
@@ -106,9 +90,8 @@ const flags = [_]struct { Key, Text }{
     .{ .open_capture, "open_capture_on_launch" },     .{ .also_save, "also_save_on_copy" },              .{ .double_click_copy, "auto_copy_on_double_click" },
     .{ .app_name, "app_name_prefix" },                .{ .rotate, "rotate_selection" },                  .{ .remember_tools, "remember_tools" },
     .{ .hdr_output, "hdr_output" },                   .{ .pin_top, "pin_always_on_top" },                .{ .pin_text, "pin_text_enabled" },
-    .{ .pin_border, "pin_border" },                   .{ .pin_shadow, "pin_shadow" },                    .{ .rec_border, "rec_border" },
-    .{ .rec_cursor, "rec_cursor" },                   .{ .rec_click_fx, "rec_click_fx" },                .{ .rec_toolbar, "rec_toolbar" },
-    .{ .rec_include_toolbar, "rec_include_toolbar" }, .{ .color_hex, "picker_hex_default" },             .{ .picker_live, "picker_live" },
+    .{ .pin_border, "pin_border" },                   .{ .pin_shadow, "pin_shadow" },                    .{ .color_hex, "picker_hex_default" },
+    .{ .picker_live, "picker_live" },
     .{ .ocr_accurate, "ocr_accurate" },               .{ .ocr_enabled, "ocr_enabled" },                  .{ .hotkey_priority, "hotkey_priority" },
     .{ .ocr_preserve_table, "ocr_preserve_table" },   .{ .mcp_enabled, "mcp_enabled" },                  .{ .keep_history, "keep_history" },
     .{ .save_history, "save_history" },               .{ .block_fullscreen, "yield_hotkey_fullscreen" }, .{ .quick_save_selection, "quick_save_selection" },
@@ -183,7 +166,6 @@ fn preview_key(key: Text) ?u8 {
         .{ "capture_gdi", .capture },          .{ "pin_always_on_top", .pin_top },                .{ "pin_text_enabled", .pin_text },
         .{ "picker_hex_default", .color_hex }, .{ "yield_hotkey_fullscreen", .block_fullscreen }, .{ "shape_tool", .tool_shape },
         .{ "brush_tool", .tool_brush },        .{ "stroke_choice", .tool_stroke },                .{ "uniform_arrow", .tool_arrow_head },
-        .{ "rec_follow_save", .rec_previous },
     };
     for (aliases) |pair| if (eq(key, pair[0])) return @backingInt(pair[1]);
     if (std.mem.startsWith(u8, key, "hotkey_")) {
@@ -220,7 +202,6 @@ fn available(id: usize) bool {
     if (id >= hk) return config.global_available(id - hk);
     const key: Key = @fromBackingInt(@intCast(id));
     return switch (key) {
-        .rec_dir, .rec_previous, .rec_format, .rec_fps, .rec_quality, .rec_kbps, .rec_countdown, .rec_border, .rec_cursor, .rec_audio, .rec_click_fx, .rec_toolbar, .rec_include_toolbar => features.record,
         .ocr_engine, .umi_ocr_address, .ocr_accurate, .ocr_language, .ocr_enabled, .ocr_preserve_table => features.ocr,
         .mcp_enabled => features.mcp,
         .auto_update => features.update,
@@ -253,15 +234,8 @@ fn apply(cfg: *Config, id: u8, value: Text, preview: bool) void {
         _ = Config.set_text(if (key == .last_dir) &cfg.last_dir else &cfg.block_apps, value);
         return;
     }
-    if (key == .save_dir or key == .rec_dir) {
-        if (cfg.set_dir(key == .rec_dir, value) and key == .rec_dir and !preview)
-            cfg.rec_follow_save_dir = value.len == 0;
-        return;
-    }
-    if (key == .rec_previous) {
-        if (preview) cfg.rec_follow_save_dir = boolean(value, true) else if (cfg.rec_follow_save_dir) {
-            _ = cfg.set_dir(true, value);
-        }
+    if (key == .save_dir) {
+        _ = cfg.set_dir(value);
         return;
     }
     if (@import("features").ocr and key == .umi_ocr_address) {
@@ -292,28 +266,6 @@ fn apply(cfg: *Config, id: u8, value: Text, preview: bool) void {
         .detect => cfg.detect_mode = @fromBackingInt(choice(value, &detects, preview) orelse return),
         .capture => cfg.capture_gdi = if (preview) boolean(value, true) else eq(value, "gdi"),
         .image_format => cfg.default_format = if (eq(value, "jpg") or eq(value, "jpeg") or eq(value, "1")) .jpeg else .png,
-        .rec_format => {
-            const container = choice(value, &formats, preview) orelse return;
-            cfg.rec_format = config.RecFormat.from_index(@intCast(container)) orelse return;
-        },
-        .rec_audio => cfg.rec_audio = choice(value, &audio, preview) orelse return,
-        .rec_quality => cfg.rec_quality = @fromBackingInt(choice(value, &quality, preview) orelse return),
-        .rec_fps => {
-            const n = decimal(value) orelse return;
-            if (n > 60) return;
-            cfg.rec_fps_index = if (preview)
-                std.mem.indexOfScalar(u8, &config.FPS_IDS, @intCast(n)) orelse return
-            else
-                std.mem.indexOfScalar(i32, &config.RECORD_FPS, @intCast(n)) orelse return;
-        },
-        .rec_countdown => {
-            const n = decimal(value) orelse return;
-            if (n <= 9) cfg.rec_countdown = @intCast(n);
-        },
-        .rec_kbps => {
-            const n = decimal(value) orelse return;
-            if (n >= 100 and n <= 200000) cfg.rec_kbps = @intCast(n);
-        },
         .tool_shape => {
             if (preview) {
                 const n = decimal(value) orelse return;
@@ -382,8 +334,6 @@ fn render(cfg: *const Config, id: usize, buf: *[32]u8) ?Text {
         .save_dir => cfg.save_dir[0..cfg.save_dir_len],
         .last_dir => std.mem.sliceTo(&cfg.last_dir, 0),
         .block_apps => std.mem.sliceTo(&cfg.block_apps, 0),
-        .rec_dir => if (cfg.rec_follow_save_dir) "" else cfg.rec_dir[0..cfg.rec_dir_len],
-        .rec_previous => if (cfg.rec_follow_save_dir) cfg.rec_dir[0..cfg.rec_dir_len] else null,
         .file_name => filenames[@intCast(cfg.file_name_rule)],
         .app_title => digit(cfg.app_title_mode != 0),
         .exit_ask => digit(@backingInt(cfg.exit_ask) & 1 != 0),
@@ -394,14 +344,6 @@ fn render(cfg: *const Config, id: usize, buf: *[32]u8) ?Text {
         .detect => detects[@intCast(@backingInt(cfg.detect_mode))],
         .capture => if (cfg.capture_gdi) "gdi" else "dxgi",
         .image_format => if (cfg.default_format == .jpeg) "jpg" else "png",
-        .rec_format => formats[@intCast(@backingInt(cfg.rec_format))],
-        .rec_audio => audio[@intCast(cfg.rec_audio)],
-        .rec_quality => quality[@intCast(@backingInt(cfg.rec_quality))],
-        .rec_fps, .rec_countdown, .rec_kbps => std.fmt.bufPrint(buf, "{d}", .{switch (key) {
-            .rec_fps => config.RECORD_FPS[cfg.rec_fps_index],
-            .rec_countdown => cfg.rec_countdown,
-            else => cfg.rec_kbps,
-        }}) catch unreachable,
         .tool_shape => shapes[std.mem.indexOfScalar(u8, &shape_ids, cfg.shape_tool) orelse 0],
         .tool_brush => if (cfg.brush_tool == 6) "marker" else "pen",
         .tool_stroke => if (cfg.stroke_choice >= 3) "arrow" else "line",
@@ -490,7 +432,6 @@ const Entry = struct {
 const Entries = struct {
     values: [count]?Text = @splat(null),
     order: [count]u8 = undefined,
-    repair: [config.HOTKEY_COUNT]bool = @splat(false),
     len: usize = 0,
 
     fn load(self: *Entries, cfg: *Config, section: Text, preview: bool) void {
@@ -507,32 +448,11 @@ const Entries = struct {
         }
         if (!preview) cfg.auto_update = @import("features").update;
         if (self.values[@backingInt(Key.save_dir)] == null) {
-            if (quick) |path| _ = cfg.set_dir(false, path);
+            if (quick) |path| _ = cfg.set_dir(path);
         }
         for (self.values, 0..) |value, i| {
             if (value) |v| apply(cfg, @intCast(i), v, preview);
         }
-        // Resolve old empty bindings after reading all slots, independent of file order.
-        for (0..config.HOTKEY_COUNT) |slot| {
-            if (!config.HotkeySlot.required(slot)) continue;
-            const saved = config.Hotkey.parse(self.values[hk + slot] orelse "");
-            self.repair[slot] = saved == null or saved.?.key == 0;
-            for (0..config.HOTKEY_COUNT) |other| {
-                if (!config.global_available(other) or config.HotkeySlot.required(other)) continue;
-                if (std.mem.eql(u8, cfg.hotkey_slice(slot), cfg.hotkey_slice(other))) {
-                    cfg.set_hotkey(other, "None");
-                    self.repair[other] = true;
-                }
-            }
-        }
-    }
-
-    // Persist repairs on the next normal save without overwriting unrelated disk edits.
-    fn replacement(self: *const Entries, cfg: *const Config, old: *const Config, disk: *const Config, id: usize, tmp: *[32]u8) ?Text {
-        if (id >= hk and id < bind and self.repair[id - hk] and
-            std.mem.eql(u8, cfg.hotkey_slice(id - hk), disk.hotkey_slice(id - hk)))
-            return render(cfg, id, tmp);
-        return changed(cfg, old, id, tmp);
     }
 };
 
@@ -611,7 +531,7 @@ pub fn merge(cfg: *const Config, baseline: ?*const Config, original: Text, buf: 
     if (s.kind == .sniplite) {
         var start = s.preamble;
         for (entries.order[0..entries.len]) |id| {
-            const value = entries.replacement(cfg, old, &disk, id, &tmp) orelse continue;
+            const value = changed(cfg, old, id, &tmp) orelse continue;
             const raw = entries.values[id].?;
             const pos = @intFromPtr(raw.ptr) - @intFromPtr(text.ptr);
             try out.add(text[start..pos]);
@@ -644,7 +564,7 @@ pub fn merge(cfg: *const Config, baseline: ?*const Config, original: Text, buf: 
         const source = if (s.kind == .preview and baseline != null and changed(cfg, old, id, &tmp) == null) &disk else cfg;
         if (s.kind != .sniplite and id >= bind and id < swatch and
             std.meta.eql(source.editor_keys[id - bind], config.DEFAULT_EDITOR_KEYS[id - bind])) continue;
-        const value = (if (s.kind == .sniplite) entries.replacement(cfg, old, &disk, id, &tmp) else render(source, id, &tmp)) orelse continue;
+        const value = (if (s.kind == .sniplite) changed(cfg, old, id, &tmp) else render(source, id, &tmp)) orelse continue;
         try out.newline(eol);
         try out.add(name_at(id));
         try out.add("=");

@@ -31,7 +31,7 @@ const DIM_PREMUL_BGRA: u32 = 0x70000000;
 
 // An entry point chooses one purpose before the host presents frame one.
 // Committing a selection consumes it. Interrupting a drag keeps it.
-pub const Intent = enum { edit, picker, copy, record, gif, long, ocr_show, ocr_copy };
+pub const Intent = enum { edit, picker, copy, long, ocr_show, ocr_copy };
 
 const Phase = enum {
     idle,
@@ -375,7 +375,6 @@ pub const OverlaySession = struct {
     // Start a new interactive capture session across all monitors.
     pub fn begin(self: *OverlaySession, intent: Intent) bool {
         if (self.phase != .idle) return false;
-        if (!@import("features").record and (intent == .record or intent == .gif)) return false;
         if ((intent == .ocr_show or intent == .ocr_copy) and !self.has_ocr()) return false;
         const cap_begin = self.platform.capture_begin orelse return false;
 
@@ -965,7 +964,6 @@ pub const OverlaySession = struct {
         switch (intent) {
             .edit, .picker => {},
             .copy => self.finish_copy(.interactive),
-            .gif, .record => self.finish_record(intent == .gif or self.cfg.rec_format == .gif),
             .long => self.finish_long_capture(),
             .ocr_show, .ocr_copy => self.finish_ocr(intent == .ocr_copy),
         }
@@ -1395,12 +1393,9 @@ pub const OverlaySession = struct {
                 else => {
                     if ((binding == .undo or binding == .redo) and self.phase != .editing) return;
                     if ((binding == .ocr or binding == .ocr_copy) and !self.has_ocr()) return;
-                    if ((binding == .record or binding == .gif) and !self.platform.can_record()) return;
                     if (!self.accept_preview(true)) return;
                     if (binding == .copy) {
                         self.run_selection(.copy);
-                    } else if (binding == .gif) {
-                        self.run_selection(.gif);
                     } else {
                         for (toolbar.button_keys, 0..) |action, i| {
                             if (action != binding) continue;
@@ -2733,7 +2728,6 @@ pub const OverlaySession = struct {
             .action_save => self.finish_save(),
             .action_ocr => self.run_selection(.ocr_show),
             .action_ocr_copy => self.run_selection(.ocr_copy),
-            .action_rec => self.run_selection(.record),
             .action_long => self.run_selection(.long),
             .action_close => self.leave(.close),
             .action_ok => self.confirm_image(),
@@ -2997,7 +2991,7 @@ pub const OverlaySession = struct {
         }
     }
 
-    // Recording and scrolling both use the visible, axis-aligned desktop region.
+    // Scrolling uses the visible, axis-aligned desktop region.
     fn usable_region(area: Rect) bool {
         return area.width() >= 16 and area.height() >= 16;
     }
@@ -3007,15 +3001,6 @@ pub const OverlaySession = struct {
         const disp = &self.displays.displays[@intCast(self.active_display)];
         const sel = self.rotation.bounds(self.selection, .{ .right = disp.pixel_width, .bottom = disp.pixel_height });
         return if (usable_region(sel)) sel else null;
-    }
-
-    pub fn finish_record(self: *OverlaySession, as_gif: bool) void {
-        if (!self.platform.can_record()) return;
-        const sel = self.capture_region() orelse return;
-        self.emit(.output, @backingInt(toolbar.ToolbarButtonId.action_rec));
-        const disp_idx = self.active_display;
-        self.cancel();
-        self.platform.record_start.?(self.platform.context, disp_idx, sel, as_gif);
     }
 
     // Enter honors the original command's destinations. A toolbar save

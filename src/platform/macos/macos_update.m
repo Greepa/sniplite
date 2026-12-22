@@ -19,8 +19,8 @@
 #endif
 
 static BOOL busy(macos_context_t *mac) {
-    return mac->capture_pending || snip_core_is_capturing() || macos_record_state() ||
-           macos_long_active() || [(__bridge NSArray *)mac->pin_windows count];
+    return mac->capture_pending || snip_core_is_capturing() || macos_long_active() ||
+           [(__bridge NSArray *)mac->pin_windows count];
 }
 
 /* Preserve a signed installation's designated requirement. The local test

@@ -68,7 +68,7 @@ static void choose_directory(uint32_t action) {
                                 WL_COULD_NOT_CHANGE_THE_CONFIGURATION_FOLDER_THE_ORIGINAL_FILE_WAS_KEPT),
                                 L"sniplite", MB_OK | MB_ICONWARNING);
                 }
-            } else if (snip_core_set_output_dir(action == SNIP_FIELD_RECORD, utf8)) field_reset();
+            } else if (snip_core_set_output_dir(utf8)) field_reset();
             else MessageBeep(MB_ICONWARNING);
         }
         CoTaskMemFree(folder);
@@ -133,7 +133,7 @@ static void field_apply(void) {
         }
     }
     if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, path, -1, text, sizeof(text), NULL, NULL) ||
-        !(id == SNIP_FIELD_APPS ? snip_core_set_block_apps(text) : snip_core_set_output_dir(id == SNIP_FIELD_RECORD, text))) {
+        !(id == SNIP_FIELD_APPS ? snip_core_set_block_apps(text) : snip_core_set_output_dir(text))) {
         field_notice(WL_SAVE_FAILED, 1800);
         SetFocus(g_prefs.field);
         return;
@@ -393,8 +393,8 @@ static void prefs_activation(bool active) {
     g_prefs.active = active;
     win_bar_refresh_shortcuts();
     /* A topmost preview can cover the close button. Share its level only
-     * while Preferences is active, leaving live recording controls alone. */
-    bool raise = active && (win_long_active() || win_record_state() < 0);
+     * while Preferences is active, leaving the scrolling capture alone. */
+    bool raise = active && win_long_active();
     if (raise != g_prefs.raised &&
         SetWindowPos(g_prefs.win->prefs_hwnd, raise ? HWND_TOPMOST : HWND_NOTOPMOST,
                      0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE))

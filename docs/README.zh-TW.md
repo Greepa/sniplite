@@ -34,7 +34,6 @@
 - **編輯**：支援修改已加上的標註與調整圖層順序
 - **識字**：支援離線 OCR，文字與表格直接辨識（選用）
 - **長圖**：自動捲動頁面，邊捲邊拼接
-- **錄影**：支援區域錄製 MP4、WMV 與 GIF
 - **純淨**：開源免費，無廣告，不收集任何資料
 - **多語言**：內建 8 種語言，預設跟隨系統
 
@@ -45,13 +44,11 @@
 
 前往 [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest) 下載安裝版或可攜版。
 
-- **標準安裝版**：`sniplite_win_setup_amd64.exe`
-- **可攜版**：`sniplite_<版本>_portable_x64.exe`
-- **含 OCR 功能的可攜版**：`sniplite_<版本>_portable_with_OCR_x64.exe`
-
-安裝版安裝後的程式檔案與可攜版完全相同，僅透過檢查是否存在無實際用途的 `sniplite.com` 來判斷是否為安裝版。
-
-為避免出現莫名其妙的問題，可攜版停用了更新、開機自動啟動與 OCR 手動下載功能；有需要可自行手動設定。
+| Windows 版本 | OCR | MCP | 自動更新 |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | 按需下載 | 有 | 有 |
+| `sniplite_<版本>_portable_full.exe` | 內建 Tiny | 有 | 無 |
+| `sniplite_<版本>_portable_standard.exe` | 無 | 無 | 無 |
 
 ## 相容性
 
@@ -59,7 +56,6 @@
 - **架構**：僅支援 x86-64 (amd64)
 - **顯示**：支援多螢幕、不同縮放比例高分屏（DPI）與 HDR 螢幕
 - **相依性**：無需額外執行環境
-- **限制**：錄影一次僅支援單一顯示器，不提供版權保護（DRM）內容錄製
 
 ## 基本快速鍵
 
@@ -73,7 +69,6 @@
 | `Ctrl+S` | 儲存截圖 |
 | `Ctrl+T` / `滑鼠中鍵` | 直接貼圖 |
 | `Ctrl+L` | 長截圖 |
-| `Ctrl+Shift+R` | 開始或停止錄影（MP4 / WMV / GIF） |
 | `Esc` | 取消 |
 
 更多快速鍵與選項可在系統匣右鍵 **偏好設定** 中查看，大部分快速鍵都可自訂。
@@ -93,7 +88,7 @@
 | `sniplite pin [圖片]` | 貼圖（省略路徑則貼剪貼簿） |
 | `sniplite pick` | 開啟取色器 |
 | `sniplite ocr [--copy]` | 框選識字（`--copy` 直接複製） |
-| `sniplite settings [頁面]` | 開啟偏好設定（可指定 `ocr`、`hotkeys`、`record` 等頁） |
+| `sniplite settings [頁面]` | 開啟偏好設定（可指定 `ocr`、`hotkeys` 等頁） |
 | `sniplite update [--install]` | 檢查更新（`--install` 自動安裝） |
 | `sniplite status` / `quit` / `version` | 查看狀態 / 結束 / 版本號 |
 

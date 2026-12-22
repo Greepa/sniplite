@@ -10,11 +10,12 @@ const types = @import("../../platform/platform.zig");
 
 const Rect = types.Rect;
 
+// Values double as settings page indices. Page 3 is unused, so its slot is empty.
 pub const NavGlyph = enum(u8) {
     general = 0,
     capture = 1,
     pin = 2,
-    record = 3,
+    reserved = 3,
     picker = 4,
     ocr = 5,
     hotkeys = 6,
@@ -152,10 +153,7 @@ fn nav_program(glyph: NavGlyph) []const icons.IconOp {
             .{ .pts = &.{ 7, 4, 17, 4, 16, 6, 16, 10, 19, 13, 19, 15, 5, 15, 5, 13, 8, 10, 8, 6, 7, 4 } },
             .{ .pts = &.{ 12, 15, 12, 21 } },
         },
-        .record => &.{
-            .{ .kind = .rounded, .pts = &.{ 2.5, 6.0, 15.0, 18.2, 1.5 } },
-            .{ .pts = &.{ 15, 10, 21, 7, 21, 17, 15, 14 } },
-        },
+        .reserved => &.{},
         .picker => &.{
             .{ .pts = &.{ 4, 16, 13, 7, 17, 11, 8, 20, 3, 21, 4, 16 } },
             .{ .pts = &.{ 12, 5, 19, 12 } },

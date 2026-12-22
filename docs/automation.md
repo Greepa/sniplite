@@ -35,27 +35,7 @@ sniplite ocr --full --copy
 
 Choose one source to return text. Omit it for the interactive picker. The MCP tool `sniplite_ocr` accepts `image`, `rect`, `selection: true` or `full: true`. Automatic recognition preserves the clipboard unless you pass `--copy` or `copy: true`. If you selected a network provider in Preferences, confirm sending the image with `--allow-network` or `allow_network: true` for that call. The same rule applies to OCR actions on pins and selections, including `pins ocr --allow-network` and `edit ocr-copy --allow-network`.
 
-## Record
-
-```sh
-sniplite record start --rect 40,60,900,600 --out demo.mp4
-sniplite record status --json
-sniplite record pause
-sniplite record resume
-sniplite record stop
-```
-
-Omit the rectangle for the primary screen. Use `record select` for the interactive picker. Use `--gif --out demo.gif` for GIF. Direct recording skips the countdown and preserves recording preferences. Start and stop are asynchronous. Wait for state 1 before pausing and state 0 before opening the output file.
-
-| State | Meaning |
-| --- | --- |
-| 0 | Idle |
-| 1 | Running |
-| 2 | Paused |
-| 3 | Stop only |
-| -1 | Busy |
-
-Commands support `--json`. Exit codes are 0 success, 1 failed, 2 invalid arguments, 3 not running, 4 clipboard empty, 5 hotkey unavailable and 6 canceled. Check the output file after recording finishes.
+Commands support `--json`. Exit codes are 0 success, 1 failed, 2 invalid arguments, 3 not running, 4 clipboard empty, 5 hotkey unavailable and 6 canceled.
 
 ## Local MCP
 

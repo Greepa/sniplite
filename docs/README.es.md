@@ -34,7 +34,6 @@
 - **Editar**: vuelve a editar anotaciones y cambia el orden de capas
 - **OCR**: reconocimiento offline de texto y tablas (opcional)
 - **Captura larga**: desplazamiento automático y unión sobre la marcha
-- **Grabar**: graba cualquier zona en MP4, WMV o GIF
 - **Limpio**: gratis, código abierto, sin anuncios ni telemetría
 - **Multilingüe**: 8 idiomas incluidos; sigue a Windows por defecto
 
@@ -45,13 +44,11 @@
 
 Descarga el instalador o la versión portable en [Releases](https://github.com/MrTangLuyao/sniplite/releases/latest).
 
-- **Instalador estándar**: `sniplite_win_setup_amd64.exe`
-- **Portable**: `sniplite_<versión>_portable_x64.exe`
-- **Portable con OCR**: `sniplite_<versión>_portable_with_OCR_x64.exe`
-
-Una vez instalado, el ejecutable es idéntico al de la versión portable: sniplite solo comprueba si existe el archivo marcador `sniplite.com` para distinguirlos.
-
-Las actualizaciones, el inicio con Windows y la descarga de OCR desde la app están desactivados en la versión portable para evitar fallos raros. Si los necesitas, configúralos a mano.
+| Paquete de Windows | OCR | MCP | Actualizaciones |
+| --- | --- | --- | --- |
+| `sniplite_win_setup_amd64.exe` | Bajo demanda | Sí | Sí |
+| `sniplite_<versión>_portable_full.exe` | Tiny incluido | Sí | No |
+| `sniplite_<versión>_portable_standard.exe` | No | No | No |
 
 ## Compatibilidad
 
@@ -59,7 +56,6 @@ Las actualizaciones, el inicio con Windows y la descarga de OCR desde la app est
 - **Arquitectura**: solo x86-64 (amd64)
 - **Pantalla**: varios monitores, escalado DPI mixto y HDR
 - **Dependencias**: cero runtimes adicionales
-- **Limitaciones**: graba un monitor a la vez; no graba contenido protegido por DRM
 
 ## Atajos básicos
 
@@ -73,7 +69,6 @@ Las actualizaciones, el inicio con Windows y la descarga de OCR desde la app est
 | `Ctrl+S` | Guardar |
 | `Ctrl+T` / `Clic central` | Fijar directamente |
 | `Ctrl+L` | Captura larga |
-| `Ctrl+Shift+R` | Iniciar o detener la grabación (MP4 / WMV / GIF) |
 | `Esc` | Cancelar |
 
 Clic derecho en el icono de la bandeja → **Ajustes** para ver más atajos y opciones. Casi todos son personalizables.
@@ -93,7 +88,7 @@ Funciona en terminal o scripts tanto en la versión instalada como en la portabl
 | `sniplite pin [imagen]` | Fija una imagen (o el portapapeles) |
 | `sniplite pick` | Abre el cuentagotas |
 | `sniplite ocr [--copy]` | OCR en zona (`--copy` copia al instante) |
-| `sniplite settings [página]` | Abre Ajustes (`ocr`, `hotkeys`, `record`, etc.) |
+| `sniplite settings [página]` | Abre Ajustes (`ocr`, `hotkeys`, etc.) |
 | `sniplite update [--install]` | Busca actualizaciones (`--install` instala) |
 | `sniplite status` / `quit` / `version` | Estado / salir / versión |
 

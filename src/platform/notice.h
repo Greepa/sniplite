@@ -23,10 +23,6 @@ static inline notice_style notice_save(bool path) {
     return (notice_style){true, path ? 2000 : 4000};
 }
 
-static inline notice_style notice_record(bool audio_warning) {
-    return (notice_style){true, audio_warning ? 6500 : 3000};
-}
-
 static inline notice_style notice_mcp(void) {
     return (notice_style){true, 2200};
 }
